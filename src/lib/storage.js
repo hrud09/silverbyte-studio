@@ -1,6 +1,7 @@
 import { writeFile, mkdir, unlink } from 'node:fs/promises';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isBundledStoreAsset } from '@/lib/utils';
 import {
   isGitHubStorageConfigured,
   uploadAsset,
@@ -160,6 +161,7 @@ export async function getDownloadUrl(keyOrUrl) {
  */
 export async function verifyStorageKeyExists(urlOrKey) {
   if (!urlOrKey || typeof urlOrKey !== 'string') return false;
+  if (isBundledStoreAsset(urlOrKey)) return true;
 
   const isDataOrBlob = urlOrKey.startsWith('data:') || urlOrKey.startsWith('blob:');
   if (isDataOrBlob) return true;
@@ -193,6 +195,7 @@ export async function verifyStorageKeyExists(urlOrKey) {
  */
 export async function deleteFile(keyOrUrl) {
   if (!keyOrUrl) return false;
+  if (isBundledStoreAsset(`/${normalizeStorageKey(keyOrUrl)}`)) return false;
 
   if (isR2StorageConfigured() && (await deleteObject(keyOrUrl))) {
     return true;

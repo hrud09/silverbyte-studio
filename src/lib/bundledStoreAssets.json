@@ -1,0 +1,7 @@
+[
+  { "type": "ICON", "url": "/assets/images/store/onec/icon.webp" },
+  { "type": "FEATURE", "url": "/assets/images/store/onec/feature.webp" },
+  { "type": "SCREENSHOT", "url": "/assets/images/store/onec/home.webp" },
+  { "type": "SCREENSHOT", "url": "/assets/images/store/onec/tasks.webp" },
+  { "type": "SCREENSHOT", "url": "/assets/images/store/onec/updates.webp" }
+]

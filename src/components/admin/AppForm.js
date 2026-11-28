@@ -33,7 +33,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useToast } from './ToastContext';
-import { slugify, formatDate, formatFileSize, normalizeMediaUrl as normalizeStoredUrl } from '@/lib/utils';
+import { slugify, formatDate, formatFileSize, isBundledStoreAsset, normalizeMediaUrl as normalizeStoredUrl } from '@/lib/utils';
 import { APP_STATUSES, TESTING_TRACKS, MAX_IMAGE_SIZE, ALLOWED_IMAGE_TYPES, DEVELOPER_TYPES, APP_TYPES } from '@/lib/constants';
 import { uploadFileWithProgress } from '@/lib/uploadClient';
 import AssetDropzone from './AssetDropzone';
@@ -521,7 +521,7 @@ export default function AppForm({
   // Free the underlying storage object instead of only clearing local state, so
   // removed assets don't linger orphaned in storage/local disk.
   const releaseStoredAsset = async (url) => {
-    if (!url || url.startsWith('blob:') || url.startsWith('/api/placeholder/')) return;
+    if (!url || url.startsWith('blob:') || url.startsWith('/api/placeholder/') || isBundledStoreAsset(url)) return;
     try {
       await fetch('/api/upload', {
         method: 'DELETE',

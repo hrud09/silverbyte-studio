@@ -8,6 +8,7 @@ const { PrismaClient } = require('@prisma/client');
 const { PrismaPg } = require('@prisma/adapter-pg');
 const { Pool } = require('pg');
 const { v4: uuid } = require('uuid');
+const onecAssets = require('../src/lib/bundledStoreAssets.json');
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -31,6 +32,63 @@ const CATEGORY_MAP = {
   apps: 'utilities',
   desktop: 'productivity',
 };
+
+async function seedOneC(categoryId) {
+  // A stable ID recognizes the listing even after an admin changes its slug and package ID.
+  const id = '8d29cc4b-8754-4446-91bf-bc460948a227';
+  for (const { url } of onecAssets) {
+    fs.accessSync(path.join(__dirname, '..', 'public', url), fs.constants.R_OK);
+  }
+
+  await prisma.$transaction(async (tx) => {
+    const { count } = await tx.app.createMany({
+      skipDuplicates: true,
+      data: {
+        id,
+        slug: 'onec',
+        name: 'OneC',
+        packageId: 'com.onec.app',
+        shortDescription: 'See your class schedule, homework, exams, and notices in one app.',
+        fullDescription: [
+          'OneC is an academic companion for students. Sign in and request access to your classroom to see updates from your class representative.',
+          '',
+          '**What you can do**',
+          '• Check today’s classes and browse the weekly routine for times, rooms, and schedule changes.',
+          '• Track homework deadlines, class tests, and exams.',
+          '• Read classroom notices and open attached PDFs in the app.',
+          '• Choose which classroom updates you want to receive as notifications.',
+          '• Find classmates in your classroom directory.',
+        ].join('\n'),
+        developerName: 'Silver Byte Studios',
+        categoryId,
+        tags: 'student,classroom,class schedule,homework,exams,notices',
+        status: 'PUBLISHED',
+      },
+    });
+
+    if (count === 0) return;
+
+    await tx.appAsset.createMany({
+      data: onecAssets.map((asset, order) => ({
+        ...asset,
+        appId: id,
+        fileName: path.basename(asset.url),
+        order,
+      })),
+    });
+    await tx.appVersion.create({
+      data: {
+        appId: id,
+        versionName: '1.0.0',
+        versionCode: 1,
+        platform: 'Android',
+        minOsVersion: 'Android 6.0',
+        status: 'DRAFT',
+        changelog: 'Initial release with class routines, homework and assessment tracking, classroom notices, and notifications.',
+      },
+    });
+  });
+}
 
 async function main() {
   console.log('🌱 Syncing Silverbyte Studio unified database...\n');
@@ -172,6 +230,8 @@ async function main() {
     }
   }
   console.log('✅ Studio products synced to App catalogue:', (siteData.products || []).length);
+
+  await seedOneC(categoriesBySlug.education.id);
 
   // ─── Store Settings ───
   const settings = [

@@ -55,10 +55,10 @@ export async function generateMetadata({ params }) {
     const authorName = app.developerName || (app.developerType === 'OTHER' ? 'Third-Party Developer' : 'Silver Byte Studios');
 
     return {
-      title: `${app.name} - Download APK | Silver Red Store`,
+      title: `${app.name}${latestVersion?.filePath ? ' - Download APK' : ''} | Silver Red Store`,
       description: app.shortDescription,
       openGraph: {
-        title: `${app.name} - Download APK by ${authorName}`,
+        title: `${app.name}${latestVersion?.filePath ? ' - Download APK' : ''} by ${authorName}`,
         description: app.shortDescription,
         type: 'website',
         images: [{ url: ogImage, width: 1024, height: 500, alt: app.name }],
@@ -272,11 +272,13 @@ export default async function AppDetailPage({ params }) {
 
               {/* Primary Download & Testing Action CTAs */}
               <div className={`product-actions-bar ${styles.ctaRow}`}>
-                <DownloadButton
-                  appSlug={app.slug}
-                  appName={app.name}
-                  latestVersion={latestVersion}
-                />
+                {latestVersion?.filePath && (
+                  <DownloadButton
+                    appSlug={app.slug}
+                    appName={app.name}
+                    latestVersion={latestVersion}
+                  />
+                )}
 
                 {app.playStoreUrl && (
                   <a
@@ -322,6 +324,10 @@ export default async function AppDetailPage({ params }) {
 
                 <ShareModal app={app} />
               </div>
+
+              {!latestVersion?.filePath && !app.playStoreUrl && !app.playStoreWebUrl && !app.webAppUrl && (
+                <p className={styles.verifiedRow}>Download pending</p>
+              )}
 
               <div className={styles.verifiedRow}>
                 <ShieldCheck size={16} className={styles.verifiedIcon} />

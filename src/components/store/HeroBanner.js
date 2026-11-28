@@ -24,6 +24,8 @@ export default function HeroBanner({ featuredApps = [] }) {
   const currentApp = featuredApps[currentIndex];
   const featureUrl = getAppFeatureUrl(currentApp);
   const iconUrl = getAppIconUrl(currentApp);
+  const latestVersion = currentApp.latestVersion || currentApp.versions?.[0];
+  const hasInstallOption = Boolean(latestVersion?.filePath || currentApp.playStoreUrl || currentApp.playStoreWebUrl || currentApp.webAppUrl);
 
   const nextSlide = () => {
     setCurrentIndex((prev) => (prev + 1) % featuredApps.length);
@@ -89,10 +91,12 @@ export default function HeroBanner({ featuredApps = [] }) {
             <p className={styles.shortDesc}>{currentApp.shortDescription}</p>
 
             <div className={styles.actionsRow}>
-              <Link href={`/apps/${currentApp.slug}`} className={`gx-btn gx-btn-red ${styles.installBtn}`}>
-                <Download size={18} />
-                <span>Install App</span>
-              </Link>
+              {hasInstallOption && (
+                <Link href={`/apps/${currentApp.slug}`} className={`gx-btn gx-btn-red ${styles.installBtn}`}>
+                  <Download size={18} />
+                  <span>Install App</span>
+                </Link>
+              )}
               <Link href={`/apps/${currentApp.slug}`} className={`gx-btn gx-btn-wood ${styles.detailsBtn}`}>
                 <span>Learn More</span>
               </Link>

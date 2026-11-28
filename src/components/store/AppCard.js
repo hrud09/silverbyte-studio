@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Download, Share2, Sparkles, FlaskConical, Zap, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Download, Share2, Sparkles, FlaskConical, Zap, CheckCircle2 } from 'lucide-react';
 import { formatFileSize, formatCompactNumber, getAppIconUrl } from '@/lib/utils';
 import Badge from '@/components/ui/Badge';
 import ShareModal from '@/components/store/ShareModal';
@@ -14,6 +14,7 @@ export default function AppCard({ app, variant = 'standard' }) {
   const iconUrl = getAppIconUrl(app);
   const latestVersion = app.latestVersion || app.versions?.[0];
   const formattedSize = latestVersion?.fileSize ? formatFileSize(latestVersion.fileSize) : null;
+  const hasInstallOption = Boolean(latestVersion?.filePath || app.playStoreUrl || app.playStoreWebUrl || app.webAppUrl);
   const isTesting = Boolean(app.isTesting || app.playStoreUrl || app.playStoreWebUrl);
   const isMod = app.appType === 'MOD';
   const isSilverByte = (app.developerType || 'SILVER_BYTE') === 'SILVER_BYTE';
@@ -142,7 +143,7 @@ export default function AppCard({ app, variant = 'standard' }) {
               <button
                 type="button"
                 className={styles.quickShareCardBtn}
-                title={`Quick Share ${app.name}`}
+                title={`Share ${app.name}`}
               >
                 <Share2 size={14} />
               </button>
@@ -151,10 +152,10 @@ export default function AppCard({ app, variant = 'standard' }) {
           <Link
             href={`/apps/${app.slug}`}
             className={`gx-btn gx-btn-red gx-btn-sm ${styles.downloadBtn}`}
-            title="View & Install App"
+            title={hasInstallOption ? 'View & Install App' : 'View App'}
           >
-            <Download size={14} />
-            <span>Get</span>
+            {hasInstallOption ? <Download size={14} /> : <ArrowRight size={14} />}
+            <span>{hasInstallOption ? 'Get' : 'View'}</span>
           </Link>
         </div>
       </div>

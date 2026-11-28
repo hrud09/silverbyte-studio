@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import prisma from '@/lib/db';
-import { apiResponse, apiError } from '@/lib/utils';
+import { apiResponse, apiError, isBundledStoreAsset } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
 import { normalizeStorageKey, getActiveBackend } from '@/lib/storage';
 import { isGitHubStorageConfigured, listAllAssets, keyToLocation } from '@/lib/githubStorage';
@@ -93,6 +93,10 @@ export async function GET() {
     const matchedR2Keys = new Set();
 
     const results = references.map((ref) => {
+      if (isBundledStoreAsset(ref.reference)) {
+        return { ...ref, status: 'ok', foundKey: ref.reference, actualSize: null, exactMatch: true };
+      }
+
       // R2 first: our own public URLs and bare keys both map onto bucket keys.
       if (usingR2) {
         const r2Key = toR2Key(ref.reference);

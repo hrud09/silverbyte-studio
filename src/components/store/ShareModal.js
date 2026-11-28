@@ -35,12 +35,18 @@ export default function ShareModal({ app, triggerButton = null }) {
 
   const iconUrl = getAppIconUrl(app);
   const latestVersion = app.latestVersion || app.versions?.[0];
+  const hasBuild = Boolean(latestVersion?.filePath);
 
   const quickShareUrl = getAppQuickShareUrl(app.slug);
   const directDownloadUrl = getAppDirectDownloadUrl(app.slug);
   const storeUrl = getAppStoreUrl(app.slug);
+  const shareUrl = hasBuild ? quickShareUrl : storeUrl;
+  const shareTitle = hasBuild ? `Download ${app.name} on Silver Red Store` : `${app.name} on Silver Red Store`;
+  const shareLabel = hasBuild ? 'Quick Share' : 'Share';
 
   const getActiveUrl = () => {
+    if (!hasBuild) return storeUrl;
+
     switch (activeTab) {
       case 'direct':
         return directDownloadUrl;
@@ -58,9 +64,8 @@ export default function ShareModal({ app, triggerButton = null }) {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `Download ${app.name} on Silver Red Store`,
-          text: `Quick download link for ${app.name}:`,
-          url: quickShareUrl,
+          title: shareTitle,
+          url: shareUrl,
         });
         return;
       } catch (err) {
@@ -85,16 +90,14 @@ export default function ShareModal({ app, triggerButton = null }) {
 
   // Social sharing links
   const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(
-    `Download ${app.name}: ${quickShareUrl}`
+    `${shareTitle}: ${shareUrl}`
   )}`;
   const telegramUrl = `https://t.me/share/url?url=${encodeURIComponent(
-    quickShareUrl
-  )}&text=${encodeURIComponent(`Download ${app.name} APK`)}`;
+    shareUrl
+  )}&text=${encodeURIComponent(shareTitle)}`;
   const mailtoUrl = `mailto:?subject=${encodeURIComponent(
-    `Download ${app.name} APK`
-  )}&body=${encodeURIComponent(
-    `Here is the quick download link for ${app.name}:\n\n${quickShareUrl}`
-  )}`;
+    shareTitle
+  )}&body=${encodeURIComponent(shareUrl)}`;
 
   return (
     <>
@@ -111,17 +114,17 @@ export default function ShareModal({ app, triggerButton = null }) {
           type="button"
           onClick={handleShareClick}
           className={`gx-btn gx-btn-paper ${styles.shareTriggerBtn}`}
-          aria-label={`Quick share ${app.name}`}
+          aria-label={`${shareLabel} ${app.name}`}
         >
           <Share2 size={16} />
-          <span>Quick Share</span>
+          <span>{shareLabel}</span>
         </button>
       )}
 
       <Modal
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        title={`Quick Share — ${app.name}`}
+        title={`${shareLabel} — ${app.name}`}
         maxWidth="460px"
       >
         <div className={styles.modalContent}>
@@ -144,7 +147,7 @@ export default function ShareModal({ app, triggerButton = null }) {
           </div>
 
           {/* Link Type Selector */}
-          <div className={styles.linkTypeSelector}>
+          {hasBuild && <div className={styles.linkTypeSelector}>
             <button
               type="button"
               className={`${styles.linkTab} ${activeTab === 'quick' ? styles.linkTabActive : ''}`}
@@ -166,7 +169,7 @@ export default function ShareModal({ app, triggerButton = null }) {
             >
               🏪 Store Page
             </button>
-          </div>
+          </div>}
 
           {/* QR Code Section */}
           <div className={styles.qrSection}>
@@ -174,7 +177,7 @@ export default function ShareModal({ app, triggerButton = null }) {
               <QrCode value={activeUrl} size={160} />
             </div>
             <p className={styles.qrHelp}>
-              Scan QR code with your phone camera for instant mobile download
+              {hasBuild ? 'Scan the QR code to open this link on your phone' : 'Scan the QR code to open the store page'}
             </p>
           </div>
 

@@ -147,19 +147,15 @@ export async function PUT(request, { params }) {
       const { valid, dropped } = await verifyAssets(body.assets);
       droppedAssets = dropped;
 
-      // Re-create or update assets
-      await prisma.appAsset.deleteMany({ where: { appId: existingApp.id } });
-      if (valid.length > 0) {
-        await prisma.appAsset.createMany({
-          data: valid.map((asset, index) => ({
-            appId: existingApp.id,
-            type: asset.type || 'SCREENSHOT',
-            url: asset.url,
-            fileName: asset.fileName || '',
-            order: asset.order !== undefined ? asset.order : index,
-          })),
-        });
-      }
+      updateData.assets = {
+        deleteMany: {},
+        create: valid.map((asset, index) => ({
+          type: asset.type || 'SCREENSHOT',
+          url: asset.url,
+          fileName: asset.fileName || '',
+          order: asset.order !== undefined ? asset.order : index,
+        })),
+      };
     }
 
     const updatedApp = await prisma.app.update({
