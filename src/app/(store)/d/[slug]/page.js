@@ -26,14 +26,14 @@ export async function generateMetadata({ params }) {
       },
     });
 
-    if (!app) return { title: 'Download Not Found | Silver Red Store' };
+    if (!app) return { title: 'Download Not Found' };
 
     return {
-      title: `Quick Download: ${app.name} APK | Silver Red Store`,
+      title: `Quick Download: ${app.name} APK`,
       description: `Quick download link for ${app.name}. Fast, direct APK download from Silver Red Store.`,
     };
   } catch (err) {
-    return { title: 'Quick Share Download | Silver Red Store' };
+    return { title: 'Quick Share Download' };
   }
 }
 

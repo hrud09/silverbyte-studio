@@ -10,15 +10,15 @@ export const revalidate = 0;
 
 export async function generateMetadata({ searchParams }) {
   const { q, origin, type } = (await searchParams) || {};
-  let title = 'Search Apps & Games | Silver Red Store';
+  let title = 'Search Apps & Games';
   if (q) {
-    title = `Search results for "${q}" | Silver Red Store`;
+    title = `Search results for "${q}"`;
   } else if (origin === 'SILVER_BYTE') {
-    title = 'Silver Byte Studios Apps | Silver Red Store';
+    title = 'Silver Byte Studios Apps';
   } else if (origin === 'OTHER') {
-    title = 'Other Developers Apps | Silver Red Store';
+    title = 'Other Developers Apps';
   } else if (type === 'MOD') {
-    title = 'Mod Apps & Enhanced Builds | Silver Red Store';
+    title = 'Mod Apps & Enhanced Builds';
   }
 
   return {

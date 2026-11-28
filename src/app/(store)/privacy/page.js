@@ -6,7 +6,7 @@ import styles from './page.module.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Privacy Policy | Silver Red Store',
+  title: 'Privacy Policy',
   description: 'Learn how Silver Byte Studios and Silver Red Store handle and protect your personal privacy and data.',
 };
 

@@ -16,13 +16,13 @@ export async function generateMetadata({ params }) {
     const category = await prisma.category.findUnique({
       where: { slug },
     });
-    if (!category) return { title: 'Category Not Found | Silver Red Store' };
+    if (!category) return { title: 'Category Not Found' };
     return {
-      title: `${category.name} Apps & Games | Silver Red Store`,
+      title: `${category.name} Apps & Games`,
       description: `Explore ${category.name} apps and games on Silver Red Store.`,
     };
   } catch (e) {
-    return { title: 'Categories | Silver Red Store' };
+    return { title: 'Categories' };
   }
 }
 

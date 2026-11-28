@@ -43,7 +43,7 @@ export async function generateMetadata({ params }) {
 
     if (!app) {
       return {
-        title: 'App Not Found | Silver Red Store',
+        title: 'App Not Found',
         description: 'The requested app could not be found.',
       };
     }
@@ -55,7 +55,7 @@ export async function generateMetadata({ params }) {
     const authorName = app.developerName || (app.developerType === 'OTHER' ? 'Third-Party Developer' : 'Silver Byte Studios');
 
     return {
-      title: `${app.name}${latestVersion?.filePath ? ' - Download APK' : ''} | Silver Red Store`,
+      title: `${app.name}${latestVersion?.filePath ? ' - Download APK' : ''}`,
       description: app.shortDescription,
       openGraph: {
         title: `${app.name}${latestVersion?.filePath ? ' - Download APK' : ''} by ${authorName}`,
@@ -65,7 +65,7 @@ export async function generateMetadata({ params }) {
       },
       twitter: {
         card: 'summary_large_image',
-        title: `${app.name} | Silver Red Store`,
+        title: `${app.name} | Silverbyte Studio`,
         description: app.shortDescription,
         images: [ogImage],
       },
@@ -77,7 +77,7 @@ export async function generateMetadata({ params }) {
     };
   } catch (err) {
     return {
-      title: 'Silver Red Store — App Store',
+      title: 'App Store',
     };
   }
 }

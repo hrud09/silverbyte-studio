@@ -6,7 +6,7 @@ import styles from '../privacy/page.module.css';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: 'Terms of Service | Silver Red Store',
+  title: 'Terms of Service',
   description: 'Review the terms and conditions for using Silver Red Store and Silver Byte Studios software.',
 };
 
