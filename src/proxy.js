@@ -6,7 +6,7 @@ export async function proxy(req) {
     req,
     secret: process.env.NEXTAUTH_SECRET,
   });
-  const isAdmin = token?.linkVerified === true && token.role === 'ADMIN';
+  const isAdmin = Boolean(token?.id) && token?.role === 'ADMIN';
   const { pathname } = req.nextUrl;
 
   // Protect admin page routes (except login)
@@ -18,7 +18,7 @@ export async function proxy(req) {
     }
   }
 
-  // Resume the shared dashboard for an existing link-authenticated session.
+  // Redirect authenticated admins straight to the dashboard
   if (pathname === '/admin/login') {
     if (isAdmin) {
       return NextResponse.redirect(new URL('/admin', req.url));

@@ -1,50 +1,49 @@
 'use client';
 
-import { Suspense, useState, useSyncExternalStore } from 'react';
+import { Suspense, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { signIn } from 'next-auth/react';
+import { User, Lock, Eye, EyeOff, AlertCircle, LogIn, ArrowLeft } from 'lucide-react';
 import styles from './login.module.css';
 
-function subscribeToHash(notify) {
-  window.addEventListener('hashchange', notify);
-  return () => window.removeEventListener('hashchange', notify);
-}
-
 function LoginForm() {
-  const token = useSyncExternalStore(subscribeToHash, () => window.location.hash.slice(1), () => '');
   const requestedPath = useSearchParams().get('callbackUrl') || '';
   const callbackUrl = /^\/admin(?:\/[\w-]+)*$/.test(requestedPath) ? requestedPath : '/admin';
+
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   async function handleSubmit(event) {
     event.preventDefault();
+    const trimmedId = loginId.trim();
+    if (!trimmedId || !password) {
+      setError('Please enter both your Admin ID and password.');
+      return;
+    }
+
     setBusy(true);
     setError('');
-    setMessage('');
     try {
-      if (token) {
-        const result = await signIn('credentials', { token, callbackUrl, redirect: false });
-        if (!result?.ok || result.error) {
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
-          throw new Error('This sign-in link is invalid or has expired. Request a new one.');
-        }
-        window.location.replace(callbackUrl);
+      const result = await signIn('credentials', {
+        loginId: trimmedId,
+        password,
+        callbackUrl,
+        redirect: false,
+      });
+
+      if (!result?.ok || result.error) {
+        setError('Invalid Admin ID or password. Please try again.');
+        setBusy(false);
         return;
       }
-      const response = await fetch('/api/admin/sign-in-link', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ callbackUrl }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error);
-      setMessage('Check the owner inbox for the sign-in link. It is valid for 15 minutes.');
-    } catch (err) {
-      setError(err.message || 'Sign-in failed. Try again.');
-    } finally {
+
+      window.location.replace(callbackUrl);
+    } catch {
+      setError('Sign-in failed. Please try again.');
       setBusy(false);
     }
   }
@@ -52,20 +51,87 @@ function LoginForm() {
   return (
     <div className={styles.loginCard}>
       <div className={styles.brandHeader}>
-        <img src="/logo.png" alt="" width="48" height="48" />
+        <div className={styles.logoIcon}>
+          <img src="/logo.png" alt="Silverbyte Studio" className={styles.logoImg} />
+        </div>
         <h1 className={styles.brandTitle}>Silverbyte Studio Admin</h1>
         <p className={styles.brandSubtitle}>
-          {token ? 'Use your private link to open the dashboard.' : 'Send a private sign-in link to the studio owner.'}
+          Sign in with your administrator credentials to access the console.
         </p>
       </div>
-      {error && <p role="alert" className={styles.errorBanner}>{error}</p>}
-      {message && <p role="status">{message}</p>}
-      <form onSubmit={handleSubmit} className={styles.form}>
+
+      {error && (
+        <div role="alert" className={styles.errorBanner}>
+          <AlertCircle size={16} style={{ flexShrink: 0 }} />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit} className={styles.form} noValidate>
+        <div className="input-group">
+          <label htmlFor="admin-login-id" className="input-label">
+            Admin ID
+          </label>
+          <div className={styles.inputWrapper}>
+            <User size={16} className={styles.inputIcon} aria-hidden="true" />
+            <input
+              id="admin-login-id"
+              name="loginId"
+              type="text"
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="Enter admin ID"
+              value={loginId}
+              onChange={(e) => setLoginId(e.target.value)}
+              className={styles.loginInput}
+              disabled={busy}
+              required
+            />
+          </div>
+        </div>
+
+        <div className="input-group">
+          <label htmlFor="admin-login-password" className="input-label">
+            Password
+          </label>
+          <div className={styles.inputWrapper}>
+            <Lock size={16} className={styles.inputIcon} aria-hidden="true" />
+            <input
+              id="admin-login-password"
+              name="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="Enter password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={styles.loginInput}
+              disabled={busy}
+              required
+            />
+            <button
+              type="button"
+              className={styles.passwordToggle}
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              tabIndex={-1}
+            >
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+        </div>
+
         <button type="submit" disabled={busy} className={styles.submitBtn}>
-          {busy ? 'Please wait…' : token ? 'Sign in' : 'Email sign-in link'}
+          <LogIn size={16} />
+          <span>{busy ? 'Signing in…' : 'Sign In'}</span>
         </button>
       </form>
-      <Link href="/appstore" className={styles.backToStore}>Back to Silver Red Store</Link>
+
+      <Link href="/appstore" className={styles.backToStore}>
+        <ArrowLeft size={14} />
+        <span>Back to Silver Red Store</span>
+      </Link>
     </div>
   );
 }

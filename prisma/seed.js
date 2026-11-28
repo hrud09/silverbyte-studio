@@ -3,10 +3,17 @@ dotenv.config({ path: '.env.local' });
 dotenv.config();
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { PrismaClient } = require('@prisma/client');
 const { PrismaPg } = require('@prisma/adapter-pg');
 const { Pool } = require('pg');
 const { v4: uuid } = require('uuid');
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64, { N: 16384, r: 8, p: 1 });
+  return `scrypt:${salt}:${derived.toString('hex')}`;
+}
 
 const pool = new Pool({
   connectionString:
@@ -31,17 +38,38 @@ async function main() {
   // ─── Admin User ───
   const existingAdmin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
   if (existingAdmin) {
-    console.log('✅ Admin user ready:', existingAdmin.email);
+    if (!existingAdmin.username) {
+      await prisma.user.update({
+        where: { id: existingAdmin.id },
+        data: {
+          username: 'admin',
+          passwordHash: hashPassword('1234'),
+        },
+      });
+      console.log('✅ Admin user initialized with default login ID: admin');
+    } else if (!existingAdmin.passwordHash) {
+      await prisma.user.update({
+        where: { id: existingAdmin.id },
+        data: {
+          passwordHash: hashPassword('1234'),
+        },
+      });
+      console.log('✅ Admin password initialized for:', existingAdmin.username);
+    } else {
+      console.log('✅ Admin user ready:', existingAdmin.username);
+    }
   } else {
     const admin = await prisma.user.create({
       data: {
         id: uuid(),
+        username: 'admin',
         email: 'admin@silverbytestudios.com',
         name: 'Admin',
+        passwordHash: hashPassword('1234'),
         role: 'ADMIN',
       },
     });
-    console.log('✅ Admin user created:', admin.email);
+    console.log('✅ Admin user created:', admin.username);
   }
 
   // ─── Categories ───
