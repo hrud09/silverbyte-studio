@@ -7,7 +7,7 @@ DB_URL="${DATABASE_URL:-${DATABASE_URL_UNPOOLED:-${POSTGRES_URL_NON_POOLING:-${P
 npx prisma generate
 
 if [ -n "$DB_URL" ]; then
-  npx prisma db push
+  npx prisma db push --accept-data-loss
   npx prisma db seed
 elif [ "${VERCEL_ENV:-}" = "production" ]; then
   echo "ERROR: DATABASE_URL is not set for this Production deployment." >&2
