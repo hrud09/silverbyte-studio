@@ -40,7 +40,7 @@ export async function POST(request) {
     }, 201);
   } catch (error) {
     console.error('Upload error:', error);
-    return apiError(error.message || 'File upload failed', 500);
+    return apiError(error.message || 'File upload failed', error.status || 500);
   }
 }
 

@@ -51,12 +51,10 @@ export async function POST(request) {
       });
     }
 
-    // Fallback: local disk multipart upload
-    return apiResponse({
-      mode: 'server',
-      directUpload: false,
-      message: 'Local storage active, using standard multipart upload route',
-    });
+    return apiError(
+      'Cloud storage is not configured. Configure Cloudflare R2 or GitHub Releases environment variables to upload files.',
+      503
+    );
   } catch (error) {
     console.error('Presign upload error:', error);
     return apiError(error.message || 'Failed to determine upload mode', 500);

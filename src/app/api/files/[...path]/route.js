@@ -1,6 +1,4 @@
-import fs from 'fs';
 import path from 'path';
-import { Readable } from 'node:stream';
 import { apiError } from '@/lib/utils';
 import { getActiveBackend, findStoredObject } from '@/lib/storage';
 
@@ -43,59 +41,15 @@ export async function GET(request, { params }) {
     const mimeType = MIME_TYPES[ext] || 'application/octet-stream';
     const fileName = path.basename(safeSubPath);
 
-    // 1. R2 or GitHub Releases: redirect rather than proxy. Serving the bytes ourselves
-    // would spend this server's bandwidth on a file the CDN will deliver for free.
+    // Resolve exclusively from cloud storage (Cloudflare R2 or GitHub Releases) and redirect
+    // to the CDN URL rather than proxying bytes through this server.
     const stored = await findStoredObject(safeSubPath);
     if (stored) {
       return Response.redirect(stored.url, 302);
     }
 
-    // 2. Check local disk candidate directories
-    const nativeSafePath = subPathSegments
-      .map((segment) => segment.replace(/\.\./g, '').replace(/[^a-zA-Z0-9_\-\.]/g, ''))
-      .join(path.sep);
-    const baseFileName = path.basename(nativeSafePath);
-
-    const candidatePaths = [
-      path.resolve(process.cwd(), 'public', nativeSafePath),
-      path.resolve(process.cwd(), 'public', 'builds', baseFileName),
-      path.resolve(process.cwd(), 'public', 'icon', baseFileName),
-      path.resolve(process.cwd(), 'public', 'feature', baseFileName),
-      path.resolve(process.cwd(), 'public', 'screenshot', baseFileName),
-      path.resolve(process.cwd(), 'public', 'uploads', nativeSafePath),
-      path.resolve(process.cwd(), 'public', 'uploads', 'builds', baseFileName),
-      path.resolve(process.cwd(), 'public', 'uploads', 'icon', baseFileName),
-      path.resolve(process.cwd(), 'public', 'uploads', 'feature', baseFileName),
-      path.resolve(process.cwd(), 'public', 'uploads', 'screenshot', baseFileName),
-      path.resolve(process.cwd(), 'storage', 'uploads', nativeSafePath),
-      path.resolve(process.cwd(), 'storage', 'builds', baseFileName),
-      path.resolve(process.cwd(), 'storage', 'icon', baseFileName),
-      path.resolve(process.cwd(), 'storage', 'feature', baseFileName),
-      path.resolve(process.cwd(), 'storage', 'screenshot', baseFileName),
-      path.resolve(process.cwd(), 'storage', nativeSafePath),
-    ];
-
-    for (const fullFilePath of candidatePaths) {
-      if (fs.existsSync(/*turbopackIgnore: true*/ fullFilePath)) {
-        const stat = fs.statSync(/*turbopackIgnore: true*/ fullFilePath);
-        if (stat.isFile()) {
-          return new Response(Readable.toWeb(fs.createReadStream(/*turbopackIgnore: true*/ fullFilePath)), {
-            status: 200,
-            headers: {
-              'Content-Type': mimeType,
-              'Content-Length': stat.size.toString(),
-              'Cache-Control': 'public, max-age=86400, stale-while-revalidate=3600',
-              'Content-Disposition': mimeType.startsWith('image/')
-                ? 'inline'
-                : `attachment; filename="${fileName.replace(/"/g, '')}"`,
-            },
-          });
-        }
-      }
-    }
-
-    // 4. Fallback for missing images: a placeholder beats a broken <img>, but it must
-    // not be silent — an asset vanishing from storage should be visible in the logs,
+    // Fallback for missing images: a placeholder beats a broken <img>, but it must
+    // not be silent — an asset vanishing from cloud storage should be visible in the logs,
     // not disguised as a design choice. /api/admin/storage-audit lists every such case.
     if (mimeType.startsWith('image/')) {
       console.warn(`[files] Asset missing from ${getActiveBackend()} storage, serving placeholder: ${safeSubPath}`);
@@ -111,11 +65,10 @@ export async function GET(request, { params }) {
       return Response.redirect(new URL(`/api/placeholder/${placeholderType}/${cleanSlug}`, request.url), 307);
     }
 
-    console.error(`[files] Not found in ${getActiveBackend()} storage: ${safeSubPath}`);
-    return apiError(`File not found in storage: ${safeSubPath}`, 404);
+    console.error(`[files] Not found in ${getActiveBackend()} cloud storage: ${safeSubPath}`);
+    return apiError(`File not found in cloud storage: ${safeSubPath}`, 404);
   } catch (error) {
     console.error('Error serving file:', error);
     return apiError(error.message || 'Failed to serve file', 500);
   }
 }
-

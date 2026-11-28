@@ -1,7 +1,5 @@
-import fs from 'fs';
-import path from 'path';
 import prisma from '@/lib/db';
-import { apiResponse, apiError, isBundledStoreAsset } from '@/lib/utils';
+import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
 import { normalizeStorageKey, getActiveBackend } from '@/lib/storage';
 import { isGitHubStorageConfigured, listAllAssets, keyToLocation } from '@/lib/githubStorage';
@@ -44,31 +42,6 @@ async function collectReferences() {
   ];
 }
 
-/**
- * Locate a reference on local disk, mirroring the candidate paths the file-serving
- * route checks so the audit agrees with what a real request would find.
- */
-function findOnDisk(key) {
-  const baseName = path.basename(key);
-  const candidates = [
-    path.join(process.cwd(), 'public', key),
-    path.join(process.cwd(), 'public', 'builds', baseName),
-    path.join(process.cwd(), 'public', 'uploads', key),
-    path.join(process.cwd(), 'storage', key),
-    path.join(process.cwd(), 'storage', 'uploads', key),
-    path.join(process.cwd(), 'storage', 'builds', baseName),
-  ];
-  for (const candidate of candidates) {
-    try {
-      const stat = fs.statSync(/*turbopackIgnore: true*/ candidate);
-      if (stat.isFile()) return { path: candidate, size: stat.size };
-    } catch {
-      // Not at this path, keep looking
-    }
-  }
-  return null;
-}
-
 export async function GET() {
   try {
     const session = await requireAuth();
@@ -82,7 +55,7 @@ export async function GET() {
     const usingR2 = isR2StorageConfigured();
 
     // One listing beats a per-reference existence check, and it also reveals orphans —
-    // objects occupying storage that nothing in the DB points at.
+    // objects occupying cloud storage that nothing in the DB points at.
     const githubObjects = usingGitHub ? await listAllAssets() : [];
     const objectsByKey = new Map(githubObjects.map((o) => [o.key, o]));
     const r2Objects = usingR2 ? await listAllObjects() : [];
@@ -93,10 +66,6 @@ export async function GET() {
     const matchedR2Keys = new Set();
 
     const results = references.map((ref) => {
-      if (isBundledStoreAsset(ref.reference)) {
-        return { ...ref, status: 'ok', foundKey: ref.reference, actualSize: null, exactMatch: true };
-      }
-
       // R2 first: our own public URLs and bare keys both map onto bucket keys.
       if (usingR2) {
         const r2Key = toR2Key(ref.reference);
@@ -159,10 +128,15 @@ export async function GET() {
         };
       }
 
-      const onDisk = findOnDisk(key);
-      return onDisk
-        ? { ...ref, status: 'ok', foundKey: onDisk.path, actualSize: onDisk.size, exactMatch: true }
-        : { ...ref, status: 'missing', foundKey: null, actualSize: null, reason: 'Not found on local disk' };
+      return {
+        ...ref,
+        status: 'missing',
+        foundKey: null,
+        actualSize: null,
+        reason: usingR2
+          ? `No object "${key}" in R2 bucket ${process.env.R2_BUCKET}`
+          : 'No cloud storage backend is configured',
+      };
     });
 
     const orphans = objects
@@ -177,7 +151,7 @@ export async function GET() {
         ? `R2 bucket ${process.env.R2_BUCKET}`
         : usingGitHub
         ? process.env.GITHUB_REPO
-        : 'local disk',
+        : 'Not configured',
       summary: {
         referencesChecked: results.length,
         ok: results.filter((r) => r.status === 'ok').length,

@@ -1,8 +1,5 @@
-import fs from 'fs';
-import path from 'path';
-import { Readable } from 'node:stream';
 import prisma from '@/lib/db';
-import { normalizeStorageKey, findStoredObject } from '@/lib/storage';
+import { findStoredObject } from '@/lib/storage';
 import { PROXY_DOWNLOAD_MAX_BYTES } from '@/lib/constants';
 
 /**
@@ -120,47 +117,12 @@ export async function resolveBuildDownload({ app, version, proxy = false, forceP
     return { ok: true, response: Response.redirect(version.filePath, 302) };
   }
 
-  // 4. Local disk — stream it rather than buffering a whole APK into memory.
-  const cleanRelative = normalizeStorageKey(version.filePath);
-  const baseName = path.basename(cleanRelative);
-  const candidatePaths = [
-    path.join(process.cwd(), 'public', cleanRelative),
-    path.join(process.cwd(), 'public', 'builds', baseName),
-    path.join(process.cwd(), 'public', 'uploads', cleanRelative),
-    path.join(process.cwd(), 'public', 'uploads', 'builds', baseName),
-    path.join(process.cwd(), 'storage', cleanRelative),
-    path.join(process.cwd(), 'storage', 'builds', baseName),
-    path.join(process.cwd(), 'storage', 'uploads', cleanRelative),
-  ];
-
-  for (const candidate of candidatePaths) {
-    try {
-      const stat = fs.statSync(/*turbopackIgnore: true*/ candidate);
-      if (!stat.isFile()) continue;
-
-      const webStream = Readable.toWeb(fs.createReadStream(/*turbopackIgnore: true*/ candidate));
-      return {
-        ok: true,
-        response: new Response(webStream, {
-          status: 200,
-          headers: {
-            'Content-Type': 'application/vnd.android.package-archive',
-            'Content-Disposition': `attachment; filename="${downloadFileName.replace(/"/g, '')}"`,
-            'Content-Length': stat.size.toString(),
-          },
-        }),
-      };
-    } catch {
-      // Not at this path, keep looking
-    }
-  }
-
   return {
     ok: false,
     status: 404,
-    reason: `Reference "${version.filePath}" resolved to no object in storage and no file on disk`,
+    reason: `Reference "${version.filePath}" resolved to no object in cloud storage`,
     message:
-      `The build file for "${app.name}" v${version.versionName} is missing from storage. ` +
+      `The build file for "${app.name}" v${version.versionName} is missing from cloud storage. ` +
       `It was recorded as uploaded, but the file is not there — re-upload this version from the admin panel.`,
   };
 }

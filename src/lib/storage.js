@@ -1,7 +1,3 @@
-import { writeFile, mkdir, unlink } from 'node:fs/promises';
-import fs from 'node:fs';
-import path from 'node:path';
-import { isBundledStoreAsset } from '@/lib/utils';
 import {
   isGitHubStorageConfigured,
   uploadAsset,
@@ -35,17 +31,26 @@ export function normalizeStorageKey(keyOrUrl) {
 }
 
 /**
- * Which backend receives new uploads. R2 wins when configured because it accepts
+ * Whether any cloud storage backend (Cloudflare R2 or GitHub Releases) is configured.
+ *
+ * @returns {boolean}
+ */
+export function isCloudStorageConfigured() {
+  return isR2StorageConfigured() || isGitHubStorageConfigured();
+}
+
+/**
+ * Which cloud backend receives new uploads. R2 wins when configured because it accepts
  * direct browser uploads, which serverless hosts need. GitHub Releases is next, and
  * stays readable even when R2 is active so files uploaded before the move keep working.
- * Local disk is the development fallback.
+ * Local disk is never used for app store data.
  *
- * @returns {'r2' | 'github' | 'local'}
+ * @returns {'r2' | 'github' | 'unconfigured'}
  */
 export function getActiveBackend() {
   if (isR2StorageConfigured()) return 'r2';
   if (isGitHubStorageConfigured()) return 'github';
-  return 'local';
+  return 'unconfigured';
 }
 
 /**
@@ -72,14 +77,15 @@ export async function findStoredObject(keyOrUrl) {
 }
 
 /**
- * Upload a file buffer to GitHub Releases (or fallback to local disk if unconfigured)
+ * Upload a file buffer to cloud storage (Cloudflare R2 or GitHub Releases).
+ * Throws if no cloud storage backend is configured.
  *
  * @param {Object} params
  * @param {Buffer} params.buffer - File content buffer
  * @param {string} params.fileName - Original file name
  * @param {string} params.folder - Destination folder/prefix (e.g. 'builds', 'icon', 'screenshot', 'feature', 'uploads')
  * @param {string} [params.contentType] - MIME type of the file
- * @returns {Promise<{ url: string, key: string, fileName: string, size: number, mimeType: string, storage: 'github' | 'local' }>}
+ * @returns {Promise<{ url: string, key: string, fileName: string, size: number, mimeType: string, storage: 'r2' | 'github' }>}
  */
 export async function uploadFile({ buffer, fileName, folder = 'uploads', contentType = 'application/octet-stream' }) {
   const safeName = `${Date.now()}-${fileName.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
@@ -115,26 +121,15 @@ export async function uploadFile({ buffer, fileName, folder = 'uploads', content
     };
   }
 
-  // --- Fallback: Local disk storage ---
-  const uploadDir = path.join(process.cwd(), 'public', folder);
-  await mkdir(uploadDir, { recursive: true });
-  const filePath = path.join(uploadDir, safeName);
-  await writeFile(filePath, buffer);
-
-  const localPublicUrl = `/api/files/${key}`;
-
-  return {
-    url: localPublicUrl,
-    key,
-    fileName,
-    size: buffer.length,
-    mimeType: contentType,
-    storage: 'local',
-  };
+  const err = new Error(
+    'Cloud storage is not configured. Configure Cloudflare R2 (R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL) or GitHub Releases (GITHUB_TOKEN, GITHUB_REPO).'
+  );
+  err.status = 503;
+  throw err;
 }
 
 /**
- * Generate a download URL for a file
+ * Resolve a cloud download URL for a stored file.
  *
  * @param {string} keyOrUrl - The storage key (e.g. 'builds/123-app.apk') or full URL
  * @returns {Promise<string|null>}
@@ -147,21 +142,24 @@ export async function getDownloadUrl(keyOrUrl) {
   const stored = await findStoredObject(keyOrUrl);
   if (stored) return stored.url;
 
-  return `/${normalizeStorageKey(keyOrUrl)}`;
+  if (/^https?:\/\//i.test(keyOrUrl) && !isOwnR2Url(keyOrUrl)) {
+    return keyOrUrl;
+  }
+
+  return null;
 }
 
 /**
- * Verify that a media/build reference actually resolves to a stored object before it gets
- * persisted on an App/AppAsset record. Own-storage references (keys, /api/files/... paths,
- * or relative paths) are checked against GitHub Releases or local disk; external absolute URLs (a developer
- * pasting a link to an image hosted elsewhere) can't be verified this way, so they're trusted.
+ * Verify that a media/build reference actually resolves to a cloud-stored object before it
+ * gets persisted on an App/AppAsset record. Own-storage references (keys, /api/files/...
+ * paths, or own R2 URLs) are checked strictly against Cloudflare R2 or GitHub Releases;
+ * external absolute URLs (a developer pasting a link hosted elsewhere) are trusted.
  *
  * @param {string} urlOrKey
  * @returns {Promise<boolean>}
  */
 export async function verifyStorageKeyExists(urlOrKey) {
   if (!urlOrKey || typeof urlOrKey !== 'string') return false;
-  if (isBundledStoreAsset(urlOrKey)) return true;
 
   const isDataOrBlob = urlOrKey.startsWith('data:') || urlOrKey.startsWith('blob:');
   if (isDataOrBlob) return true;
@@ -177,25 +175,17 @@ export async function verifyStorageKeyExists(urlOrKey) {
     return true;
   }
 
-  const key = normalizeStorageKey(urlOrKey);
-
-  const candidatePaths = [
-    path.join(process.cwd(), 'public', key),
-    path.join(process.cwd(), 'storage', 'uploads', key),
-    path.join(process.cwd(), 'storage', key),
-  ];
-  return candidatePaths.some((p) => fs.existsSync(/*turbopackIgnore: true*/ p));
+  return false;
 }
 
 /**
- * Delete a file from GitHub Releases or local disk storage
+ * Delete a file from cloud storage (Cloudflare R2 or GitHub Releases).
  *
  * @param {string} keyOrUrl
  * @returns {Promise<boolean>}
  */
 export async function deleteFile(keyOrUrl) {
   if (!keyOrUrl) return false;
-  if (isBundledStoreAsset(`/${normalizeStorageKey(keyOrUrl)}`)) return false;
 
   if (isR2StorageConfigured() && (await deleteObject(keyOrUrl))) {
     return true;
@@ -205,23 +195,6 @@ export async function deleteFile(keyOrUrl) {
 
   if (isGitHubStorageConfigured() && (await deleteAsset(key))) {
     return true;
-  }
-
-  // Local fallback deletion
-  try {
-    const candidatePaths = [
-      path.join(process.cwd(), 'public', key),
-      path.join(process.cwd(), 'storage/uploads', key),
-      path.join(process.cwd(), 'storage', key),
-    ];
-    for (const localPath of candidatePaths) {
-      if (fs.existsSync(/*turbopackIgnore: true*/ localPath)) {
-        await unlink(localPath);
-        return true;
-      }
-    }
-  } catch (err) {
-    console.error('Error deleting local file:', err);
   }
 
   return false;

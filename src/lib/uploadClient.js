@@ -4,7 +4,6 @@
  * The server decides how the bytes should travel and reports it as a mode:
  *   'direct' — PUT straight to a presigned Cloudflare R2 URL; never touches our server
  *   'stream' — POST straight to our streaming endpoint (GitHub Releases backend)
- *   'server' — multipart POST to /api/upload (local-disk development fallback)
  *
  * Every mode uses XMLHttpRequest rather than fetch, because fetch still cannot
  * report upload progress.
@@ -72,20 +71,24 @@ export async function uploadFileWithProgress({ file, folder = 'uploads', baseNam
     file.type ||
     (file.name.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/octet-stream');
 
-  let plan = null;
+  const res = await fetch('/api/upload/presign', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fileName: file.name, folder, contentType, fileSize: file.size, baseName }),
+  });
+
+  let presignJson = null;
   try {
-    const res = await fetch('/api/upload/presign', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fileName: file.name, folder, contentType, fileSize: file.size, baseName }),
-    });
-    if (res.ok) {
-      const json = await res.json();
-      if (json.success) plan = json.data;
-    }
-  } catch (err) {
-    console.warn('Could not determine upload mode, falling back to server upload:', err);
+    presignJson = await res.json();
+  } catch {
+    // Non-JSON error response
   }
+
+  if (!res.ok || !presignJson?.success) {
+    throw new Error(presignJson?.error || `Could not initialize cloud upload (${res.status})`);
+  }
+
+  const plan = presignJson.data;
 
   // Mode 1: direct to R2. The headers are part of the signature, so send them verbatim.
   if (plan?.mode === 'direct' && plan.uploadUrl) {
@@ -136,29 +139,5 @@ export async function uploadFileWithProgress({ file, folder = 'uploads', baseNam
     };
   }
 
-  // Mode 3: multipart POST to our own route (local disk fallback).
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('folder', folder);
-
-  const xhr = await xhrUpload({ method: 'POST', url: '/api/upload', body: formData, onProgress });
-
-  let parsed = null;
-  try {
-    parsed = JSON.parse(xhr.responseText);
-  } catch {
-    // Handled by describeFailure below
-  }
-
-  if (xhr.status < 200 || xhr.status >= 300 || !parsed?.success) {
-    throw new Error(describeFailure(xhr));
-  }
-
-  if (onProgress) onProgress(100);
-  return {
-    url: parsed.data.url,
-    key: parsed.data.key,
-    fileName: parsed.data.fileName || file.name,
-    size: parsed.data.size || file.size,
-  };
+  throw new Error('Cloud storage is not configured. Configure Cloudflare R2 or GitHub Releases to upload files.');
 }

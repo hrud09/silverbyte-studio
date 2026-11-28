@@ -424,7 +424,7 @@ export default function AdminSettingsPage() {
                     ? 'Cloudflare R2 (Cloud)'
                     : storageStatus?.activeBackend === 'github'
                     ? 'GitHub Releases (Cloud)'
-                    : 'Local Disk (Fallback)'}
+                    : 'Not Configured'}
                 </div>
                 <div style={{ fontSize: '0.75rem', color: 'var(--color-text-secondary)', marginTop: 2 }}>
                   Unmetered egress & high availability

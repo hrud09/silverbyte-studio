@@ -2,12 +2,6 @@
  * Silver Red Store — Utility Functions
  */
 
-import bundledStoreAssets from './bundledStoreAssets.json';
-
-export function isBundledStoreAsset(url) {
-  return bundledStoreAssets.some((asset) => asset.url === url);
-}
-
 /**
  * Generate a URL-safe slug from a string
  */
@@ -219,7 +213,7 @@ export function normalizeMediaUrl(url) {
   if (clean.startsWith('http://') || clean.startsWith('https://') || clean.startsWith('data:') || clean.startsWith('blob:')) {
     return clean;
   }
-  if (clean.startsWith('/api/files/') || clean.startsWith('/api/placeholder/') || isBundledStoreAsset(clean)) {
+  if (clean.startsWith('/api/files/') || clean.startsWith('/api/placeholder/')) {
     return clean;
   }
   // Convert relative / local paths (/icon/..., /uploads/..., /builds/..., icon/...) to unified /api/files/...

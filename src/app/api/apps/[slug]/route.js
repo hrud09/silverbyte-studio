@@ -1,7 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError, slugify } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
-import { verifyStorageKeyExists } from '@/lib/storage';
+import { verifyStorageKeyExists, deleteFile } from '@/lib/storage';
 
 /**
  * Drop any asset whose reference doesn't actually resolve to a stored object, instead of
@@ -193,14 +193,28 @@ export async function DELETE(request, { params }) {
 
     const { slug } = await params;
 
-    const existingApp = await prisma.app.findUnique({ where: { slug } });
+    const existingApp = await prisma.app.findUnique({
+      where: { slug },
+      include: { assets: true, versions: true },
+    });
     if (!existingApp) {
       return apiError(`App with slug "${slug}" not found`, 404);
     }
 
+    const storageRefs = [
+      ...existingApp.assets.map((a) => a.url).filter(Boolean),
+      ...existingApp.versions.map((v) => v.filePath).filter(Boolean),
+    ];
+
     await prisma.app.delete({
       where: { id: existingApp.id },
     });
+
+    await Promise.allSettled(
+      storageRefs.map((ref) =>
+        deleteFile(ref).catch((e) => console.warn(`Could not delete stored file ${ref}:`, e.message))
+      )
+    );
 
     return apiResponse({ message: `App "${existingApp.name}" deleted successfully` });
   } catch (error) {

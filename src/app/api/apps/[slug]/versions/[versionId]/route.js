@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { deleteFile } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,6 +107,12 @@ export async function DELETE(request, { params }) {
 
     if (!existingVersion) {
       return apiError(`Version "${versionId}" not found for app "${slug}"`, 404);
+    }
+
+    if (existingVersion.filePath) {
+      await deleteFile(existingVersion.filePath).catch((e) =>
+        console.warn('Could not delete version build file:', e.message)
+      );
     }
 
     await prisma.appVersion.delete({
