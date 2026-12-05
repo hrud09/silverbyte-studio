@@ -24,6 +24,7 @@ const ALLOWED_SLUGS = new Set([
   'linko-privacy-policy',
   'loaney-privacy-policy',
   'nubtk-student-privacy-policy',
+  'battle-fishing-privacy-policy',
 ]);
 
 export async function GET(request, { params }) {

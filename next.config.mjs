@@ -19,6 +19,7 @@ const PORTFOLIO_HTML_PAGES = [
   'linko-privacy-policy',
   'loaney-privacy-policy',
   'nubtk-student-privacy-policy',
+  'battle-fishing-privacy-policy',
 ];
 
 const nextConfig = {
