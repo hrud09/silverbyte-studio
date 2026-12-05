@@ -18,6 +18,7 @@ const PORTFOLIO_HTML_PAGES = [
   'gif-maker-privacy-policy',
   'linko-privacy-policy',
   'loaney-privacy-policy',
+  'nubtk-student-privacy-policy',
 ];
 
 const nextConfig = {

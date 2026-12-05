@@ -23,6 +23,7 @@ const ALLOWED_SLUGS = new Set([
   'gif-maker-privacy-policy',
   'linko-privacy-policy',
   'loaney-privacy-policy',
+  'nubtk-student-privacy-policy',
 ]);
 
 export async function GET(request, { params }) {
