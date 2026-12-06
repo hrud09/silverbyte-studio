@@ -110,6 +110,7 @@ function renderFooterProducts(data, file) {
 
 function renderDefaultSpace(data) {
     const space = data.settings?.defaultSpace === 'business' ? 'business' : 'customers';
+    if (space !== 'business') return '';
     // Visitors arriving from outside the site land on the default space. Links between
     // the two spaces (same-origin referrer), #anchors and ?space=customers are respected.
     return `<script>(function(){var d=${JSON.stringify(space)};if(d!=="business")return;if(location.hash||/[?&]space=customers/.test(location.search))return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin)return;}catch(e){}location.replace("business");})();</script>`;

@@ -1,6 +1,6 @@
 {
   "settings": {
-    "defaultSpace": "business"
+    "defaultSpace": "customers"
   },
   "hero": {
     "show": false,
