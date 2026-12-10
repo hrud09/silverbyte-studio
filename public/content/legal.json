@@ -1,0 +1,341 @@
+{
+  "contact": {
+    "email": "silverbytestudio@gmail.com",
+    "studio": "Silverbyte Studio",
+    "entities": "Silver Byte Games / SBS Apps",
+    "site": "https://silverbytestudio.com"
+  },
+  "groups": [
+    { "id": "game", "label": "Games" },
+    { "id": "app", "label": "Android apps" },
+    { "id": "desktop", "label": "Desktop" },
+    { "id": "store", "label": "App Store" },
+    { "id": "studio", "label": "Studio" }
+  ],
+  "docs": [
+    {
+      "slug": "triple-tiles",
+      "kind": "privacy",
+      "group": "game",
+      "product": "Triple Tiles - Face Match Puzzle",
+      "short": "Triple Tiles",
+      "page": "/triple-tiles",
+      "developer": "Silverbyte Studio",
+      "packageId": "com.silverbytegames.tripletiles",
+      "store": "google-play",
+      "updated": "2026-09-07",
+      "body": "triple-tiles.html",
+      "legacy": ["/privacy-policy"],
+      "summary": "Ads, analytics and crash reporting for the puzzle game. No account, no personal profile.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Game progress, settings and saved puzzles live only on your device. Uninstalling the game removes them.",
+        "collected": ["Advertising ID", "Approximate device & app info", "Crash diagnostics"],
+        "retention": "Crash and analytics records are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "battle-fishing",
+      "kind": "privacy",
+      "group": "game",
+      "product": "Battle Fishing",
+      "short": "Battle Fishing",
+      "page": "",
+      "developer": "Silverbyte Studio (Silver Byte Games)",
+      "packageId": "com.silverbytegames.battlefishing",
+      "store": "google-play",
+      "updated": "2026-12-05",
+      "effective": "2026-12-05",
+      "body": "battle-fishing.html",
+      "legacy": ["/battle-fishing-privacy-policy"],
+      "summary": "Ads, analytics and crash reporting for the fishing game. No sign-in required.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Progress, unlocks and settings are stored on your device only. Uninstalling the game removes them.",
+        "collected": ["Advertising ID", "Approximate device & app info", "Crash diagnostics"],
+        "retention": "Crash and analytics records are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "fallinko",
+      "kind": "privacy",
+      "group": "game",
+      "product": "Fallinko",
+      "short": "Fallinko",
+      "page": "/fallinko",
+      "developer": "Silverbyte Studio (Silver Byte Games)",
+      "packageId": "com.silverbytegames.fallinko",
+      "store": "google-play",
+      "updated": "2026-12-10",
+      "effective": "2026-12-10",
+      "summary": "Ads, analytics and crash reporting. No account, no personal profile.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Scores and settings are stored on your device only. Uninstalling the game removes them.",
+        "collected": ["Advertising ID", "Approximate device & app info", "Crash diagnostics"],
+        "retention": "Crash and analytics records are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "gif-maker",
+      "kind": "privacy",
+      "group": "app",
+      "product": "GIF Maker - Video to GIF",
+      "short": "GIF Maker",
+      "page": "/gif-maker",
+      "developer": "SBS Apps / Silverbyte Studio",
+      "packageId": "com.sbs.gifmaker",
+      "store": "google-play",
+      "updated": "2026-09-30",
+      "body": "gif-maker.html",
+      "legacy": ["/gif-maker-privacy-policy"],
+      "summary": "All conversion happens on device. Media never leaves your phone.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Imported videos and exported GIFs stay in your device storage. Delete them from the app or your gallery at any time; uninstalling removes app data.",
+        "collected": ["Advertising ID", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "clipr",
+      "kind": "privacy",
+      "group": "app",
+      "product": "Clipr (Quick Mobile Video Tools)",
+      "short": "Clipr",
+      "page": "/clipr",
+      "developer": "SBS Apps / Silverbyte Studio",
+      "packageId": "com.sbs.clipr",
+      "store": "google-play",
+      "updated": "2026-09-23",
+      "body": "clipr.html",
+      "legacy": ["/clipr-privacy-policy"],
+      "summary": "On-device video trimming and conversion. No uploads.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Clips you import and export remain in your device storage. Delete them from the app or your gallery; uninstalling removes app data.",
+        "collected": ["Advertising ID", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "loaney",
+      "kind": "privacy",
+      "group": "app",
+      "product": "Loaney (Personal Debt & Loan Tracker)",
+      "short": "Loaney",
+      "page": "/loaney",
+      "developer": "SBS Apps / Silverbyte Studio",
+      "packageId": "com.sbs.loaney",
+      "store": "google-play",
+      "updated": "2026-09-30",
+      "body": "loaney.html",
+      "legacy": ["/loaney-privacy-policy"],
+      "summary": "Debt and loan records are stored locally. Financial data is never uploaded.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Every loan, contact and payment record is stored in a local database on your device. Use Settings to clear all data, or uninstall the app.",
+        "collected": ["Advertising ID", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "linko",
+      "kind": "privacy",
+      "group": "app",
+      "product": "Linko (Bookmark & Link Manager)",
+      "short": "Linko",
+      "page": "/linko",
+      "developer": "SBS Apps / Silverbyte Studio",
+      "packageId": "com.sbs.linko",
+      "store": "google-play",
+      "updated": "2026-09-30",
+      "body": "linko.html",
+      "legacy": ["/linko-privacy-policy"],
+      "summary": "Bookmarks stay on device. No sync account, no browsing history collection.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Saved links, folders and tags live in a local database. Clear them in Settings, or uninstall the app.",
+        "collected": ["Advertising ID", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "nubtk-student",
+      "kind": "privacy",
+      "group": "app",
+      "product": "NUBTK Student",
+      "short": "NUBTK Student",
+      "page": "",
+      "developer": "Silverbyte Studio (Silver Byte Games)",
+      "packageId": "com.silverbytegames.nubtkstudent",
+      "store": "google-play",
+      "updated": "2026-12-05",
+      "effective": "2026-12-05",
+      "body": "nubtk-student.html",
+      "legacy": ["/nubtk-student-privacy-policy"],
+      "summary": "Student portal companion. Credentials are used only to sign in to the university portal.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Your saved portal login and cached results are stored on your device. Sign out in the app to clear them, or uninstall it.",
+        "collected": ["University portal credentials (device only)", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "prompter",
+      "kind": "privacy",
+      "group": "app",
+      "product": "Prompter",
+      "short": "Prompter",
+      "page": "/prompter",
+      "developer": "SBS Apps / Silverbyte Studio",
+      "packageId": "com.sbs.prompter",
+      "store": "google-play",
+      "updated": "2026-12-10",
+      "summary": "Prompt library stored on device. No account.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Prompts and folders are stored in a local database. Clear them in Settings, or uninstall the app.",
+        "collected": ["Advertising ID", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "audiox",
+      "kind": "privacy",
+      "group": "app",
+      "product": "AudioX",
+      "short": "AudioX",
+      "page": "/audiox",
+      "developer": "SBS Apps / Silverbyte Studio",
+      "packageId": "com.sbs.audiox",
+      "store": "google-play",
+      "updated": "2026-12-10",
+      "summary": "On-device audio extraction. Media never leaves your phone.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Extracted audio files stay in your device storage. Delete them from the app or your file manager; uninstalling removes app data.",
+        "collected": ["Advertising ID", "Crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "video-downloader",
+      "kind": "privacy",
+      "group": "desktop",
+      "product": "Video Downloader",
+      "short": "Video Downloader",
+      "page": "/video-downloader",
+      "developer": "Silverbyte Studio",
+      "packageId": "",
+      "store": "none",
+      "updated": "2026-12-10",
+      "summary": "Windows desktop app. Downloads and settings stay on your PC.",
+      "deletion": {
+        "account": false,
+        "onDevice": "Downloads, history and settings are stored in your Windows user profile. Clear history in the app, or uninstall it.",
+        "collected": ["Anonymous crash diagnostics"],
+        "retention": "Crash diagnostics are kept for up to 14 months, then deleted automatically.",
+        "request": true
+      }
+    },
+    {
+      "slug": "terms",
+      "kind": "terms",
+      "group": "studio",
+      "product": "Silverbyte Studio",
+      "short": "Terms of Service",
+      "title": "Terms of Service",
+      "developer": "Silverbyte Studio",
+      "updated": "2026-09-30",
+      "body": "terms.html",
+      "legacy": ["/terms"],
+      "summary": "The terms covering every Silverbyte Studio app, game and website."
+    },
+    {
+      "slug": "cookies",
+      "kind": "policy",
+      "group": "studio",
+      "product": "Silverbyte Studio",
+      "short": "Cookie Notice",
+      "title": "Cookie Notice",
+      "developer": "Silverbyte Studio",
+      "updated": "2026-12-10",
+      "body": "cookies.html",
+      "summary": "What this website stores in your browser, and why."
+    },
+    {
+      "slug": "store-content-policy",
+      "kind": "policy",
+      "group": "store",
+      "product": "Silver Red App Store",
+      "short": "Content Policy",
+      "title": "Store Content Policy",
+      "developer": "Silverbyte Studio",
+      "updated": "2026-12-10",
+      "body": "store-content-policy.html",
+      "summary": "What may be published on the Silver Red App Store, and how listings are removed."
+    },
+    {
+      "slug": "store-developer-agreement",
+      "kind": "policy",
+      "group": "store",
+      "product": "Silver Red App Store",
+      "short": "Developer Agreement",
+      "title": "Store Developer Agreement",
+      "developer": "Silverbyte Studio",
+      "updated": "2026-12-10",
+      "body": "store-developer-agreement.html",
+      "summary": "Terms for anyone distributing software through the Silver Red App Store."
+    },
+    {
+      "slug": "store-dmca",
+      "kind": "policy",
+      "group": "store",
+      "product": "Silver Red App Store",
+      "short": "Copyright & DMCA",
+      "title": "Copyright & DMCA Policy",
+      "developer": "Silverbyte Studio",
+      "updated": "2026-12-10",
+      "body": "store-dmca.html",
+      "summary": "How to report infringing content and how to file a counter-notice."
+    },
+    {
+      "slug": "store-refunds",
+      "kind": "policy",
+      "group": "store",
+      "product": "Silver Red App Store",
+      "short": "Refunds & Licensing",
+      "title": "Refunds & Licensing",
+      "developer": "Silverbyte Studio",
+      "updated": "2026-12-10",
+      "body": "store-refunds.html",
+      "summary": "Licence terms and the refund window for paid downloads."
+    }
+  ],
+  "external": [
+    {
+      "group": "store",
+      "short": "Store Privacy Policy",
+      "href": "/privacy",
+      "summary": "What the Silver Red App Store itself records when you browse or download."
+    },
+    {
+      "group": "store",
+      "short": "Store Terms of Service",
+      "href": "/store-terms",
+      "summary": "Terms for using the Silver Red App Store and installing from it."
+    }
+  ]
+}

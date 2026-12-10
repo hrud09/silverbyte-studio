@@ -12,15 +12,22 @@ const PORTFOLIO_HTML_PAGES = [
   'realigator',
   'triple-tiles',
   'video-downloader',
-  'privacy-policy',
-  'terms',
-  'clipr-privacy-policy',
-  'gif-maker-privacy-policy',
-  'linko-privacy-policy',
-  'loaney-privacy-policy',
-  'nubtk-student-privacy-policy',
-  'battle-fishing-privacy-policy',
 ];
+
+// Legal URLs already submitted to store consoles. These must never 404:
+// Google Play re-crawls the policy URL on every review.
+const LEGAL_REDIRECTS = {
+  '/privacy-policy': '/legal/privacy/triple-tiles',
+  '/gif-maker-privacy-policy': '/legal/privacy/gif-maker',
+  '/clipr-privacy-policy': '/legal/privacy/clipr',
+  '/loaney-privacy-policy': '/legal/privacy/loaney',
+  '/linko-privacy-policy': '/legal/privacy/linko',
+  '/nubtk-student-privacy-policy': '/legal/privacy/nubtk-student',
+  '/battle-fishing-privacy-policy': '/legal/privacy/battle-fishing',
+  '/terms': '/legal/terms',
+  '/legal.html': '/legal',
+  '/legal-doc.html': '/legal',
+};
 
 const nextConfig = {
   images: {
@@ -53,6 +60,14 @@ const nextConfig = {
         destination: '/admin/portfolio',
         permanent: false,
       },
+      ...Object.entries(LEGAL_REDIRECTS).flatMap(([source, destination]) =>
+        source.endsWith('.html')
+          ? [{ source, destination, permanent: true }]
+          : [
+              { source, destination, permanent: true },
+              { source: `${source}.html`, destination, permanent: true },
+            ]
+      ),
     ];
   },
   async rewrites() {
@@ -64,6 +79,8 @@ const nextConfig = {
           { source: `/${slug}`, destination: `/api/portfolio/render/${slug}` },
           { source: `/${slug}.html`, destination: `/api/portfolio/render/${slug}` },
         ]),
+        { source: '/legal', destination: '/api/legal/index' },
+        { source: '/legal/:path*', destination: '/api/legal/:path*' },
       ],
     };
   },

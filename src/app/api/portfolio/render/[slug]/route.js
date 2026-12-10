@@ -17,14 +17,6 @@ const ALLOWED_SLUGS = new Set([
   'realigator',
   'triple-tiles',
   'video-downloader',
-  'privacy-policy',
-  'terms',
-  'clipr-privacy-policy',
-  'gif-maker-privacy-policy',
-  'linko-privacy-policy',
-  'loaney-privacy-policy',
-  'nubtk-student-privacy-policy',
-  'battle-fishing-privacy-policy',
 ]);
 
 export async function GET(request, { params }) {

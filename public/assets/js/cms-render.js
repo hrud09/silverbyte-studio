@@ -47,11 +47,20 @@ export const CATEGORIES = {
     business: 'Business (B2B)',
 };
 
+// Page and asset paths in site.json are written without a leading slash
+// ("clipr", "assets/images/x.png"). Pages now exist at more than one depth
+// (/clipr, /legal/privacy/clipr), so every emitted URL is made root-absolute.
+const rootAbs = (url) => {
+    if (!url) return url;
+    if (/^([a-z][a-z0-9+.-]*:|\/\/|\/|#)/i.test(url)) return url;
+    return '/' + url;
+};
+
 // Clean .html from URLs for professional appearance
 const cleanUrl = (url) => {
     if (!url) return url;
     if (url === 'index.html') return '/';
-    return url.replace(/\.html$/, '');
+    return rootAbs(url.replace(/\.html$/, ''));
 };
 
 // Where a product links when it has no details page yet: its store link, else nowhere.
@@ -72,7 +81,7 @@ function navCard(p, file) {
     const current = p.page === file ? ' aria-current="page"' : '';
     const pill = p.navPill ? ` <span class="nav-pill">${esc(p.navPill)}</span>` : '';
     return `<a href="${esc(hrefOf(p))}" class="nav-card"${current}>
-    <img src="${esc(p.icon)}" alt="" width="36" height="36" loading="lazy">
+    <img src="${esc(rootAbs(p.icon))}" alt="" width="36" height="36" loading="lazy">
     <span class="nav-card-text">
         <span class="nav-card-title">${esc(p.name)}${pill}</span>
         <span class="nav-card-desc">${esc(p.navDesc)}</span>
@@ -151,7 +160,7 @@ function renderShowcaseSlides(data, file) {
         const lazy = i === 0 ? '' : ' loading="lazy"';
         return `<li class="showcase-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}: ${esc(p.name)}">
     <a href="${esc(hrefOf(p))}" class="showcase-link">
-        <img class="showcase-media" src="${esc(p.banner)}" alt="${esc(p.name)}"${lazy} decoding="async">
+        <img class="showcase-media" src="${esc(rootAbs(p.banner))}" alt="${esc(p.name)}"${lazy} decoding="async">
         <span class="showcase-caption">
             <span class="showcase-title">${esc(p.name)}${tag}</span>
             <span class="showcase-meta">${esc(p.showcaseMeta)}</span>
@@ -173,7 +182,7 @@ function renderShipped(data, file) {
         const cls = b2b ? 'shipped-item shipped-item--b2b' : 'shipped-item';
         const pill = b2b ? ` <span class="shipped-badge-pill">${esc(p.navPill || 'B2B')}</span>` : '';
         return `<li data-card-audience="${esc(p.audience || 'b2c')}" data-card-category="${esc(p.shippedCategory || p.category)}"><a href="${esc(hrefOf(p))}" class="${cls}">
-    <img src="${esc(p.icon)}" alt="${esc(p.name)}" width="40" height="40" loading="lazy">
+    <img src="${esc(rootAbs(p.icon))}" alt="${esc(p.name)}" width="40" height="40" loading="lazy">
     <span class="shipped-name">${esc(p.name)}${pill}</span>
     <span class="shipped-meta">${esc(p.shippedMeta)}</span>
 </a></li>`;
@@ -208,10 +217,10 @@ function badge(b) {
 
 function portalCard(p) {
     const banner = p.banner ? `    <div class="portal-card-banner">
-        <img src="${esc(p.banner)}" alt="${esc(p.bannerAlt || p.cardTitle || p.name)}" loading="lazy">
+        <img src="${esc(rootAbs(p.banner))}" alt="${esc(p.bannerAlt || p.cardTitle || p.name)}" loading="lazy">
     </div>
 ` : `    <div class="portal-card-banner portal-card-banner--icon" aria-hidden="true">
-        <img src="${esc(p.icon)}" alt="" loading="lazy">
+        <img src="${esc(rootAbs(p.icon))}" alt="" loading="lazy">
     </div>
 `;
     const bodyCls = 'portal-card-body';
@@ -235,7 +244,7 @@ ${indent(lt.icon, 4)}
     return `<article class="portal-card" data-audience="${esc((p.audience || 'b2c').split(' ')[0])}">
 ${banner}    <div class="${bodyCls}">
         <div class="portal-card-header">
-            <img src="${esc(p.icon)}" alt="${esc(p.name)} Icon" class="portal-card-icon" width="54" height="54">
+            <img src="${esc(rootAbs(p.icon))}" alt="${esc(p.name)} Icon" class="portal-card-icon" width="54" height="54">
             <div>
                 <h3 class="portal-card-title">${esc(p.cardTitle || p.name)}</h3>
                 <div class="tag-list">
@@ -260,6 +269,61 @@ function renderGrid(data, category, file) {
         .join('\n\n');
 }
 
+/* ---------- Support / legal navigation ----------
+   Five fixed entries. Per-product privacy policies live in the Legal Center
+   (/legal) so this panel never grows as apps and games are added. */
+
+const SUPPORT_HELP = [
+    { href: '/#support', title: 'Contact support', desc: 'Questions, bugs or feedback on any app or game' },
+    { href: 'mailto:silverbytestudio@gmail.com?subject=%5BReport%5D', title: 'Report a problem', desc: 'Harmful content, copyright or store abuse' },
+    { href: '/legal#data-deletion', title: 'Delete my data', desc: 'Remove your data from any app or game' },
+];
+
+const SUPPORT_LEGAL = [
+    { href: '/legal', title: 'Legal Center', strong: true },
+    { href: '/legal/terms', title: 'Terms of Service' },
+    { href: '/store-terms', title: 'Store Terms' },
+    { href: '/legal/store/content-policy', title: 'Store Content Policy' },
+    { href: '/legal/cookies', title: 'Cookie Notice' },
+];
+
+function renderNavSupport(data, file) {
+    const help = SUPPORT_HELP.map(i => `<a href="${esc(i.href)}" class="nav-card nav-card-plain">
+    <span class="nav-card-text">
+        <span class="nav-card-title">${esc(i.title)}</span>
+        <span class="nav-card-desc">${esc(i.desc)}</span>
+    </span>
+</a>`).join('\n');
+
+    const legal = SUPPORT_LEGAL.map(i =>
+        `<li><a href="${esc(i.href)}" class="nav-text-link${i.strong ? ' nav-text-link--strong' : ''}">${esc(i.title)}</a></li>`
+    ).join('\n        ');
+
+    return `<div class="nav-group">
+    <p class="nav-group-label">Get help</p>
+${indent(help, 4)}
+</div>
+<div class="nav-group">
+    <p class="nav-group-label">Legal &amp; policies</p>
+    <ul class="nav-text-list">
+        ${legal}
+    </ul>
+    <a href="/legal" class="nav-group-more">Browse all policies <span aria-hidden="true">&rarr;</span></a>
+</div>`;
+}
+
+function renderFooterLegal(data, file) {
+    return [
+        ['/legal', 'Legal Center'],
+        ['/legal/terms', 'Terms of Service'],
+        ['/privacy', 'Store Privacy'],
+        ['/store-terms', 'Store Terms'],
+        ['/legal/store/content-policy', 'Store Content Policy'],
+        ['/legal/store/dmca', 'Copyright & DMCA'],
+        ['/legal/cookies', 'Cookies'],
+    ].map(([href, label]) => `<li><a href="${esc(href)}">${esc(label)}</a></li>`).join('\n');
+}
+
 /* ---------- Region table ---------- */
 
 export const REGIONS = {
@@ -268,6 +332,8 @@ export const REGIONS = {
     'nav-games': renderNavGames,
     'nav-apps': renderNavApps,
     'footer-products': renderFooterProducts,
+    'nav-support': renderNavSupport,
+    'footer-legal': renderFooterLegal,
     'hero-intro': renderHeroIntro,
     'showcase-slides': renderShowcaseSlides,
     'showcase-count': renderShowcaseCount,
@@ -292,9 +358,9 @@ export function missingPages(data, existingFiles) {
 const REGION_RE = /([ \t]*)<!-- cms:([a-z0-9-]+) -->[\s\S]*?<!-- \/cms:\2 -->/g;
 
 /** Replace every known cms region in a page. `file` is the page's file name (e.g. "clipr.html"). */
-export function renderPage(html, data, file = '') {
+export function renderPage(html, data, file = '', extraRegions = {}) {
     return html.replace(REGION_RE, (match, pad, name) => {
-        const fn = REGIONS[name];
+        const fn = extraRegions[name] || REGIONS[name];
         if (!fn) return match;
         const inner = fn(data, file);
         const body = inner ? indent(inner, pad.length) + '\n' : '';
