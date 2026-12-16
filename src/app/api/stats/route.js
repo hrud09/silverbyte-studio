@@ -84,56 +84,65 @@ export async function GET() {
     const totalPageViews = apps.reduce((sum, a) => sum + (a.pageViews || 0), 0);
     const totalStorageBytes = versions.reduce((sum, v) => sum + (v.fileSize || 0), 0);
 
-    // Calculate 30-day download trend from analytics events or generate aggregated time-series
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+    // Daily downloads & views for the last 180 days. The dashboard slices this into
+    // 7/30/90-day windows and compares each with the window before it.
+    const TREND_DAYS = 180;
+    const since = new Date();
+    since.setUTCHours(0, 0, 0, 0);
+    since.setUTCDate(since.getUTCDate() - (TREND_DAYS - 1));
 
-    const downloadEvents = await prisma.analyticsEvent.findMany({
-      where: {
-        type: 'DOWNLOAD',
-        createdAt: { gte: thirtyDaysAgo },
-      },
-      select: { createdAt: true },
-    });
+    const [trendEvents, draftAppList, appsWithoutRelease, releasesWithoutFile, draftReleaseCount] = await Promise.all([
+      prisma.analyticsEvent.findMany({
+        where: { type: { in: ['DOWNLOAD', 'PAGE_VIEW'] }, createdAt: { gte: since } },
+        select: { type: true, createdAt: true },
+      }),
+      prisma.app.findMany({
+        where: { status: 'DRAFT' },
+        orderBy: { updatedAt: 'desc' },
+        take: 5,
+        select: { id: true, name: true, slug: true, updatedAt: true },
+      }),
+      prisma.app.findMany({
+        where: { status: 'PUBLISHED', versions: { none: { status: 'PUBLISHED' } } },
+        take: 5,
+        select: { id: true, name: true, slug: true },
+      }),
+      prisma.appVersion.findMany({
+        where: { status: 'PUBLISHED', platform: { not: 'Web' }, OR: [{ filePath: null }, { filePath: '' }] },
+        take: 5,
+        select: { id: true, versionName: true, app: { select: { name: true, slug: true } } },
+      }),
+      prisma.appVersion.count({ where: { status: 'DRAFT' } }),
+    ]);
 
-    const pageViewEvents = await prisma.analyticsEvent.findMany({
-      where: {
-        type: 'PAGE_VIEW',
-        createdAt: { gte: thirtyDaysAgo },
-      },
-      select: { createdAt: true },
-    });
-
-    // Bucket by day (YYYY-MM-DD)
     const dailyDataMap = {};
-    for (let i = 29; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
+    for (let i = 0; i < TREND_DAYS; i++) {
+      const d = new Date(since);
+      d.setUTCDate(since.getUTCDate() + i);
       const dateKey = d.toISOString().split('T')[0];
-      const displayDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      dailyDataMap[dateKey] = { date: dateKey, label: displayDate, downloads: 0, views: 0 };
+      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+      dailyDataMap[dateKey] = { date: dateKey, label, downloads: 0, views: 0 };
     }
-
-    downloadEvents.forEach((ev) => {
-      const k = ev.createdAt.toISOString().split('T')[0];
-      if (dailyDataMap[k]) {
-        dailyDataMap[k].downloads += 1;
-      }
+    trendEvents.forEach((ev) => {
+      const bucket = dailyDataMap[ev.createdAt.toISOString().split('T')[0]];
+      if (!bucket) return;
+      if (ev.type === 'DOWNLOAD') bucket.downloads += 1;
+      else bucket.views += 1;
     });
-
-    pageViewEvents.forEach((ev) => {
-      const k = ev.createdAt.toISOString().split('T')[0];
-      if (dailyDataMap[k]) {
-        dailyDataMap[k].views += 1;
-      }
-    });
-
     const dailyTrend = Object.values(dailyDataMap);
+
+    const attention = {
+      draftApps: draftAppList,
+      draftAppCount: draftApps,
+      appsWithoutRelease,
+      releasesWithoutFile,
+      draftReleaseCount,
+    };
 
     // Top apps by download
     const topApps = [...apps]
       .sort((a, b) => b.downloads - a.downloads)
-      .slice(0, 5);
+      .slice(0, 6);
 
     return apiResponse({
       stats: {
@@ -148,6 +157,8 @@ export async function GET() {
         totalStorageBytes,
       },
       dailyTrend,
+      attention,
+      generatedAt: new Date().toISOString(),
       topApps,
       recentReleases,
       recentEvents,
