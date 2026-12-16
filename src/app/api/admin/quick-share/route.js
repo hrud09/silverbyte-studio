@@ -2,7 +2,7 @@ import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
 import { verifyStorageKeyExists } from '@/lib/storage';
-import { generateShareToken, serializeShare, calculateExpiresAt } from '@/lib/quickShare';
+import { generateShareToken, serializeShare, calculateExpiresAt, isValidExpiry } from '@/lib/quickShare';
 import { cleanupExpiredQuickShares } from '@/lib/quickShare.server';
 import { resolvePublicBaseUrl } from '@/lib/publicUrl.server';
 
@@ -69,16 +69,21 @@ export async function POST(request) {
       return apiError('The uploaded file could not be found in storage. Please upload it again.', 422);
     }
 
+    if (!isValidExpiry(expiresIn, expiresAt)) {
+      return apiError('Expiration must be a future date or a supported duration', 400);
+    }
+
     // Calculate expiry timestamp (if set)
     const computedExpiresAt = calculateExpiresAt(expiresIn, expiresAt);
 
     // Collisions are vanishingly unlikely at 20 characters, but a share whose token
     // silently shadowed another would be a quiet disaster, so retry rather than trust.
-    let token = generateShareToken();
-    for (let attempt = 0; attempt < 5; attempt++) {
-      if (!(await prisma.quickShare.findUnique({ where: { token } }))) break;
-      token = generateShareToken();
+    let token = null;
+    for (let attempt = 0; attempt < 5 && !token; attempt++) {
+      const candidate = generateShareToken();
+      if (!(await prisma.quickShare.findUnique({ where: { token: candidate } }))) token = candidate;
     }
+    if (!token) return apiError('Could not allocate a unique link. Please try again.', 500);
 
     const share = await prisma.quickShare.create({
       data: {

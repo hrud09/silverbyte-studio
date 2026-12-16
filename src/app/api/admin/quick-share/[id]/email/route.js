@@ -35,6 +35,9 @@ export async function POST(request, { params }) {
     if (!share.isActive) {
       return apiError('This share is revoked — restore it before emailing the link.', 409);
     }
+    if (share.expiresAt && new Date(share.expiresAt).getTime() <= Date.now()) {
+      return apiError('This share has expired — extend it before emailing the link.', 409);
+    }
 
     // An email is the one channel with no take-backs. A link that only resolves on
     // this network would arrive as a broken promise the operator cannot retract, so

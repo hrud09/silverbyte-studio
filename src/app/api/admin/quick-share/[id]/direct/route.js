@@ -32,6 +32,9 @@ export async function GET(request, { params }) {
     if (!share) {
       return apiError('Share not found', 404);
     }
+    if (!share.isActive || (share.expiresAt && new Date(share.expiresAt).getTime() <= Date.now())) {
+      return apiError('This share is revoked or expired — a direct link would bypass that.', 409);
+    }
 
     if (share.isPrivate) {
       return apiError(

@@ -103,6 +103,34 @@ export function isValidEmail(value) {
   return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 }
 
+/** Longest expiry accepted, so a typo in a custom duration cannot mint a near-permanent link. */
+const MAX_EXPIRY_MS = 365 * 24 * 60 * 60 * 1000;
+
+/**
+ * Whether an expiry request means something. An unrecognised value must be rejected
+ * rather than read as "never" — silently turning a mistyped duration into a permanent
+ * link is the worst way for this to fail.
+ *
+ * @param {string|number|null|undefined} expiresIn
+ * @param {string|Date|null|undefined} [customDate]
+ */
+export function isValidExpiry(expiresIn, customDate) {
+  if (customDate) {
+    const t = new Date(customDate).getTime();
+    return !isNaN(t) && t > Date.now() && t - Date.now() <= MAX_EXPIRY_MS;
+  }
+  if (expiresIn == null || expiresIn === '' || expiresIn === 'never' || expiresIn === 'none') return true;
+  if (typeof expiresIn === 'number') return expiresIn > 0 && expiresIn * 1000 <= MAX_EXPIRY_MS;
+  const str = String(expiresIn).trim().toLowerCase();
+  const m = str.match(/^(\d+)([hdw])$/);
+  if (m) {
+    const ms = Number(m[1]) * { h: 3600e3, d: 86400e3, w: 604800e3 }[m[2]];
+    return ms > 0 && ms <= MAX_EXPIRY_MS;
+  }
+  if (str === '1m') return true;
+  return calculateExpiresAt(expiresIn) !== null;
+}
+
 /**
  * Calculate the expiry date from a duration string or preset.
  *
@@ -135,6 +163,12 @@ export function calculateExpiresAt(expiresIn, customDate) {
   if (str === '3d') return new Date(now + 3 * 24 * 60 * 60 * 1000);
   if (str === '7d' || str === '1w') return new Date(now + 7 * 24 * 60 * 60 * 1000);
   if (str === '30d' || str === '1m') return new Date(now + 30 * 24 * 60 * 60 * 1000);
+
+  const unit = str.match(/^(\d+)([hdw])$/);
+  if (unit) {
+    const ms = Number(unit[1]) * { h: 3600e3, d: 86400e3, w: 604800e3 }[unit[2]];
+    return ms > 0 ? new Date(now + Math.min(ms, MAX_EXPIRY_MS)) : null;
+  }
 
   const asNum = Number(str);
   if (!isNaN(asNum) && asNum > 0) {

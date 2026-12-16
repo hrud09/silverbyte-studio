@@ -15,13 +15,14 @@ import {
   QrCode as QrCodeIcon,
   Download,
   Link2,
+  Clock,
 } from 'lucide-react';
 import DataTable from '@/components/admin/DataTable';
 import QuickShareModal from '@/components/admin/QuickShareModal';
 import ShareLinkAddress from '@/components/admin/ShareLinkAddress';
 import QrCode from '@/components/ui/QrCode';
 import { useToast } from '@/components/admin/ToastContext';
-import { formatFileSize, formatNumber, formatRelativeTime, formatDate } from '@/lib/utils';
+import { formatFileSize, formatNumber, formatRelativeTime, formatTimeUntil, formatDate } from '@/lib/utils';
 import styles from './share.module.css';
 
 export default function AdminQuickSharePage() {
@@ -210,7 +211,7 @@ export default function AdminQuickSharePage() {
         }
         return (
           <div className={styles.downloadsCell}>
-            <span className={styles.expiryCount}>In {formatRelativeTime(row.expiresAt)}</span>
+            <span className={styles.expiryCount}>{formatTimeUntil(row.expiresAt)}</span>
             <span className={styles.subtleText}>{formatDate(row.expiresAt)}</span>
           </div>
         );
@@ -243,6 +244,18 @@ export default function AdminQuickSharePage() {
       label: 'Show QR Code',
       icon: QrCodeIcon,
       onClick: (row) => setQrShare(row),
+    },
+    {
+      label: 'Extend 7 Days',
+      icon: Clock,
+      onClick: (row) =>
+        patchShare(row, { expiresIn: '7d' }, `"${row.title}" now expires in 7 days`),
+    },
+    {
+      label: 'Remove Expiration',
+      icon: Clock,
+      onClick: (row) =>
+        patchShare(row, { expiresIn: 'never' }, `"${row.title}" no longer expires`),
     },
     {
       label: 'Copy Direct File Link',

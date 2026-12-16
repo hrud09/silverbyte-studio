@@ -84,6 +84,23 @@ export function formatRelativeTime(date) {
 }
 
 /**
+ * Time remaining until a future date: "in 45m", "in 3h", "in 2d".
+ * Past dates read "now" — callers treat those as expired.
+ */
+export function formatTimeUntil(date) {
+  if (!date) return '';
+  const diff = new Date(date).getTime() - Date.now();
+  if (!(diff > 0)) return 'now';
+  const minutes = Math.ceil(diff / 60000);
+  if (minutes < 60) return `in ${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 48) return `in ${hours}h`;
+  const days = Math.round(hours / 24);
+  if (days < 60) return `in ${days}d`;
+  return `on ${formatDate(date)}`;
+}
+
+/**
  * Format date for datetime display "Aug 14, 2026 at 3:45 PM"
  */
 export function formatDateTime(date) {

@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { cache } from 'react';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { Download, ShieldCheck, Smartphone, Lock, Clock } from 'lucide-react';
 import prisma from '@/lib/db';
-import { formatFileSize, formatDate, formatRelativeTime } from '@/lib/utils';
+import { formatFileSize, formatDate, formatTimeUntil } from '@/lib/utils';
 import { PLATFORM_NAME } from '@/lib/constants';
 import QrCode from '@/components/ui/QrCode';
 import { buildShareUrl } from '@/lib/quickShare';
@@ -14,7 +14,9 @@ import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
 
-async function getShare(token) {
+// Cached per request: metadata and the page both need the row, and an expired share
+// should trigger one cleanup, not two racing ones.
+const getShare = cache(async function getShare(token) {
   const share = await prisma.quickShare.findUnique({ where: { token } });
   if (!share || !share.isActive) return null;
 
@@ -27,7 +29,7 @@ async function getShare(token) {
   }
 
   return share;
-}
+});
 
 export async function generateMetadata({ params }) {
   const { token } = await params;
@@ -93,7 +95,7 @@ export default async function SharePage({ params }) {
               <span className={styles.dot} />
               <span className={styles.expiryBadge} title={`Expires on ${new Date(share.expiresAt).toLocaleString()}`}>
                 <Clock size={12} />
-                <span>Expires {formatRelativeTime(share.expiresAt)}</span>
+                <span>Expires {formatTimeUntil(share.expiresAt)}</span>
               </span>
             </>
           )}

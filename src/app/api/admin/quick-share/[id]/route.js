@@ -24,6 +24,10 @@ export async function PATCH(request, { params }) {
     if (typeof body.title === 'string' && body.title.trim()) data.title = body.title.trim().slice(0, 200);
     if ('expiresAt' in body || 'expiresIn' in body) {
       const { calculateExpiresAt } = await import('@/lib/quickShare');
+      const { isValidExpiry } = await import('@/lib/quickShare');
+      if (!isValidExpiry(body.expiresIn, body.expiresAt)) {
+        return apiError('Expiration must be a future date or a supported duration', 400);
+      }
       data.expiresAt = calculateExpiresAt(body.expiresIn, body.expiresAt);
     }
 

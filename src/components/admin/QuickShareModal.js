@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Link2,
@@ -19,7 +19,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { useToast } from './ToastContext';
-import { formatFileSize, formatRelativeTime, formatDateTime } from '@/lib/utils';
+import { formatFileSize, formatTimeUntil, formatDateTime } from '@/lib/utils';
 import { MAX_FILE_SIZE, ALLOWED_PACKAGE_TYPES } from '@/lib/constants';
 import { uploadFileWithProgress } from '@/lib/uploadClient';
 import QrCode from '@/components/ui/QrCode';
@@ -77,10 +77,36 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
   const [sentTo, setSentTo] = useState('');
 
   const qrWrapRef = useRef(null);
+  // Bumped on every reset so an upload that finishes after the form was cleared or
+  // closed cannot write its result into a form it no longer belongs to.
+  const uploadGenRef = useRef(0);
+  const [canNativeShare, setCanNativeShare] = useState(false);
+
+  useEffect(() => {
+    setCanNativeShare(typeof navigator !== 'undefined' && typeof navigator.share === 'function');
+  }, []);
+
+  const busy = isSubmitting || uploading;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape' && !busy) {
+        uploadGenRef.current += 1;
+        resetAll();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, busy]);
 
   if (!isOpen) return null;
 
-  const resetAll = () => {
+  function resetAll() {
+    uploadGenRef.current += 1;
+    setUploading(false);
     setTitle('');
     setIsPrivate(true);
     setExpiresOption('24h');
@@ -96,9 +122,12 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
     setEmail('');
     setNote('');
     setSentTo('');
-  };
+  }
 
   const closeAndReset = () => {
+    // Closing mid-upload or mid-create would orphan the work in flight; make the
+    // operator wait or cancel explicitly instead of losing it to a stray click.
+    if (busy) return;
     resetAll();
     onClose();
   };
@@ -112,6 +141,7 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
     setUploading(true);
     setProgress(0);
     setError('');
+    const gen = ++uploadGenRef.current;
 
     try {
       const result = await uploadFileWithProgress({
@@ -120,14 +150,18 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
         baseName: randomStorageStem(),
         onProgress: setProgress,
       });
+      if (gen !== uploadGenRef.current) return;
       setFileUrl(result.url);
+      // Prefill a title from the file name if the operator has not typed one.
+      setTitle((t) => t || file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim());
     } catch (err) {
+      if (gen !== uploadGenRef.current) return;
       console.error('Share upload error:', err);
       toast.error(err.message || 'Upload failed');
       setFileName('');
       setFileSize(0);
     } finally {
-      setUploading(false);
+      if (gen === uploadGenRef.current) setUploading(false);
     }
   };
 
@@ -148,7 +182,7 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
     try {
       const expiresIn =
         expiresOption === 'custom'
-          ? `${Math.max(1, Number(customDuration) || 1)}${customUnit === 'hours' ? 'h' : 'd'}`
+          ? `${Math.min(customUnit === 'hours' ? 8760 : 365, Math.max(1, Math.floor(Number(customDuration)) || 1))}${customUnit === 'hours' ? 'h' : 'd'}`
           : expiresOption;
 
       const res = await fetch('/api/admin/quick-share', {
@@ -230,7 +264,8 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
         a.href = url;
         a.download = `${share.title.replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-|-$/g, '') || 'share'}-qr.png`;
         a.click();
-        URL.revokeObjectURL(url);
+        // Revoking synchronously can cancel the download in some browsers.
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
       }, 'image/png');
     };
     img.onerror = () => toast.error('Could not render the QR code as an image');
@@ -292,7 +327,14 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
     }
   };
 
-  const busy = isSubmitting || uploading;
+  /** The OS share sheet — Messages, WhatsApp, AirDrop, Nearby Share — where available. */
+  const nativeShare = async () => {
+    try {
+      await navigator.share({ title: share.title, text: `${share.title} — download link`, url: share.url });
+    } catch (err) {
+      if (err?.name !== 'AbortError') toast.warning('Could not open the share sheet — copy the link instead.');
+    }
+  };
 
   return (
     <div className="modal-backdrop" onClick={closeAndReset}>
@@ -309,7 +351,7 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
                 : 'A title and a file. No listing, no version, no store page.'}
             </span>
           </div>
-          <button type="button" className="btn-icon btn-ghost" onClick={closeAndReset} aria-label="Close">
+          <button type="button" className="btn-icon btn-ghost" onClick={closeAndReset} aria-label="Close" disabled={busy}>
             <X size={20} />
           </button>
         </div>
@@ -478,7 +520,7 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
             </div>
 
             <div className="modal-footer">
-              <button type="button" className="btn btn-secondary" onClick={closeAndReset} disabled={isSubmitting}>
+              <button type="button" className="btn btn-secondary" onClick={closeAndReset} disabled={busy}>
                 Cancel
               </button>
               <button type="submit" className="btn btn-primary" disabled={busy}>
@@ -512,7 +554,7 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
                       title={`Expires on ${formatDateTime(share.expiresAt)}`}
                     >
                       <Clock size={13} />
-                      <span>Auto-deletes {formatRelativeTime(share.expiresAt)}</span>
+                      <span>Auto-deletes {formatTimeUntil(share.expiresAt)}</span>
                     </span>
                   ) : (
                     <span
@@ -561,6 +603,12 @@ export default function QuickShareModal({ isOpen = false, onClose = () => {}, on
                   {copied ? <Check size={14} /> : <Copy size={14} />}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
                 </button>
+                {canNativeShare && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={nativeShare}>
+                    <Share2 size={14} />
+                    <span>Share…</span>
+                  </button>
+                )}
               </div>
 
               <div className={styles.qrRow}>
