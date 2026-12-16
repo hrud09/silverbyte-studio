@@ -176,6 +176,7 @@ export default function AppForm({
   const [status, setStatus] = useState(initialData?.status || 'DRAFT');
   const [featured, setFeatured] = useState(Boolean(initialData?.featured));
   const [featuredOrder, setFeaturedOrder] = useState(initialData?.featuredOrder || 0);
+  const [showInPortfolio, setShowInPortfolio] = useState(initialData?.showInPortfolio !== false);
   const [website, setWebsite] = useState(initialData?.website || '');
   const [privacyPolicyUrl, setPrivacyPolicyUrl] = useState(initialData?.privacyPolicyUrl || '');
   const [supportUrl, setSupportUrl] = useState(initialData?.supportUrl || '');
@@ -208,7 +209,7 @@ export default function AppForm({
   }, [
     name, slug, packageId, shortDescription, fullDescription, developerType, developerName,
     developerWebsite, developerEmail, developerDetails, appType, modDetails, categoryId, tags,
-    iconUrl, featureUrl, screenshots, status, featured, featuredOrder, website, privacyPolicyUrl, supportUrl,
+    iconUrl, featureUrl, screenshots, status, featured, featuredOrder, showInPortfolio, website, privacyPolicyUrl, supportUrl,
     playStoreUrl, playStoreWebUrl, webAppUrl, isTesting, testingTrack, testingInstructions,
   ]);
 
@@ -290,6 +291,7 @@ export default function AppForm({
       setStatus(initialData.status || 'DRAFT');
       setFeatured(Boolean(initialData.featured));
       setFeaturedOrder(initialData.featuredOrder || 0);
+      setShowInPortfolio(initialData.showInPortfolio !== false);
       setWebsite(initialData.website || '');
       setPrivacyPolicyUrl(initialData.privacyPolicyUrl || '');
       setSupportUrl(initialData.supportUrl || '');
@@ -643,6 +645,7 @@ export default function AppForm({
       status: effectiveStatus,
       featured: Boolean(featured),
       featuredOrder: parseInt(featuredOrder, 10) || 0,
+      showInPortfolio: Boolean(showInPortfolio),
       website: website.trim() || null,
       privacyPolicyUrl: privacyPolicyUrl.trim() || null,
       supportUrl: supportUrl.trim() || null,
@@ -1461,6 +1464,22 @@ export default function AppForm({
                     Feature this app in top carousel
                   </label>
                 </div>
+              </div>
+            </div>
+
+            <div className="input-group">
+              <label className="input-label">Portfolio Site</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)', height: '42px' }}>
+                <input
+                  type="checkbox"
+                  id="portfolioCheckbox"
+                  checked={showInPortfolio}
+                  onChange={(e) => setShowInPortfolio(e.target.checked)}
+                  style={{ width: 18, height: 18, accentColor: 'var(--color-primary)' }}
+                />
+                <label htmlFor="portfolioCheckbox" style={{ fontSize: '0.875rem', cursor: 'pointer' }}>
+                  Show as a project on the portfolio site while published
+                </label>
               </div>
             </div>
 

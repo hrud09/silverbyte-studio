@@ -10,7 +10,8 @@ const isCloudRef = (ref) => typeof ref === 'string' && ref.trim() !== '' && !/^\
 
 async function loadProduct(params) {
   const { id } = await params;
-  const data = await getPortfolioData();
+  // Store-derived products are managed from the App Store admin, not here.
+  const data = await getPortfolioData({ includeStore: false });
   const index = (data.products || []).findIndex((p) => p.id === id);
   return { id, data, index };
 }

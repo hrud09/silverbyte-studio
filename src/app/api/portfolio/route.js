@@ -26,8 +26,8 @@ export async function PUT(request) {
       return apiError('Invalid portfolio payload', 400);
     }
 
-    const saved = await savePortfolioData(body);
-    return apiResponse(saved);
+    await savePortfolioData(body);
+    return apiResponse(await getPortfolioData());
   } catch (error) {
     if (error.validationErrors) {
       return apiError(`Validation failed: ${error.validationErrors.join('; ')}`, 400);

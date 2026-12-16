@@ -130,6 +130,7 @@ export async function PUT(request, { params }) {
     if (body.tags !== undefined) updateData.tags = Array.isArray(body.tags) ? body.tags.join(',') : body.tags;
     if (body.status !== undefined) updateData.status = body.status;
     if (body.featured !== undefined) updateData.featured = Boolean(body.featured);
+    if (body.showInPortfolio !== undefined) updateData.showInPortfolio = Boolean(body.showInPortfolio);
     if (body.featuredOrder !== undefined) updateData.featuredOrder = parseInt(body.featuredOrder, 10) || 0;
     if (body.website !== undefined) updateData.website = body.website || null;
     if (body.privacyPolicyUrl !== undefined) updateData.privacyPolicyUrl = body.privacyPolicyUrl || null;

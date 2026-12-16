@@ -48,6 +48,7 @@ model App {
   status           String   @default("DRAFT") // PUBLISHED, DRAFT, ARCHIVED
   featured         Boolean  @default(false)
   featuredOrder    Int      @default(0)
+  showInPortfolio  Boolean  @default(true) // Auto-list on the portfolio site while PUBLISHED
   website          String?
   privacyPolicyUrl String?
   supportUrl       String?

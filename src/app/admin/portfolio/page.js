@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, RefreshCw, Home, Sparkles, LayoutList, Package, ChevronRight, ArrowLeft, AlertTriangle, EyeOff, Eye, Trash2 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/admin/ToastContext';
 import Switch from '@/components/admin/Switch';
 import StickySaveBar from '@/components/admin/StickySaveBar';
@@ -60,6 +61,7 @@ function TextField({ label, value, onChange, multiline, hint }) {
 }
 
 export default function AdminPortfolioPage() {
+  const router = useRouter();
   const [saved, setSaved] = useState(null);
   const [data, setData] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error
@@ -371,13 +373,20 @@ export default function AdminPortfolioPage() {
               <ul className={styles.productList}>
                 {products.map((p, idx) => (
                   <li key={p.id} className={`${styles.productItem} ${p.published === false ? styles.unpublished : ''}`}>
-                    <button type="button" className={styles.productRow} onClick={() => setProductIdx(idx)}>
+                    <button
+                      type="button"
+                      className={styles.productRow}
+                      onClick={() => (p.source === 'store'
+                        ? router.push(`/admin/store/apps/${encodeURIComponent(p.storeSlug)}/edit`)
+                        : setProductIdx(idx))}
+                    >
                       {p.icon
-                        ? <img src={`/${p.icon.replace(/^\//, '')}`} alt="" className={styles.productIcon} />
+                        ? <img src={/^https?:\/\//.test(p.icon) ? p.icon : `/${p.icon.replace(/^\//, '')}`} alt="" className={styles.productIcon} />
                         : <span className={styles.productIcon} />}
                       <span className={styles.productMain}>
                         <span className={styles.productName}>{p.name}</span>
                         <span className={styles.chips}>
+                          {p.source === 'store' && <span className={styles.chip}>Auto · from App Store</span>}
                           {p.published === false && <span className={styles.chipWarn}>Unpublished</span>}
                           {SLOTS.filter((s) => p.show?.[s.key]).map((s) => (
                             <span key={s.key} className={styles.chip}>{s.label}</span>
@@ -387,7 +396,7 @@ export default function AdminPortfolioPage() {
                       </span>
                       <ChevronRight size={18} className={styles.muted} aria-hidden="true" />
                     </button>
-                    {renderQuickActions(p)}
+                    {p.source !== 'store' && renderQuickActions(p)}
                   </li>
                 ))}
               </ul>

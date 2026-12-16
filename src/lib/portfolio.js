@@ -4,6 +4,7 @@ import prisma from '@/lib/db';
 import { renderPage, validate } from '../../public/assets/js/cms-render.js';
 
 import { PORTFOLIO_SETTING_KEY } from '@/lib/constants';
+import { getStoreProducts, mergeStoreProducts, isStoreProduct } from '@/lib/portfolioFromStore';
 
 function readFallbackSiteJson() {
   const filePath = path.join(process.cwd(), 'public', 'content', 'site.json');
@@ -15,7 +16,18 @@ function readFallbackSiteJson() {
  * Load portfolio data from PostgreSQL (Setting.portfolio_site_data).
  * Falls back to public/content/site.json if the database does not have it yet.
  */
-export async function getPortfolioData() {
+export async function getPortfolioData({ includeStore = true } = {}) {
+  const base = await getStoredPortfolioData();
+  if (!includeStore) return base;
+  try {
+    return mergeStoreProducts(base, await getStoreProducts());
+  } catch (err) {
+    console.warn('Store apps unavailable for portfolio:', err.message);
+    return base;
+  }
+}
+
+async function getStoredPortfolioData() {
   try {
     const row = await prisma.setting.findUnique({
       where: { key: PORTFOLIO_SETTING_KEY },
@@ -32,7 +44,9 @@ export async function getPortfolioData() {
 /**
  * Validate and persist portfolio data into PostgreSQL.
  */
-export async function savePortfolioData(data) {
+export async function savePortfolioData(input) {
+  // Store apps are derived live from the App table; never persist them.
+  const data = { ...input, products: (input.products || []).filter((p) => !isStoreProduct(p)) };
   const problems = validate(data);
   if (problems.length > 0) {
     const error = new Error(problems.join('; '));
