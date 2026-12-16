@@ -17,6 +17,7 @@ import {
   Link2,
   Clock,
 } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import DataTable from '@/components/admin/DataTable';
 import QuickShareModal from '@/components/admin/QuickShareModal';
 import ShareLinkAddress from '@/components/admin/ShareLinkAddress';
@@ -25,14 +26,15 @@ import { useToast } from '@/components/admin/ToastContext';
 import { formatFileSize, formatNumber, formatRelativeTime, formatTimeUntil, formatDate } from '@/lib/utils';
 import styles from './share.module.css';
 
-export default function AdminQuickSharePage() {
+export default function AdminQuickSharePage({ autoOpen = false }) {
   const { toast } = useToast();
+  const router = useRouter();
 
   const [shares, setShares] = useState([]);
   // Where links are being built from, and how far that address reaches.
   const [link, setLink] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(autoOpen === true);
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [copiedId, setCopiedId] = useState('');
   const [qrShare, setQrShare] = useState(null);
@@ -369,7 +371,11 @@ export default function AdminQuickSharePage() {
 
       <QuickShareModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        onClose={() => {
+          setIsModalOpen(false);
+          // Leave /admin/share/new so a refresh does not reopen the dialog.
+          if (autoOpen === true) router.replace('/admin/share');
+        }}
         onSuccess={fetchShares}
       />
 
