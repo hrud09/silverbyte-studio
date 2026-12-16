@@ -1,30 +1,99 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
-import { Save, ExternalLink, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExternalLink, RefreshCw, Home, Sparkles, LayoutList, Package, ChevronRight, ArrowLeft, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/components/admin/ToastContext';
+import Switch from '@/components/admin/Switch';
+import StickySaveBar from '@/components/admin/StickySaveBar';
 import styles from './portfolio.module.css';
 
+const PANELS = [
+  { id: 'homepage', label: 'Homepage', icon: Home },
+  { id: 'hero', label: 'Hero banner', icon: Sparkles },
+  { id: 'sections', label: 'Sections', icon: LayoutList },
+  { id: 'products', label: 'Products', icon: Package },
+];
+
+const SLOTS = [
+  { key: 'nav', label: 'Navigation', description: 'Listed in the top menu' },
+  { key: 'showcase', label: 'Showcase', description: 'Featured in the homepage showcase' },
+  { key: 'shipped', label: 'Shipped', description: 'Shown in the "shipped" strip' },
+  { key: 'grid', label: 'Product grid', description: 'Shown in the main product grid' },
+  { key: 'footer', label: 'Footer', description: 'Linked in the site footer' },
+];
+
+// "ctaTitle" -> "Cta title"
+const humanize = (key) => {
+  const s = key.replace(/[_-]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+
+// Count leaf values that differ between two JSON trees.
+function countChanges(a, b) {
+  if (a === b) return 0;
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    let n = 0;
+    keys.forEach((k) => { n += countChanges(a[k], b[k]); });
+    return n;
+  }
+  if ((a ?? '') === (b ?? '')) return 0;
+  return 1;
+}
+
+function TextField({ label, value, onChange, multiline, hint }) {
+  const Tag = multiline ? 'textarea' : 'input';
+  return (
+    <label className={styles.field}>
+      <span className={styles.labelRow}>
+        <span className={styles.label}>{label}</span>
+        {multiline && <span className={styles.count}>{(value || '').length} chars</span>}
+      </span>
+      <Tag
+        className={multiline ? styles.textarea : styles.input}
+        value={value || ''}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {hint && <span className={styles.hint}>{hint}</span>}
+    </label>
+  );
+}
+
 export default function AdminPortfolioPage() {
+  const [saved, setSaved] = useState(null);
   const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
   const [saving, setSaving] = useState(false);
+  const [panel, setPanel] = useState('homepage');
+  const [productIdx, setProductIdx] = useState(null);
   const { toast } = useToast();
 
+  const changeCount = useMemo(() => (data && saved ? countChanges(saved, data) : 0), [data, saved]);
+
   const loadPortfolio = useCallback(async () => {
-    return fetch('/api/portfolio')
-      .then(async (res) => {
-        const json = await res.json();
-        if (!json.success) throw new Error(json.error || 'Failed to load portfolio data');
-        setData(json.data);
-      })
-      .catch((err) => toast.error(err.message || 'Failed to load portfolio data'))
-      .finally(() => setLoading(false));
+    setStatus('loading');
+    try {
+      const res = await fetch('/api/portfolio');
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error || 'Failed to load portfolio data');
+      setSaved(json.data);
+      setData(json.data);
+      setStatus('ready');
+    } catch (err) {
+      toast.error(err.message || 'Failed to load portfolio data');
+      setStatus('error');
+    }
   }, [toast]);
 
+  useEffect(() => { loadPortfolio(); }, [loadPortfolio]);
+
+  // Warn before leaving with unsaved edits.
   useEffect(() => {
-    loadPortfolio();
-  }, [loadPortfolio]);
+    if (!changeCount) return undefined;
+    const handler = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [changeCount]);
 
   const handleSave = async () => {
     if (!data) return;
@@ -36,224 +105,254 @@ export default function AdminPortfolioPage() {
         body: JSON.stringify(data),
       });
       const json = await res.json();
-      if (json.success) {
-        setData(json.data);
-        toast.success('Portfolio saved to database and live on /');
-      } else {
-        toast.error(json.error || 'Failed to save portfolio');
-      }
-    } catch {
-      toast.error('Failed to save portfolio');
+      if (!json.success) throw new Error(json.error || 'Failed to save portfolio');
+      setSaved(json.data);
+      setData(json.data);
+      toast.success('Published — changes are live on the homepage');
+    } catch (err) {
+      toast.error(err.message || 'Failed to save portfolio');
     } finally {
       setSaving(false);
     }
   };
 
-  const updateHero = (field, value) => {
-    setData((prev) => ({
-      ...prev,
-      hero: { ...(prev.hero || {}), [field]: value },
-    }));
+  const handleReload = () => {
+    if (changeCount && !window.confirm('Discard your unsaved changes and reload?')) return;
+    loadPortfolio();
   };
 
-  const updateProduct = (index, updater) => {
-    setData((prev) => {
-      const products = [...(prev.products || [])];
-      products[index] = updater(products[index]);
-      return { ...prev, products };
-    });
-  };
+  const update = (fn) => setData((prev) => fn(prev));
+  const updateHero = (field, value) => update((p) => ({ ...p, hero: { ...(p.hero || {}), [field]: value } }));
+  const updateProduct = (index, fn) => update((p) => {
+    const products = [...(p.products || [])];
+    products[index] = fn(products[index]);
+    return { ...p, products };
+  });
 
-  if (loading || !data) {
+  if (status !== 'ready' || !data) {
     return (
       <div className={styles.page}>
-        <div className={styles.headerRow}>
+        <header className={styles.headerRow}>
           <div>
-            <h1 className={styles.title}>Portfolio CMS</h1>
-            <p className={styles.subtitle}>{loading ? 'Loading portfolio…' : 'Portfolio could not be loaded.'}</p>
-            {!loading && <button type="button" onClick={loadPortfolio}>Retry</button>}
+            <h1 className={styles.title}>Studio Portfolio</h1>
+            <p className={styles.subtitle}>Content for the public homepage.</p>
           </div>
-        </div>
+        </header>
+        {status === 'loading' ? (
+          <div className={styles.layout}>
+            <div className="skeleton" style={{ height: 220, borderRadius: 14 }} />
+            <div className="skeleton" style={{ height: 420, borderRadius: 14 }} />
+          </div>
+        ) : (
+          <div className={styles.card}>
+            <div className={styles.errorState}>
+              <AlertTriangle size={32} />
+              <h2 className={styles.cardTitle}>Couldn&apos;t load the portfolio</h2>
+              <p className={styles.muted}>Check your connection and the database, then try again.</p>
+              <button type="button" className="btn btn-primary btn-sm" onClick={loadPortfolio}>Try again</button>
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
+  const products = data.products || [];
+  const product = productIdx !== null ? products[productIdx] : null;
+  const sectionEntries = Object.entries(data.sections || {});
+
   return (
     <div className={styles.page}>
-      <div className={styles.headerRow}>
+      <header className={styles.headerRow}>
         <div>
-          <h1 className={styles.title}>Portfolio CMS</h1>
-          <p className={styles.subtitle}>
-            Stored in the unified PostgreSQL database — edits go live immediately on the main portfolio site.
-          </p>
+          <h1 className={styles.title}>Studio Portfolio</h1>
+          <p className={styles.subtitle}>Content for the public homepage. Publishing makes changes live right away.</p>
         </div>
         <div className={styles.actions}>
-          <button type="button" onClick={() => { setLoading(true); loadPortfolio(); }} className={styles.previewBtn}>
-            <RefreshCw size={15} />
-            Reload
+          <button type="button" onClick={handleReload} className={styles.iconBtn} title="Reload from database" aria-label="Reload from database">
+            <RefreshCw size={16} />
           </button>
           <a href="/" target="_blank" rel="noopener noreferrer" className={styles.previewBtn}>
-            <ExternalLink size={15} />
-            View Live Site
+            <ExternalLink size={15} /> View live site
           </a>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className={styles.saveBtn}
-          >
-            <Save size={16} />
-            {saving ? 'Saving...' : 'Save Changes'}
-          </button>
         </div>
-      </div>
+      </header>
 
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Homepage</h2>
-        <label className={styles.field}>
-          <span className={styles.label}>Default space</span>
-          <select className={styles.select} value={data.settings?.defaultSpace || 'customers'}
-            onChange={(e) => setData({ ...data, settings: { ...data.settings, defaultSpace: e.target.value } })}>
-            <option value="customers">For Customers</option>
-            <option value="business">For Business</option>
-          </select>
-        </label>
-      </section>
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Hero Banner</h2>
-        <label className={styles.toggleLabel}>
-          <input type="checkbox" checked={data.hero?.show !== false}
-            onChange={(e) => updateHero('show', e.target.checked)} />
-          Show hero banner
-        </label>
-        <div className={styles.grid2}>
-          <div className={styles.field}>
-            <label className={styles.label}>Eyebrow</label>
-            <input
-              className={styles.input}
-              value={data.hero?.eyebrow || ''}
-              onChange={(e) => updateHero('eyebrow', e.target.value)}
-            />
-          </div>
-          <div className={styles.field}>
-            <label className={styles.label}>Title</label>
-            <input
-              className={styles.input}
-              value={data.hero?.title || ''}
-              onChange={(e) => updateHero('title', e.target.value)}
-            />
-          </div>
-        </div>
-        <div className={styles.field}>
-          <label className={styles.label}>Lead</label>
-          <textarea
-            className={styles.textarea}
-            value={data.hero?.lead || ''}
-            onChange={(e) => updateHero('lead', e.target.value)}
-          />
-        </div>
-      </section>
+      <div className={styles.layout}>
+        <nav className={styles.subnav} aria-label="Portfolio sections">
+          {PANELS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              className={`${styles.subnavItem} ${panel === id ? styles.subnavActive : ''}`}
+              aria-current={panel === id ? 'page' : undefined}
+              onClick={() => { setPanel(id); setProductIdx(null); }}
+            >
+              <Icon size={16} aria-hidden="true" />
+              <span>{label}</span>
+              {id === 'products' && <span className={styles.pill}>{products.length}</span>}
+              {id === 'sections' && <span className={styles.pill}>{sectionEntries.length}</span>}
+            </button>
+          ))}
+        </nav>
 
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Homepage sections</h2>
-        {Object.entries(data.sections || {}).map(([section, fields]) => (
-          <details key={section}>
-            <summary>{section.charAt(0).toUpperCase() + section.slice(1)}</summary>
-            <div className={styles.grid2}>
-              {Object.keys(fields).filter((key) => typeof fields[key] === 'string').map((key) => (
-                <label key={key} className={styles.field}>
-                  <span className={styles.label}>{key}</span>
-                  <input className={styles.input} value={fields[key]} onChange={(e) => setData({
-                    ...data, sections: { ...data.sections, [section]: { ...fields, [key]: e.target.value } },
-                  })} />
-                </label>
-              ))}
-            </div>
-          </details>
-        ))}
-      </section>
+        <div className={styles.content}>
+          {panel === 'homepage' && (
+            <section className={styles.card}>
+              <div className={styles.cardHead}>
+                <h2 className={styles.cardTitle}>Homepage</h2>
+                <p className={styles.muted}>General settings for the landing page.</p>
+              </div>
+              <label className={styles.field}>
+                <span className={styles.label}>Default audience</span>
+                <select
+                  className={styles.select}
+                  value={data.settings?.defaultSpace || 'customers'}
+                  onChange={(e) => update((p) => ({ ...p, settings: { ...p.settings, defaultSpace: e.target.value } }))}
+                >
+                  <option value="customers">For Customers</option>
+                  <option value="business">For Business</option>
+                </select>
+                <span className={styles.hint}>Which tab visitors see first when they open the homepage.</span>
+              </label>
+            </section>
+          )}
 
-      {/* Products */}
-      <section className={styles.card}>
-        <h2 className={styles.cardTitle}>Studio Products ({data.products?.length || 0})</h2>
-        <div className={styles.productList}>
-          {(data.products || []).map((product, idx) => (
-            <div key={product.id} className={styles.productRow}>
-              <div className={styles.productHeader}>
-                <div className={styles.productTitleGroup}>
-                  {product.icon && (
-                    <img
-                      src={`/${product.icon.replace(/^\//, '')}`}
-                      alt={product.name}
-                      className={styles.productIcon}
-                    />
-                  )}
-                  <div>
-                    <div className={styles.productName}>{product.name}</div>
-                    <div className={styles.productMeta}>
-                      ID: {product.id} · Category: {product.category} · Page: /{product.page?.replace(/\.html$/, '')}
+          {panel === 'hero' && (
+            <section className={styles.card}>
+              <div className={styles.cardHead}>
+                <h2 className={styles.cardTitle}>Hero banner</h2>
+                <p className={styles.muted}>The large banner at the top of the homepage.</p>
+              </div>
+              <Switch
+                label="Show hero banner"
+                description="Turn off to start the homepage at the first section."
+                checked={data.hero?.show !== false}
+                onChange={(v) => updateHero('show', v)}
+              />
+              <div className={`${styles.stack} ${data.hero?.show === false ? styles.dimmed : ''}`}>
+                <div className={styles.grid2}>
+                  <TextField label="Eyebrow" hint="Short line above the title" value={data.hero?.eyebrow} onChange={(v) => updateHero('eyebrow', v)} />
+                  <TextField label="Title" value={data.hero?.title} onChange={(v) => updateHero('title', v)} />
+                </div>
+                <TextField label="Lead" multiline value={data.hero?.lead} onChange={(v) => updateHero('lead', v)} />
+              </div>
+            </section>
+          )}
+
+          {panel === 'sections' && (
+            <section className={styles.card}>
+              <div className={styles.cardHead}>
+                <h2 className={styles.cardTitle}>Homepage sections</h2>
+                <p className={styles.muted}>Headings and copy for each block on the page.</p>
+              </div>
+              {sectionEntries.length === 0 && <p className={styles.muted}>No sections defined.</p>}
+              {sectionEntries.map(([section, fields]) => {
+                const keys = Object.keys(fields || {}).filter((k) => typeof fields[k] === 'string');
+                return (
+                  <details key={section} className={styles.accordion}>
+                    <summary className={styles.accordionHead}>
+                      <ChevronRight size={16} className={styles.chevron} aria-hidden="true" />
+                      <span>{humanize(section)}</span>
+                      <span className={styles.muted}>{keys.length} fields</span>
+                    </summary>
+                    <div className={styles.grid2}>
+                      {keys.map((key) => (
+                        <TextField
+                          key={key}
+                          label={humanize(key)}
+                          multiline={fields[key].length > 80}
+                          value={fields[key]}
+                          onChange={(v) => update((p) => ({
+                            ...p,
+                            sections: { ...p.sections, [section]: { ...p.sections[section], [key]: v } },
+                          }))}
+                        />
+                      ))}
                     </div>
+                  </details>
+                );
+              })}
+            </section>
+          )}
+
+          {panel === 'products' && !product && (
+            <section className={styles.card}>
+              <div className={styles.cardHead}>
+                <h2 className={styles.cardTitle}>Studio products</h2>
+                <p className={styles.muted}>Pick a product to edit its card and where it appears.</p>
+              </div>
+              <ul className={styles.productList}>
+                {products.map((p, idx) => (
+                  <li key={p.id}>
+                    <button type="button" className={styles.productRow} onClick={() => setProductIdx(idx)}>
+                      {p.icon
+                        ? <img src={`/${p.icon.replace(/^\//, '')}`} alt="" className={styles.productIcon} />
+                        : <span className={styles.productIcon} />}
+                      <span className={styles.productMain}>
+                        <span className={styles.productName}>{p.name}</span>
+                        <span className={styles.chips}>
+                          {SLOTS.filter((s) => p.show?.[s.key]).map((s) => (
+                            <span key={s.key} className={styles.chip}>{s.label}</span>
+                          ))}
+                          {!SLOTS.some((s) => p.show?.[s.key]) && <span className={styles.chipOff}>Hidden</span>}
+                        </span>
+                      </span>
+                      <ChevronRight size={18} className={styles.muted} aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {panel === 'products' && product && (
+            <section className={styles.card}>
+              <button type="button" className={styles.backLink} onClick={() => setProductIdx(null)}>
+                <ArrowLeft size={14} /> All products
+              </button>
+              <div className={styles.productTitleGroup}>
+                {product.icon && <img src={`/${product.icon.replace(/^\//, '')}`} alt="" className={styles.productIconLg} />}
+                <div>
+                  <h2 className={styles.cardTitle}>{product.name}</h2>
+                  <p className={styles.muted}>
+                    {product.category} · /{product.page?.replace(/\.html$/, '')} · ID {product.id}
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.split}>
+                <div className={styles.stack}>
+                  <h3 className={styles.subhead}>Card content</h3>
+                  <TextField label="Card title" value={product.cardTitle} onChange={(v) => updateProduct(productIdx, (p) => ({ ...p, cardTitle: v }))} />
+                  <TextField
+                    label="Link URL"
+                    value={product.link?.url}
+                    onChange={(v) => updateProduct(productIdx, (p) => ({ ...p, link: { ...(p.link || { type: 'store' }), url: v } }))}
+                  />
+                  <TextField label="Description" multiline value={product.description} onChange={(v) => updateProduct(productIdx, (p) => ({ ...p, description: v }))} />
+                </div>
+                <div className={styles.stack}>
+                  <h3 className={styles.subhead}>Where it appears</h3>
+                  <div className={styles.switchList}>
+                    {SLOTS.map((s) => (
+                      <Switch
+                        key={s.key}
+                        label={s.label}
+                        description={s.description}
+                        checked={Boolean(product.show?.[s.key])}
+                        onChange={(v) => updateProduct(productIdx, (p) => ({ ...p, show: { ...(p.show || {}), [s.key]: v } }))}
+                      />
+                    ))}
                   </div>
                 </div>
-                <div className={styles.toggles}>
-                  {['nav', 'showcase', 'shipped', 'grid', 'footer'].map((slot) => (
-                    <label key={slot} className={styles.toggleLabel}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(product.show?.[slot])}
-                        onChange={(e) =>
-                          updateProduct(idx, (p) => ({
-                            ...p,
-                            show: { ...(p.show || {}), [slot]: e.target.checked },
-                          }))
-                        }
-                      />
-                      {slot}
-                    </label>
-                  ))}
-                </div>
               </div>
+            </section>
+          )}
 
-              <div className={styles.grid2}>
-                <div className={styles.field}>
-                  <label className={styles.label}>Card Title</label>
-                  <input
-                    className={styles.input}
-                    value={product.cardTitle || ''}
-                    onChange={(e) =>
-                      updateProduct(idx, (p) => ({ ...p, cardTitle: e.target.value }))
-                    }
-                  />
-                </div>
-                <div className={styles.field}>
-                  <label className={styles.label}>Link URL</label>
-                  <input
-                    className={styles.input}
-                    value={product.link?.url || ''}
-                    onChange={(e) =>
-                      updateProduct(idx, (p) => ({
-                        ...p,
-                        link: { ...(p.link || { type: 'store' }), url: e.target.value },
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-
-              <div className={styles.field}>
-                <label className={styles.label}>Description</label>
-                <textarea
-                  className={styles.textarea}
-                  value={product.description || ''}
-                  onChange={(e) =>
-                    updateProduct(idx, (p) => ({ ...p, description: e.target.value }))
-                  }
-                />
-              </div>
-            </div>
-          ))}
+          <StickySaveBar changeCount={changeCount} saving={saving} onDiscard={() => setData(saved)} onSave={handleSave} />
         </div>
-      </section>
+      </div>
     </div>
   );
 }
