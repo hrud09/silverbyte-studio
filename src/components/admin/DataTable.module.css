@@ -199,15 +199,13 @@
 }
 
 .actionMenu {
-  position: absolute;
-  right: 0;
-  top: calc(100% + 4px);
+  position: fixed;
   background: var(--color-surface);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   min-width: 160px;
-  z-index: 100;
+  z-index: 1000;
   padding: var(--space-1);
   animation: fadeIn 120ms ease;
   text-align: left;

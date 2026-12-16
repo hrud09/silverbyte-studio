@@ -12,6 +12,7 @@ import {
   Inbox,
   Filter,
 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import styles from './DataTable.module.css';
 
 export default function DataTable({
@@ -38,17 +39,44 @@ export default function DataTable({
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [activeMenuRowId, setActiveMenuRowId] = useState(null);
   const menuRef = useRef(null);
+  const menuPanelRef = useRef(null);
+  const [menuPos, setMenuPos] = useState(null);
 
   // Close row action menus on outside click
   useEffect(() => {
     function handleClickOutside(event) {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setActiveMenuRowId(null);
-      }
+      if (menuRef.current?.contains(event.target) || menuPanelRef.current?.contains(event.target)) return;
+      setActiveMenuRowId(null);
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Close on scroll/resize since the menu is fixed-positioned
+  useEffect(() => {
+    if (activeMenuRowId === null) return;
+    const close = (e) => {
+      if (menuPanelRef.current?.contains(e.target)) return;
+      setActiveMenuRowId(null);
+    };
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
+  }, [activeMenuRowId]);
+
+  const openRowMenu = (rowId, buttonEl) => {
+    const rect = buttonEl.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 260 && rect.top > spaceBelow;
+    setMenuPos({
+      right: window.innerWidth - rect.right,
+      ...(openUp ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
+    });
+    setActiveMenuRowId(rowId);
+  };
 
   // Filter and search
   const filteredData = useMemo(() => {
@@ -301,14 +329,14 @@ export default function DataTable({
                           <button
                             type="button"
                             className={styles.rowActionBtn}
-                            onClick={() => setActiveMenuRowId(isMenuOpen ? null : rowId)}
+                            onClick={(e) => (isMenuOpen ? setActiveMenuRowId(null) : openRowMenu(rowId, e.currentTarget))}
                             aria-label="Row actions"
                           >
                             <MoreVertical size={16} />
                           </button>
 
-                          {isMenuOpen && (
-                            <div className={styles.actionMenu}>
+                          {isMenuOpen && menuPos && typeof document !== 'undefined' && createPortal(
+                            <div className={styles.actionMenu} ref={menuPanelRef} style={menuPos}>
                               {rowActions.map((action, aIdx) => {
                                 const Icon = action.icon;
                                 const isHidden = typeof action.hidden === 'function' ? action.hidden(row) : action.hidden;
@@ -329,7 +357,8 @@ export default function DataTable({
                                   </button>
                                 );
                               })}
-                            </div>
+                            </div>,
+                            document.body
                           )}
                         </div>
                       </td>
