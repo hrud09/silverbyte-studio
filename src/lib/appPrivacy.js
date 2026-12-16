@@ -33,8 +33,8 @@ function inline(s) {
     .replace(/(^|[^*])\*(?!\s)(.+?)\*/g, '$1<em>$2</em>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\[([^\]]+)\]\(((?:https?:|mailto:|\/)[^)\s]+)\)/g, '<a href="$2">$1</a>')
-    .replace(/(^|[\s(])((?:https?:\/\/)[^\s<)]+)/g, '$1<a href="$2">$2</a>')
-    .replace(/(^|[\s(])([\w.+-]+@[\w-]+\.[\w.-]+)/g, '$1<a href="mailto:$2">$2</a>');
+    .replace(/(^|[\s(])((?:https?:\/\/)[^\s<)]*[^\s<).,;:!?])/g, '$1<a href="$2">$2</a>')
+    .replace(/(^|[\s(])([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g, '$1<a href="mailto:$2">$2</a>');
 }
 
 /** Minimal Markdown: headings, lists, paragraphs, bold/italic/code/links. */
@@ -110,7 +110,22 @@ export function privacyContentToHtml(content, format = 'markdown') {
       .split(/\n\s*\n/)
       .map((p) => p.trim())
       .filter(Boolean)
-      .map((p) => `<p>${inline(p).replace(/\n/g, '<br>')}</p>`)
+      .map((p) => {
+        // Runs of bullet lines (•, -, *, ▪, ◦) extracted from Word/PDF become real lists.
+        const out = [];
+        let text = [];
+        let items = [];
+        const flushText = () => { if (text.length) out.push(`<p>${text.map(inline).join('<br>')}</p>`); text = []; };
+        const flushItems = () => { if (items.length) out.push(`<ul>${items.map((i) => `<li>${inline(i)}</li>`).join('')}</ul>`); items = []; };
+        for (const line of p.split('\n')) {
+          const m = /^\s*[•▪◦·\-*]\s+(.*)$/.exec(line);
+          if (m) { flushText(); items.push(m[1].trim()); }
+          else { flushItems(); text.push(line.trim()); }
+        }
+        flushText();
+        flushItems();
+        return out.join('\n');
+      })
       .join('\n');
   }
   return markdownToHtml(content);

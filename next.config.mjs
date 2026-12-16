@@ -30,6 +30,8 @@ const LEGAL_REDIRECTS = {
 };
 
 const nextConfig = {
+  // Document converters for uploaded privacy policies; pdf.js must load from node_modules, not the bundle.
+  serverExternalPackages: ['pdf-parse', 'pdfjs-dist', 'mammoth', 'word-extractor'],
   images: {
     remotePatterns: [
       {

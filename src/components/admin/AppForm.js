@@ -37,7 +37,14 @@ import { slugify, formatDate, formatFileSize, normalizeMediaUrl as normalizeStor
 import { APP_STATUSES, TESTING_TRACKS, MAX_IMAGE_SIZE, ALLOWED_IMAGE_TYPES, DEVELOPER_TYPES, APP_TYPES } from '@/lib/constants';
 import { uploadFileWithProgress } from '@/lib/uploadClient';
 import AssetDropzone from './AssetDropzone';
-import { formatFromFileName, privacyPolicyPath } from '@/lib/appPrivacy';
+import { privacyPolicyPath, privacyContentToHtml } from '@/lib/appPrivacy';
+
+const PRIVACY_ACCEPT = [
+  '.docx', '.doc', '.pdf', '.md', '.markdown', '.txt', '.text', '.rtf', '.html', '.htm',
+  'application/pdf', 'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'text/markdown', 'text/plain', 'text/html', 'application/rtf', 'text/rtf',
+].join(',');
 import ReleaseFormModal from './ReleaseFormModal';
 import styles from './AppForm.module.css';
 
@@ -184,6 +191,10 @@ export default function AppForm({
   const [privacyPolicyContent, setPrivacyPolicyContent] = useState(initialData?.privacyPolicyContent || '');
   const [privacyPolicyFormat, setPrivacyPolicyFormat] = useState(initialData?.privacyPolicyFormat || 'markdown');
   const privacyFileRef = useRef(null);
+  const [privacyUploading, setPrivacyUploading] = useState(false);
+  const [privacySourceName, setPrivacySourceName] = useState('');
+  const [privacyDragOver, setPrivacyDragOver] = useState(false);
+  const [privacyView, setPrivacyView] = useState('preview');
   const [playStoreUrl, setPlayStoreUrl] = useState(initialData?.playStoreUrl || '');
   const [playStoreWebUrl, setPlayStoreWebUrl] = useState(initialData?.playStoreWebUrl || '');
   const [webAppUrl, setWebAppUrl] = useState(initialData?.webAppUrl || '');
@@ -709,6 +720,31 @@ export default function AppForm({
       toast.error(err.message || 'Error saving application');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handlePrivacyFile = async (file) => {
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error('Privacy policy files must be under 10 MB.');
+      return;
+    }
+    setPrivacyUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch('/api/privacy-policies/convert', { method: 'POST', body: form });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.error || `Could not read ${file.name}`);
+      setPrivacyPolicyContent(data.data.content);
+      setPrivacyPolicyFormat(data.data.format);
+      setPrivacySourceName(file.name);
+      setPrivacyView('preview');
+      (data.data.warnings || []).forEach((w) => toast.warning(w));
+      toast.success(`Converted ${file.name}. Review it, then save the app to publish.`);
+    } catch (err) {
+      toast.error(err.message || 'Could not read this document');
+    } finally {
+      setPrivacyUploading(false);
     }
   };
 
@@ -1557,23 +1593,22 @@ export default function AppForm({
                   <input
                     ref={privacyFileRef}
                     type="file"
-                    accept=".md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html"
+                    accept={PRIVACY_ACCEPT}
                     style={{ display: 'none' }}
-                    onChange={async (e) => {
+                    onChange={(e) => {
                       const file = e.target.files?.[0];
                       e.target.value = '';
-                      if (!file) return;
-                      if (file.size > 512 * 1024) {
-                        toast.error('Privacy policy files must be under 512 KB.');
-                        return;
-                      }
-                      setPrivacyPolicyContent(await file.text());
-                      setPrivacyPolicyFormat(formatFromFileName(file.name));
-                      toast.success(`Loaded ${file.name}. Save the app to publish it.`);
+                      if (file) handlePrivacyFile(file);
                     }}
                   />
-                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => privacyFileRef.current?.click()}>
-                    <UploadCloud size={14} /> Upload file
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    disabled={privacyUploading}
+                    onClick={() => privacyFileRef.current?.click()}
+                  >
+                    {privacyUploading ? <Loader2 size={14} className={styles.spinIcon} /> : <UploadCloud size={14} />}
+                    {privacyPolicyContent ? 'Replace file' : 'Upload file'}
                   </button>
                   {privacyPolicyContent && (
                     <button
@@ -1581,6 +1616,7 @@ export default function AppForm({
                       className="btn btn-sm btn-ghost"
                       onClick={() => {
                         setPrivacyPolicyContent('');
+                        setPrivacySourceName('');
                         if (privacyPolicyUrl.includes(privacyPolicyPath(initialData?.slug || slug))) setPrivacyPolicyUrl('');
                       }}
                     >
@@ -1590,7 +1626,7 @@ export default function AppForm({
                 </div>
               </div>
               <span className={styles.helpText}>
-                Upload a .md, .txt or .html file (or paste below). On save it is published to the Legal Center and the
+                Upload a Word (.docx, .doc), PDF, Markdown, text, RTF or HTML file — or write it yourself. On save it is published to the Legal Center and the
                 Privacy Policy URL above is set to its public link automatically — paste that link into Google Play.
               </span>
               <div className={styles.grid3} style={{ gridTemplateColumns: '160px 1fr' }}>
@@ -1616,14 +1652,110 @@ export default function AppForm({
                   </div>
                 </div>
               </div>
-              <textarea
-                rows={privacyPolicyContent ? 10 : 4}
-                className="textarea"
-                placeholder={'# Privacy Policy\n\nThis policy explains what data the app collects...'}
-                value={privacyPolicyContent}
-                onChange={(e) => setPrivacyPolicyContent(e.target.value)}
-                style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '0.8125rem' }}
-              />
+              {!privacyPolicyContent ? (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => !privacyUploading && privacyFileRef.current?.click()}
+                  onKeyDown={(e) => {
+                    if ((e.key === 'Enter' || e.key === ' ') && !privacyUploading) {
+                      e.preventDefault();
+                      privacyFileRef.current?.click();
+                    }
+                  }}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setPrivacyDragOver(true);
+                  }}
+                  onDragLeave={() => setPrivacyDragOver(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setPrivacyDragOver(false);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file) handlePrivacyFile(file);
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: 'var(--space-6, 28px) var(--space-4, 16px)',
+                    border: `2px dashed ${privacyDragOver ? 'var(--color-primary)' : 'var(--color-divider)'}`,
+                    borderRadius: 12,
+                    cursor: privacyUploading ? 'progress' : 'pointer',
+                    textAlign: 'center',
+                    background: privacyDragOver ? 'var(--color-surface-hover, rgba(0,0,0,0.03))' : 'transparent',
+                  }}
+                >
+                  {privacyUploading ? <Loader2 size={28} className={styles.spinIcon} /> : <UploadCloud size={28} style={{ color: 'var(--color-primary)' }} />}
+                  <strong>{privacyUploading ? 'Converting document…' : 'Drop your privacy policy here, or click to choose'}</strong>
+                  <span className={styles.helpText}>.docx · .doc · .pdf · .md · .txt · .rtf · .html — up to 10 MB</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-ghost"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPrivacyPolicyFormat('markdown');
+                      setPrivacyPolicyContent('# Privacy Policy\n\n');
+                      setPrivacyView('edit');
+                    }}
+                  >
+                    <Edit3 size={14} /> Or write it here
+                  </button>
+                </div>
+              ) : (
+                <div style={{ border: '1px solid var(--color-divider)', borderRadius: 12, overflow: 'hidden' }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 8,
+                      padding: '8px 12px',
+                      borderBottom: '1px solid var(--color-divider)',
+                      fontSize: '0.8125rem',
+                    }}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                      <CheckCircle2 size={14} style={{ color: 'var(--color-success, #2e7d32)', flexShrink: 0 }} />
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {privacySourceName || 'Privacy policy'} · {privacyPolicyFormat}
+                      </span>
+                    </span>
+                    <span style={{ display: 'flex', gap: 4 }}>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${privacyView === 'preview' ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() => setPrivacyView('preview')}
+                      >
+                        <Eye size={14} /> Preview
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${privacyView === 'edit' ? 'btn-primary' : 'btn-ghost'}`}
+                        onClick={() => setPrivacyView('edit')}
+                      >
+                        <Edit3 size={14} /> Edit
+                      </button>
+                    </span>
+                  </div>
+                  {privacyView === 'preview' ? (
+                    <div
+                      className="privacy-preview"
+                      style={{ maxHeight: 420, overflowY: 'auto', padding: 'var(--space-4, 16px)', lineHeight: 1.6 }}
+                      dangerouslySetInnerHTML={{ __html: privacyContentToHtml(privacyPolicyContent, privacyPolicyFormat) }}
+                    />
+                  ) : (
+                    <textarea
+                      rows={14}
+                      className="textarea"
+                      value={privacyPolicyContent}
+                      onChange={(e) => setPrivacyPolicyContent(e.target.value)}
+                      style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '0.8125rem', border: 0, borderRadius: 0, width: '100%' }}
+                    />
+                  )}
+                </div>
+              )}
             </div>
 
             <div style={{ height: 1, backgroundColor: 'var(--color-divider)', margin: 'var(--space-2) 0' }} />
