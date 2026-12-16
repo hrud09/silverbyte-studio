@@ -269,6 +269,14 @@ function renderGrid(data, category, file) {
         .join('\n\n');
 }
 
+/** Opening <section> tag for a product grid; hidden when the grid has no products. */
+function renderGridSection(category, attrs) {
+    return (data, file) => {
+        const any = visible(data, 'grid', file).some(p => p.category === category);
+        return `<section ${attrs}${any ? '' : ' hidden'}>`;
+    };
+}
+
 /* ---------- Support / legal navigation ----------
    Five fixed entries. Per-product privacy policies live in the Legal Center
    (/legal) so this panel never grows as apps and games are added. */
@@ -340,6 +348,9 @@ export const REGIONS = {
     'shipped': renderShipped,
     'business-heading': (d) => renderHeading(d.sections?.business, { eyebrow: false }),
     'games-heading': (d) => renderHeading(d.sections?.games, { eyebrow: false }),
+    'games-section': renderGridSection('game', 'id="games" class="section"'),
+    'apps-section': renderGridSection('app', 'id="apps" class="section section-alt"'),
+    'desktop-section': renderGridSection('desktop', 'id="desktop-apps" class="section"'),
     'games-grid': (d, f) => renderGrid(d, 'game', f),
     'apps-heading': (d) => renderHeading(d.sections?.apps),
     'apps-grid': (d, f) => renderGrid(d, 'app', f),
