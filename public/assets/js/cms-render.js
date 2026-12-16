@@ -73,7 +73,7 @@ const audiencesOf = (p) => (p.audience || 'b2c').split(/\s+/);
 const forPage = (p, file) => !PAGE_AUDIENCE[file] || audiencesOf(p).includes(PAGE_AUDIENCE[file]);
 
 const visible = (data, where, file = '') => (data.products || [])
-    .filter(p => p.show?.[where] !== false && p.name && forPage(p, file));
+    .filter(p => p.published !== false && p.show?.[where] !== false && p.name && forPage(p, file));
 
 /* ---------- Fragments ---------- */
 

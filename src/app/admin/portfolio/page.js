@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, RefreshCw, Home, Sparkles, LayoutList, Package, ChevronRight, ArrowLeft, AlertTriangle } from 'lucide-react';
+import { ExternalLink, RefreshCw, Home, Sparkles, LayoutList, Package, ChevronRight, ArrowLeft, AlertTriangle, EyeOff, Eye, Trash2 } from 'lucide-react';
 import { useToast } from '@/components/admin/ToastContext';
 import Switch from '@/components/admin/Switch';
 import StickySaveBar from '@/components/admin/StickySaveBar';
@@ -66,6 +66,7 @@ export default function AdminPortfolioPage() {
   const [saving, setSaving] = useState(false);
   const [panel, setPanel] = useState('homepage');
   const [productIdx, setProductIdx] = useState(null);
+  const [busyId, setBusyId] = useState(null);
   const { toast } = useToast();
 
   const changeCount = useMemo(() => (data && saved ? countChanges(saved, data) : 0), [data, saved]);
@@ -114,6 +115,91 @@ export default function AdminPortfolioPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  // Quick actions write straight to the database. Apply the same change to both the
+  // saved copy and the working copy so other unsaved edits are kept.
+  const applyToBoth = (fn) => {
+    setSaved((prev) => fn(prev));
+    setData((prev) => fn(prev));
+  };
+
+  const togglePublished = async (product) => {
+    const published = product.published === false;
+    setBusyId(product.id);
+    try {
+      const res = await fetch(`/api/portfolio/products/${encodeURIComponent(product.id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ published }),
+      });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      applyToBoth((d) => ({
+        ...d,
+        products: d.products.map((p) => (p.id === product.id ? { ...p, published } : p)),
+      }));
+      toast.success(published ? `${product.name} is live again` : `${product.name} is now hidden from the site`);
+    } catch (err) {
+      toast.error(err.message || 'Failed to update product');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const deleteProduct = async (product) => {
+    const ok = window.confirm(
+      `Delete "${product.name}" permanently?\n\nIt will be removed from the website, the database and cloud storage. This can't be undone.`
+    );
+    if (!ok) return;
+    setBusyId(product.id);
+    try {
+      const res = await fetch(`/api/portfolio/products/${encodeURIComponent(product.id)}`, { method: 'DELETE' });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error);
+      applyToBoth((d) => ({ ...d, products: d.products.filter((p) => p.id !== product.id) }));
+      setProductIdx(null);
+      if (json.data.failedFiles?.length) {
+        toast.error(`${product.name} deleted, but ${json.data.failedFiles.length} cloud file(s) could not be removed`);
+      } else {
+        toast.success(`${product.name} deleted`);
+      }
+    } catch (err) {
+      toast.error(err.message || 'Failed to delete product');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const renderQuickActions = (p, labels = false) => {
+    const unpublished = p.published === false;
+    const busy = busyId === p.id;
+    return (
+      <div className={styles.quickActions}>
+        <button
+          type="button"
+          className={styles.quickBtn}
+          onClick={() => togglePublished(p)}
+          disabled={busy}
+          title={unpublished ? 'Publish' : 'Unpublish'}
+          aria-label={`${unpublished ? 'Publish' : 'Unpublish'} ${p.name}`}
+        >
+          {unpublished ? <Eye size={15} /> : <EyeOff size={15} />}
+          {labels && <span>{unpublished ? 'Publish' : 'Unpublish'}</span>}
+        </button>
+        <button
+          type="button"
+          className={`${styles.quickBtn} ${styles.quickDanger}`}
+          onClick={() => deleteProduct(p)}
+          disabled={busy}
+          title="Delete"
+          aria-label={`Delete ${p.name}`}
+        >
+          <Trash2 size={15} />
+          {labels && <span>Delete</span>}
+        </button>
+      </div>
+    );
   };
 
   const handleReload = () => {
@@ -284,7 +370,7 @@ export default function AdminPortfolioPage() {
               </div>
               <ul className={styles.productList}>
                 {products.map((p, idx) => (
-                  <li key={p.id}>
+                  <li key={p.id} className={`${styles.productItem} ${p.published === false ? styles.unpublished : ''}`}>
                     <button type="button" className={styles.productRow} onClick={() => setProductIdx(idx)}>
                       {p.icon
                         ? <img src={`/${p.icon.replace(/^\//, '')}`} alt="" className={styles.productIcon} />
@@ -292,6 +378,7 @@ export default function AdminPortfolioPage() {
                       <span className={styles.productMain}>
                         <span className={styles.productName}>{p.name}</span>
                         <span className={styles.chips}>
+                          {p.published === false && <span className={styles.chipWarn}>Unpublished</span>}
                           {SLOTS.filter((s) => p.show?.[s.key]).map((s) => (
                             <span key={s.key} className={styles.chip}>{s.label}</span>
                           ))}
@@ -300,6 +387,7 @@ export default function AdminPortfolioPage() {
                       </span>
                       <ChevronRight size={18} className={styles.muted} aria-hidden="true" />
                     </button>
+                    {renderQuickActions(p)}
                   </li>
                 ))}
               </ul>
@@ -308,9 +396,15 @@ export default function AdminPortfolioPage() {
 
           {panel === 'products' && product && (
             <section className={styles.card}>
-              <button type="button" className={styles.backLink} onClick={() => setProductIdx(null)}>
-                <ArrowLeft size={14} /> All products
-              </button>
+              <div className={styles.editorBar}>
+                <button type="button" className={styles.backLink} onClick={() => setProductIdx(null)}>
+                  <ArrowLeft size={14} /> All products
+                </button>
+                {renderQuickActions(product, true)}
+              </div>
+              {product.published === false && (
+                <p className={styles.notice}>This product is unpublished: it is hidden everywhere on the site and its page returns “not found”.</p>
+              )}
               <div className={styles.productTitleGroup}>
                 {product.icon && <img src={`/${product.icon.replace(/^\//, '')}`} alt="" className={styles.productIconLg} />}
                 <div>

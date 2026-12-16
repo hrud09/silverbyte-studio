@@ -162,7 +162,9 @@
 .accordion[open] .chevron { transform: rotate(90deg); }
 
 .productList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.productRow { width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--gx-paper-light); border: 2px solid var(--gx-edge); border-radius: var(--radius-lg); font: inherit; text-align: left; cursor: pointer; }
+.productItem { display: flex; align-items: center; gap: var(--space-2); }
+.unpublished .productRow { opacity: 0.6; }
+.productRow { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3); background: var(--gx-paper-light); border: 2px solid var(--gx-edge); border-radius: var(--radius-lg); font: inherit; text-align: left; cursor: pointer; }
 .productRow:hover { background: var(--color-surface-hover); transform: translateY(-1px); box-shadow: 0 3px 0 var(--gx-shadow); }
 .productMain { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .productIcon { flex: none; width: 40px; height: 40px; border-radius: var(--radius-md); object-fit: cover; border: 2px solid var(--gx-edge); background: var(--color-surface-variant); }
@@ -184,3 +186,13 @@
   .subnavItem { flex: none; }
   .split { grid-template-columns: 1fr; }
 }
+
+.quickActions { display: flex; gap: 6px; flex: none; }
+.quickBtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 36px; height: 36px; padding: 0 10px; background: var(--gx-paper-light); color: var(--color-text); border: 2px solid var(--gx-edge); border-radius: var(--radius-md); font: inherit; font-size: var(--font-size-xs); font-weight: 800; cursor: pointer; }
+.quickBtn:hover:not(:disabled) { background: var(--color-surface-hover); box-shadow: 0 2px 0 var(--gx-shadow); }
+.quickBtn:disabled { opacity: 0.5; cursor: wait; }
+.quickDanger { color: var(--color-danger); }
+.quickDanger:hover:not(:disabled) { background: var(--color-danger-bg); }
+.chipWarn { font-size: 0.6875rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--color-warning-bg); color: var(--color-warning); }
+.editorBar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.notice { padding: var(--space-3); border-radius: var(--radius-md); background: var(--color-warning-bg); color: var(--color-warning); font-size: var(--font-size-sm); font-weight: 700; }

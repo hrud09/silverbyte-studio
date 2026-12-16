@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { renderPortfolioHtml } from '@/lib/portfolio';
+import { renderPortfolioHtml, getPortfolioData } from '@/lib/portfolio';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +25,15 @@ export async function GET(request, { params }) {
 
   if (!ALLOWED_SLUGS.has(cleanSlug)) {
     return new NextResponse('Not Found', { status: 404 });
+  }
+
+  // Product pages only serve while their product exists and is published.
+  if (cleanSlug !== 'index' && cleanSlug !== 'business') {
+    const data = await getPortfolioData();
+    const live = (data.products || []).some(
+      (p) => p.page === `${cleanSlug}.html` && p.published !== false
+    );
+    if (!live) return new NextResponse('Not Found', { status: 404 });
   }
 
   const html = await renderPortfolioHtml(`${cleanSlug}.html`);
