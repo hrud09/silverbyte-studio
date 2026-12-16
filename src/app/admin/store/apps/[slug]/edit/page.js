@@ -65,7 +65,7 @@ function EditAppContent({ params }) {
         <AlertCircle size={48} className="empty-state-icon" style={{ color: 'var(--color-danger)' }} />
         <h3 className="empty-state-title">Application Not Found</h3>
         <p className="empty-state-desc">{error || `No application exists with slug "${slug}"`}</p>
-        <Link href="/admin/apps" className="btn btn-primary">
+        <Link href="/admin/store/apps" className="btn btn-primary">
           Back to Apps List
         </Link>
       </div>
@@ -78,7 +78,7 @@ function EditAppContent({ params }) {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
         <div>
           <Link
-            href="/admin/apps"
+            href="/admin/store/apps"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

@@ -304,7 +304,7 @@ export default function AdminCategoriesPage() {
                 <div className={styles.cardBottom}>
                   <span>Icon: <code>{cat.icon || 'Grid'}</code></span>
                   <a
-                    href={`/admin/apps?category=${cat.id}`}
+                    href={`/admin/store/apps?category=${cat.id}`}
                     style={{ fontWeight: 600, color: 'var(--color-primary)', textDecoration: 'none', fontSize: '0.8125rem' }}
                     title="View apps in this category"
                   >

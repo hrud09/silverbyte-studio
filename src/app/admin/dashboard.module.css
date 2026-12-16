@@ -194,16 +194,53 @@
 
 .destination {
   display: grid;
-  align-content: start;
-  gap: var(--space-3);
+  align-content: space-between;
+  gap: var(--space-5);
   padding: var(--space-6);
   border: 1px solid var(--color-border-light);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
+}
+
+.destination:hover, .destination:focus-within {
+  border-color: var(--color-primary);
+}
+
+.destinationMain {
+  display: grid;
+  gap: var(--space-3);
   color: var(--color-text);
   text-decoration: none;
 }
 
-.destination:hover, .destination:focus-visible {
+.openLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-divider);
+}
+
+.shortcut {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-light);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 500;
+  color: var(--color-text-secondary);
+  text-decoration: none;
+}
+
+.shortcut:hover, .shortcut:focus-visible {
+  color: var(--color-primary);
   border-color: var(--color-primary);
 }

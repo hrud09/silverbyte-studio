@@ -32,7 +32,7 @@ export default function NewAppPage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <Link
-            href="/admin/apps"
+            href="/admin/store/apps"
             style={{
               display: 'inline-flex',
               alignItems: 'center',

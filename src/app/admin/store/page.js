@@ -59,7 +59,7 @@ function ActionsMenu({ onQuickUpload, onQuickShare }) {
             <Share2 size={15} />
             <span><strong>Quick share</strong><small>Create a direct download link</small></span>
           </button>
-          <Link href="/admin/releases" role="menuitem" className={styles.menuItem} onClick={() => setOpen(false)}>
+          <Link href="/admin/store/releases" role="menuitem" className={styles.menuItem} onClick={() => setOpen(false)}>
             <PencilLine size={15} />
             <span><strong>Manage releases</strong><small>Publish or edit versions</small></span>
           </Link>
@@ -79,7 +79,7 @@ function AttentionStrip({ attention }) {
       tone: 'danger', icon: FileWarning,
       title: `${releasesWithoutFile.length} live release${releasesWithoutFile.length > 1 ? 's' : ''} missing a file`,
       detail: releasesWithoutFile.map((r) => `${r.app?.name} v${r.versionName}`).join(', '),
-      href: `/admin/apps/${releasesWithoutFile[0].app?.slug}/releases`,
+      href: `/admin/store/apps/${releasesWithoutFile[0].app?.slug}/releases`,
     });
   }
   if (appsWithoutRelease.length) {
@@ -87,7 +87,7 @@ function AttentionStrip({ attention }) {
       tone: 'warning', icon: PackageX,
       title: `${appsWithoutRelease.length} live app${appsWithoutRelease.length > 1 ? 's have' : ' has'} no published release`,
       detail: appsWithoutRelease.map((a) => a.name).join(', '),
-      href: `/admin/apps/${appsWithoutRelease[0].slug}/releases`,
+      href: `/admin/store/apps/${appsWithoutRelease[0].slug}/releases`,
     });
   }
   if (draftAppCount) {
@@ -95,7 +95,7 @@ function AttentionStrip({ attention }) {
       tone: 'info', icon: PencilLine,
       title: `${draftAppCount} draft app${draftAppCount > 1 ? 's' : ''} not published yet`,
       detail: draftApps.map((a) => a.name).join(', '),
-      href: '/admin/apps',
+      href: '/admin/store/apps',
     });
   }
   if (draftReleaseCount) {
@@ -103,7 +103,7 @@ function AttentionStrip({ attention }) {
       tone: 'info', icon: PencilLine,
       title: `${draftReleaseCount} draft release${draftReleaseCount > 1 ? 's' : ''}`,
       detail: 'Waiting to be published',
-      href: '/admin/releases',
+      href: '/admin/store/releases',
     });
   }
 
@@ -139,7 +139,7 @@ function Leaderboard({ apps }) {
     <ol className={styles.leaderboard}>
       {apps.map((app, i) => (
         <li key={app.id}>
-          <Link href={`/admin/apps/${app.slug}/edit`} className={styles.leaderRow}>
+          <Link href={`/admin/store/apps/${app.slug}/edit`} className={styles.leaderRow}>
             <span className={styles.rank}>{i + 1}</span>
             <img
               src={getAppIconUrl(app)}
@@ -270,7 +270,7 @@ export default function StoreOverview() {
             <RefreshCw size={15} className={isRefreshing ? 'animate-spin' : ''} />
           </button>
           <ActionsMenu onQuickUpload={() => setIsQuickUploadOpen(true)} onQuickShare={() => setIsQuickShareOpen(true)} />
-          <Link href="/admin/apps/new" className="btn btn-primary btn-sm">
+          <Link href="/admin/store/apps/new" className="btn btn-primary btn-sm">
             <Plus size={15} /> New app
           </Link>
         </div>
@@ -333,7 +333,7 @@ export default function StoreOverview() {
         <section className={styles.card}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Top apps</h3>
-            <Link href="/admin/analytics" className={styles.cardLink}>Analytics <ArrowRight size={14} /></Link>
+            <Link href="/admin/store/analytics" className={styles.cardLink}>Analytics <ArrowRight size={14} /></Link>
           </div>
           <p className={styles.cardNote}>All-time downloads</p>
           <Leaderboard apps={topApps} />
@@ -344,7 +344,7 @@ export default function StoreOverview() {
         <section className={styles.card}>
           <div className={styles.cardHeader}>
             <h3 className={styles.cardTitle}>Recent releases</h3>
-            <Link href="/admin/releases" className={styles.cardLink}>All releases <ArrowRight size={14} /></Link>
+            <Link href="/admin/store/releases" className={styles.cardLink}>All releases <ArrowRight size={14} /></Link>
           </div>
           {recentReleases.length ? (
             <ul className={styles.list}>

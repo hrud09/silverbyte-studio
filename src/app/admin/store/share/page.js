@@ -373,8 +373,8 @@ export default function AdminQuickSharePage({ autoOpen = false }) {
         isOpen={isModalOpen}
         onClose={() => {
           setIsModalOpen(false);
-          // Leave /admin/share/new so a refresh does not reopen the dialog.
-          if (autoOpen === true) router.replace('/admin/share');
+          // Leave /admin/store/share/new so a refresh does not reopen the dialog.
+          if (autoOpen === true) router.replace('/admin/store/share');
         }}
         onSuccess={fetchShares}
       />

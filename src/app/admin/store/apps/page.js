@@ -250,7 +250,7 @@ export default function AdminAppsPage() {
             />
             <div className={styles.appInfo}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Link href={`/admin/apps/${row.slug}/edit`} className={styles.appTitleLink}>
+                <Link href={`/admin/store/apps/${row.slug}/edit`} className={styles.appTitleLink}>
                   {row.name}
                 </Link>
                 {row.appType === 'MOD' && (
@@ -377,12 +377,12 @@ export default function AdminAppsPage() {
     {
       label: 'Edit Details',
       icon: Edit,
-      onClick: (row) => router.push(`/admin/apps/${row.slug}/edit`),
+      onClick: (row) => router.push(`/admin/store/apps/${row.slug}/edit`),
     },
     {
       label: 'Manage Releases',
       icon: Layers,
-      onClick: (row) => router.push(`/admin/apps/${row.slug}/releases`),
+      onClick: (row) => router.push(`/admin/store/apps/${row.slug}/releases`),
     },
     {
       label: 'Quick Add Release',
@@ -479,7 +479,7 @@ export default function AdminAppsPage() {
             <Zap size={16} />
             <span>Quick Upload</span>
           </button>
-          <Link href="/admin/apps/new" className="btn btn-primary">
+          <Link href="/admin/store/apps/new" className="btn btn-primary">
             <Plus size={16} />
             <span>New Application</span>
           </Link>

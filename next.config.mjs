@@ -55,6 +55,11 @@ const nextConfig = {
         destination: '/admin/portfolio',
         permanent: false,
       })),
+      // Store pages moved under /admin/store; keep old console links working.
+      ...['apps', 'releases', 'share', 'categories', 'analytics', 'settings'].flatMap((section) => [
+        { source: `/admin/${section}`, destination: `/admin/store/${section}`, permanent: true },
+        { source: `/admin/${section}/:path*`, destination: `/admin/store/${section}/:path*`, permanent: true },
+      ]),
       {
         source: '/portfolio-admin',
         destination: '/admin/portfolio',

@@ -126,7 +126,7 @@ export default function AppReleasesPage({ params }) {
     return (
       <div className="empty-state">
         <h3 className="empty-state-title">App Not Found</h3>
-        <Link href="/admin/apps" className="btn btn-primary">
+        <Link href="/admin/store/apps" className="btn btn-primary">
           Back to Apps List
         </Link>
       </div>
@@ -141,7 +141,7 @@ export default function AppReleasesPage({ params }) {
       {/* Header */}
       <div className={styles.header}>
         <div>
-          <Link href={`/admin/apps/${app.slug}/edit`} className={styles.backLink}>
+          <Link href={`/admin/store/apps/${app.slug}/edit`} className={styles.backLink}>
             <ArrowLeft size={14} />
             <span>Back to App Settings</span>
           </Link>

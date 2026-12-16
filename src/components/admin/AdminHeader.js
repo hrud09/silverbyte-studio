@@ -21,6 +21,12 @@ import {
 import { formatRelativeTime } from '@/lib/utils';
 import styles from './AdminHeader.module.css';
 
+const SEGMENT_LABELS = {
+  store: 'Silver Red Store',
+  portfolio: 'Studio Portfolio',
+  share: 'Quick Share',
+};
+
 export default function AdminHeader({
   onToggleMobile = () => {},
   title,
@@ -70,7 +76,7 @@ export default function AdminHeader({
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      router.push(`/admin/apps?search=${encodeURIComponent(searchQuery.trim())}`);
+      router.push(`/admin/store/apps?search=${encodeURIComponent(searchQuery.trim())}`);
     }
   };
 
@@ -96,7 +102,7 @@ export default function AdminHeader({
     segments.forEach((seg, index) => {
       pathAcc += `/${seg}`;
       const isLast = index === segments.length - 1;
-      const formatted = seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, ' ');
+      const formatted = SEGMENT_LABELS[seg] || seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, ' ');
       items.push({
         label: formatted,
         href: isLast ? undefined : pathAcc,
@@ -155,7 +161,7 @@ export default function AdminHeader({
         </form>
 
         {/* Quick New App Action */}
-        <Link href="/admin/apps/new" className={styles.newAppBtn} title="Create new application">
+        <Link href="/admin/store/apps/new" className={styles.newAppBtn} title="Create new application">
           <Plus size={16} />
           <span>New App</span>
         </Link>
@@ -177,7 +183,7 @@ export default function AdminHeader({
             <div className={styles.userDropdown} style={{ width: '320px', padding: 0 }}>
               <div className={styles.dropdownHeader} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className={styles.dropdownUserName}>Recent Activity</span>
-                <Link href="/admin/analytics" style={{ fontSize: '0.75rem', color: 'var(--color-primary)' }} onClick={() => setShowNotifications(false)}>
+                <Link href="/admin/store/analytics" style={{ fontSize: '0.75rem', color: 'var(--color-primary)' }} onClick={() => setShowNotifications(false)}>
                   View All
                 </Link>
               </div>
@@ -266,7 +272,7 @@ export default function AdminHeader({
               </Link>
 
               <Link
-                href="/admin/settings"
+                href="/admin/store/settings"
                 className={styles.dropdownItem}
                 onClick={() => setShowUserMenu(false)}
               >

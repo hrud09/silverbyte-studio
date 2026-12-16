@@ -685,12 +685,12 @@ export default function AppForm({
       }
 
       if (isEdit) {
-        router.push('/admin/apps');
+        router.push('/admin/store/apps');
       } else {
         // Continue straight into uploading the first build instead of dropping the
         // admin back at the list — they still need to attach a release to go live.
         toast.info('Now upload your first release build to make this app installable.', 'Next Step');
-        router.push(`/admin/apps/${data.data.slug}/edit?tab=releases`);
+        router.push(`/admin/store/apps/${data.data.slug}/edit?tab=releases`);
       }
       router.refresh();
     } catch (err) {
@@ -1674,7 +1674,7 @@ export default function AppForm({
                       <Plus size={14} />
                       <span>Create Release</span>
                     </button>
-                    <Link href={`/admin/apps/${initialData.slug}/releases`} className="btn btn-secondary btn-sm">
+                    <Link href={`/admin/store/apps/${initialData.slug}/releases`} className="btn btn-secondary btn-sm">
                       <span>Manage All Releases</span>
                       <ArrowRight size={14} />
                     </Link>
@@ -1737,7 +1737,7 @@ export default function AppForm({
                 <div className={styles.helpText}>
                   {versions.length} total release{versions.length !== 1 ? 's' : ''}.{' '}
                   {initialData?.id && (
-                    <Link href={`/admin/apps/${initialData.slug}/releases`}>View full release history →</Link>
+                    <Link href={`/admin/store/apps/${initialData.slug}/releases`}>View full release history →</Link>
                   )}
                 </div>
               </div>
@@ -1917,7 +1917,7 @@ export default function AppForm({
         <div className={styles.stickyFooter}>
           <div className={styles.footerLeft}>
             <Link
-              href="/admin/apps"
+              href="/admin/store/apps"
               className="btn btn-secondary"
               onClick={(e) => {
                 if (!confirmDiscardIfDirty()) e.preventDefault();

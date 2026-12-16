@@ -126,7 +126,7 @@ export default function AdminGlobalReleasesPage() {
           />
           <div>
             <Link
-              href={`/admin/apps/${row.app?.slug}/releases`}
+              href={`/admin/store/apps/${row.app?.slug}/releases`}
               style={{ fontWeight: 600, color: 'var(--color-text)' }}
             >
               {row.app?.name || 'App'}
@@ -225,7 +225,7 @@ export default function AdminGlobalReleasesPage() {
       label: 'Manage App Releases',
       icon: Layers,
       onClick: (row) => {
-        router.push(`/admin/apps/${row.app?.slug}/releases`);
+        router.push(`/admin/store/apps/${row.app?.slug}/releases`);
       },
     },
     {

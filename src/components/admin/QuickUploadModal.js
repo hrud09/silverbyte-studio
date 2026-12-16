@@ -168,7 +168,7 @@ export default function QuickUploadModal({ isOpen = false, onClose = () => {}, o
       toast.success(`"${name.trim()}" is live! Add screenshots or a description any time.`);
       onSuccess(data.data);
       resetAndClose();
-      router.push(`/admin/apps/${data.data.slug}/edit`);
+      router.push(`/admin/store/apps/${data.data.slug}/edit`);
     } catch (err) {
       console.error(err);
       setError(err.message || 'Error creating app');

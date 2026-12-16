@@ -6,12 +6,7 @@ import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import {
   LayoutDashboard,
-  Smartphone,
-  Layers,
-  Share2,
-  FolderTree,
-  BarChart3,
-  Settings,
+  Store,
   User,
   Globe,
   ChevronLeft,
@@ -33,15 +28,9 @@ export default function AdminSidebar({
   const navItems = [
     { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
     { label: 'Studio Portfolio', href: '/admin/portfolio', icon: Globe },
-    { label: 'Silver Red Store', href: '/admin/store', icon: LayoutDashboard },
-    { label: 'All Apps', href: '/admin/apps', icon: Smartphone },
-    { label: 'Releases', href: '/admin/releases', icon: Layers },
-    { label: 'Quick Share', href: '/admin/share', icon: Share2 },
-    { label: 'Categories', href: '/admin/categories', icon: FolderTree },
-    { label: 'Analytics', href: '/admin/analytics', icon: BarChart3 },
-    { label: 'Settings', href: '/admin/settings', icon: Settings },
-    { label: 'Profile', href: '/admin/profile', icon: User },
+    { label: 'Silver Red Store', href: '/admin/store', icon: Store },
   ];
+  const accountItems = [{ label: 'Profile', href: '/admin/profile', icon: User }];
 
   const isActive = (item) => {
     if (item.exact) {
@@ -104,25 +93,33 @@ export default function AdminSidebar({
 
         {/* Navigation Section */}
         <div className={styles.navSection}>
-          {!isCollapsed && <div className={styles.navSectionTitle}>Management</div>}
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`${styles.navItem} ${active ? styles.active : ''}`}
-                onClick={onCloseMobile}
-                title={isCollapsed ? item.label : undefined}
-              >
-                <div className={styles.navIcon}>
-                  <Icon size={20} />
-                </div>
-                {!isCollapsed && <span className={styles.navLabel}>{item.label}</span>}
-              </Link>
-            );
-          })}
+          {[
+            { title: 'Workspaces', items: navItems },
+            { title: 'Account', items: accountItems },
+          ].map((group) => (
+            <React.Fragment key={group.title}>
+              {!isCollapsed && <div className={styles.navSectionTitle}>{group.title}</div>}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`${styles.navItem} ${active ? styles.active : ''}`}
+                    onClick={onCloseMobile}
+                    title={isCollapsed ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <div className={styles.navIcon}>
+                      <Icon size={20} />
+                    </div>
+                    {!isCollapsed && <span className={styles.navLabel}>{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </React.Fragment>
+          ))}
         </div>
 
         {/* Footer & User Section */}

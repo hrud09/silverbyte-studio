@@ -236,7 +236,7 @@ export default function AdminAnalyticsPage() {
                           style={{ width: 32, height: 32, borderRadius: 8, objectFit: 'cover' }}
                         />
                         <Link
-                          href={`/admin/apps/${app.slug}/edit`}
+                          href={`/admin/store/apps/${app.slug}/edit`}
                           style={{ fontWeight: 600, color: 'var(--color-text)' }}
                         >
                           {app.name}
@@ -355,7 +355,7 @@ export default function AdminAnalyticsPage() {
                     </td>
                     <td style={{ fontWeight: 600 }}>
                       {ev.app?.name ? (
-                        <Link href={`/admin/apps/${ev.app.slug}/edit`}>{ev.app.name}</Link>
+                        <Link href={`/admin/store/apps/${ev.app.slug}/edit`}>{ev.app.name}</Link>
                       ) : (
                         'Storefront Home'
                       )}
