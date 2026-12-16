@@ -1,6 +1,8 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError, slugify } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { privacyFieldsFromBody, privacyPolicyPath } from '@/lib/appPrivacy';
+import { resolvePublicBaseUrl } from '@/lib/publicUrl.server';
 import { verifyStorageKeyExists } from '@/lib/storage';
 
 /**
@@ -221,8 +223,17 @@ export async function POST(request) {
       droppedAssets = result.dropped;
     }
 
+    const privacy = privacyFieldsFromBody(body);
+    let policyUrl = privacyPolicyUrl || null;
+    if (privacy?.privacyPolicyContent) {
+      privacy.privacyPolicyUpdatedAt = new Date();
+      const { baseUrl } = await resolvePublicBaseUrl(request);
+      policyUrl = `${baseUrl}${privacyPolicyPath(slug)}`;
+    }
+
     const newApp = await prisma.app.create({
       data: {
+        ...(privacy || {}),
         name,
         slug,
         packageId,
@@ -242,7 +253,7 @@ export async function POST(request) {
         featuredOrder: parseInt(featuredOrder, 10) || 0,
         showInPortfolio: Boolean(showInPortfolio),
         website: website || null,
-        privacyPolicyUrl: privacyPolicyUrl || null,
+        privacyPolicyUrl: policyUrl,
         supportUrl: supportUrl || null,
         playStoreUrl: playStoreUrl || null,
         playStoreWebUrl: playStoreWebUrl || null,

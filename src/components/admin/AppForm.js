@@ -37,6 +37,7 @@ import { slugify, formatDate, formatFileSize, normalizeMediaUrl as normalizeStor
 import { APP_STATUSES, TESTING_TRACKS, MAX_IMAGE_SIZE, ALLOWED_IMAGE_TYPES, DEVELOPER_TYPES, APP_TYPES } from '@/lib/constants';
 import { uploadFileWithProgress } from '@/lib/uploadClient';
 import AssetDropzone from './AssetDropzone';
+import { formatFromFileName, privacyPolicyPath } from '@/lib/appPrivacy';
 import ReleaseFormModal from './ReleaseFormModal';
 import styles from './AppForm.module.css';
 
@@ -180,6 +181,9 @@ export default function AppForm({
   const [website, setWebsite] = useState(initialData?.website || '');
   const [privacyPolicyUrl, setPrivacyPolicyUrl] = useState(initialData?.privacyPolicyUrl || '');
   const [supportUrl, setSupportUrl] = useState(initialData?.supportUrl || '');
+  const [privacyPolicyContent, setPrivacyPolicyContent] = useState(initialData?.privacyPolicyContent || '');
+  const [privacyPolicyFormat, setPrivacyPolicyFormat] = useState(initialData?.privacyPolicyFormat || 'markdown');
+  const privacyFileRef = useRef(null);
   const [playStoreUrl, setPlayStoreUrl] = useState(initialData?.playStoreUrl || '');
   const [playStoreWebUrl, setPlayStoreWebUrl] = useState(initialData?.playStoreWebUrl || '');
   const [webAppUrl, setWebAppUrl] = useState(initialData?.webAppUrl || '');
@@ -210,7 +214,7 @@ export default function AppForm({
     name, slug, packageId, shortDescription, fullDescription, developerType, developerName,
     developerWebsite, developerEmail, developerDetails, appType, modDetails, categoryId, tags,
     iconUrl, featureUrl, screenshots, status, featured, featuredOrder, showInPortfolio, website, privacyPolicyUrl, supportUrl,
-    playStoreUrl, playStoreWebUrl, webAppUrl, isTesting, testingTrack, testingInstructions,
+    privacyPolicyContent, privacyPolicyFormat, playStoreUrl, playStoreWebUrl, webAppUrl, isTesting, testingTrack, testingInstructions,
   ]);
 
   useEffect(() => {
@@ -294,6 +298,8 @@ export default function AppForm({
       setShowInPortfolio(initialData.showInPortfolio !== false);
       setWebsite(initialData.website || '');
       setPrivacyPolicyUrl(initialData.privacyPolicyUrl || '');
+      setPrivacyPolicyContent(initialData.privacyPolicyContent || '');
+      setPrivacyPolicyFormat(initialData.privacyPolicyFormat || 'markdown');
       setSupportUrl(initialData.supportUrl || '');
       setPlayStoreUrl(initialData.playStoreUrl || '');
       setPlayStoreWebUrl(initialData.playStoreWebUrl || '');
@@ -648,6 +654,8 @@ export default function AppForm({
       showInPortfolio: Boolean(showInPortfolio),
       website: website.trim() || null,
       privacyPolicyUrl: privacyPolicyUrl.trim() || null,
+      privacyPolicyContent: privacyPolicyContent.trim(),
+      privacyPolicyFormat,
       supportUrl: supportUrl.trim() || null,
       playStoreUrl: playStoreUrl.trim() || null,
       playStoreWebUrl: playStoreWebUrl.trim() || null,
@@ -1534,6 +1542,88 @@ export default function AppForm({
                   onChange={(e) => setSupportUrl(e.target.value)}
                 />
               </div>
+            </div>
+
+            <div style={{ height: 1, backgroundColor: 'var(--color-divider)', margin: 'var(--space-2) 0' }} />
+
+            {/* Uploaded privacy policy: published to the Legal Center with its own public URL */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <h4 style={{ fontSize: '0.9375rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <FileText size={18} style={{ color: 'var(--color-primary)' }} />
+                  Privacy Policy Document
+                </h4>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    ref={privacyFileRef}
+                    type="file"
+                    accept=".md,.markdown,.txt,.html,.htm,text/markdown,text/plain,text/html"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (!file) return;
+                      if (file.size > 512 * 1024) {
+                        toast.error('Privacy policy files must be under 512 KB.');
+                        return;
+                      }
+                      setPrivacyPolicyContent(await file.text());
+                      setPrivacyPolicyFormat(formatFromFileName(file.name));
+                      toast.success(`Loaded ${file.name}. Save the app to publish it.`);
+                    }}
+                  />
+                  <button type="button" className="btn btn-sm btn-ghost" onClick={() => privacyFileRef.current?.click()}>
+                    <UploadCloud size={14} /> Upload file
+                  </button>
+                  {privacyPolicyContent && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-ghost"
+                      onClick={() => {
+                        setPrivacyPolicyContent('');
+                        if (privacyPolicyUrl.includes(privacyPolicyPath(initialData?.slug || slug))) setPrivacyPolicyUrl('');
+                      }}
+                    >
+                      <Trash2 size={14} /> Remove
+                    </button>
+                  )}
+                </div>
+              </div>
+              <span className={styles.helpText}>
+                Upload a .md, .txt or .html file (or paste below). On save it is published to the Legal Center and the
+                Privacy Policy URL above is set to its public link automatically — paste that link into Google Play.
+              </span>
+              <div className={styles.grid3} style={{ gridTemplateColumns: '160px 1fr' }}>
+                <div className="input-group">
+                  <label className="input-label">Format</label>
+                  <select className="input" value={privacyPolicyFormat} onChange={(e) => setPrivacyPolicyFormat(e.target.value)}>
+                    <option value="markdown">Markdown</option>
+                    <option value="text">Plain text</option>
+                    <option value="html">HTML</option>
+                  </select>
+                </div>
+                <div className="input-group">
+                  <label className="input-label">Public URL</label>
+                  <div className="input" style={{ display: 'flex', alignItems: 'center', gap: 8, overflow: 'hidden' }}>
+                    <code style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {privacyPolicyPath(slug ? slugify(slug) : slugify(name) || 'your-app')}
+                    </code>
+                    {isEdit && initialData?.privacyPolicyContent && (
+                      <a href={privacyPolicyPath(initialData.slug)} target="_blank" rel="noopener noreferrer" title="Open live policy">
+                        <ExternalLink size={14} />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              </div>
+              <textarea
+                rows={privacyPolicyContent ? 10 : 4}
+                className="textarea"
+                placeholder={'# Privacy Policy\n\nThis policy explains what data the app collects...'}
+                value={privacyPolicyContent}
+                onChange={(e) => setPrivacyPolicyContent(e.target.value)}
+                style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: '0.8125rem' }}
+              />
             </div>
 
             <div style={{ height: 1, backgroundColor: 'var(--color-divider)', margin: 'var(--space-2) 0' }} />

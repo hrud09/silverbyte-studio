@@ -51,6 +51,10 @@ model App {
   showInPortfolio  Boolean  @default(true) // Auto-list on the portfolio site while PUBLISHED
   website          String?
   privacyPolicyUrl String?
+  /// Uploaded privacy policy, served publicly at /legal/privacy/<slug> and listed in the Legal Center.
+  privacyPolicyContent   String?
+  privacyPolicyFormat    String    @default("markdown") // markdown, html, text
+  privacyPolicyUpdatedAt DateTime?
   supportUrl       String?
   playStoreUrl     String?  // Direct Play Store app test link (Android closed/open testing)
   playStoreWebUrl  String?  // Play Store web opt-in test link (Join on Web)

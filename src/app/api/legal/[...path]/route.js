@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import {
-  getLegalData,
+  getLegalDataWithUploads,
   renderLegalIndex,
   renderLegalDoc,
   renderLegalDeletion,
@@ -26,7 +26,7 @@ const notFound = () => new NextResponse('Not Found', { status: 404 });
 export async function GET(request, { params }) {
   const { path: segments = [] } = await params;
   const parts = segments.map((s) => String(s).replace(/\.html$/i, ''));
-  const legal = getLegalData();
+  const legal = await getLegalDataWithUploads();
 
   // /legal
   if (parts.length === 0 || parts[0] === 'index') {

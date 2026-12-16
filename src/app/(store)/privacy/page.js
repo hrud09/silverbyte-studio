@@ -2,6 +2,7 @@ import prisma from '@/lib/db';
 import Link from 'next/link';
 import { ShieldCheck, Lock } from 'lucide-react';
 import styles from './page.module.css';
+import { getLegalDataWithUploads, docPath } from '@/lib/legal';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,6 +37,16 @@ We do not sell, rent, or trade your data to third parties. We run clean, ad-free
 
 ### 4. Contact Us
 If you have any questions or feedback regarding our privacy practices, please contact us at **privacy@silverbytestudios.com**.`;
+
+  let appPolicies = [];
+  try {
+    const legal = await getLegalDataWithUploads();
+    appPolicies = (legal.docs || [])
+      .filter((d) => d.kind === 'privacy')
+      .sort((a, b) => a.short.localeCompare(b.short));
+  } catch (err) {
+    console.error('Error loading app privacy policies:', err);
+  }
 
   const finalContent = policyText && policyText.trim().length > 100 ? policyText : defaultPolicy;
 
@@ -88,6 +99,27 @@ If you have any questions or feedback regarding our privacy practices, please co
               );
             })}
           </div>
+
+          {appPolicies.length > 0 && (
+            <section className={styles.appPolicies} aria-labelledby="app-policies-heading">
+              <h3 id="app-policies-heading" className={styles.sectionHeading}>App Privacy Policies</h3>
+              <p className={styles.paragraph}>Each app and game has its own policy at a permanent public link.</p>
+              <ul className={styles.policyList}>
+                {appPolicies.map((doc) => (
+                  <li key={doc.slug}>
+                    <a href={docPath(doc)} className={styles.policyLink}>
+                      <Lock size={16} aria-hidden="true" />
+                      <span className={styles.policyName}>{doc.short}</span>
+                      {doc.packageId && <code className={styles.policyPkg}>{doc.packageId}</code>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              <p className={styles.paragraph}>
+                Data deletion pages and store policies are in the <a href="/legal">Legal Center</a>.
+              </p>
+            </section>
+          )}
         </div>
       </div>
     </div>

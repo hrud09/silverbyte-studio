@@ -1,6 +1,8 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError, slugify } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { privacyFieldsFromBody, privacyPolicyPath } from '@/lib/appPrivacy';
+import { resolvePublicBaseUrl } from '@/lib/publicUrl.server';
 import { verifyStorageKeyExists, deleteFile } from '@/lib/storage';
 
 /**
@@ -134,6 +136,25 @@ export async function PUT(request, { params }) {
     if (body.featuredOrder !== undefined) updateData.featuredOrder = parseInt(body.featuredOrder, 10) || 0;
     if (body.website !== undefined) updateData.website = body.website || null;
     if (body.privacyPolicyUrl !== undefined) updateData.privacyPolicyUrl = body.privacyPolicyUrl || null;
+    const privacy = privacyFieldsFromBody(body);
+    if (privacy) {
+      Object.assign(updateData, privacy);
+      if (privacy.privacyPolicyContent) {
+        if (
+          privacy.privacyPolicyContent !== existingApp.privacyPolicyContent ||
+          privacy.privacyPolicyFormat !== existingApp.privacyPolicyFormat ||
+          !existingApp.privacyPolicyUpdatedAt
+        ) {
+          updateData.privacyPolicyUpdatedAt = new Date();
+        }
+        // An uploaded policy always owns the app's public policy link.
+        const { baseUrl } = await resolvePublicBaseUrl(request);
+        updateData.privacyPolicyUrl = `${baseUrl}${privacyPolicyPath(updateData.slug || existingApp.slug)}`;
+      } else if (existingApp.privacyPolicyContent && (existingApp.privacyPolicyUrl || '').includes(privacyPolicyPath(existingApp.slug))) {
+        // Policy removed: drop the link that pointed at it.
+        updateData.privacyPolicyUrl = null;
+      }
+    }
     if (body.supportUrl !== undefined) updateData.supportUrl = body.supportUrl || null;
     if (body.playStoreUrl !== undefined) updateData.playStoreUrl = body.playStoreUrl || null;
     if (body.playStoreWebUrl !== undefined) updateData.playStoreWebUrl = body.playStoreWebUrl || null;
