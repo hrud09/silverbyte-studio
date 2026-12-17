@@ -400,7 +400,7 @@ export default function AdminSettingsPage() {
             )}
 
             {/* Configuration Overview */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 'var(--space-4)' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 'var(--space-4)' }}>
               <div style={{ padding: '16px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border-light)', background: 'var(--color-gray-50)' }}>
                 <div style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase', color: 'var(--color-text-tertiary)', letterSpacing: '0.05em' }}>
                   {storageStatus?.activeBackend === 'r2' ? 'Target Bucket' : 'Target Repository'}
@@ -469,7 +469,7 @@ export default function AdminSettingsPage() {
 
               {auditData && (
                 <div style={{ marginTop: 8, padding: 14, backgroundColor: 'var(--color-gray-50)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 12 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: 12, marginBottom: 12 }}>
                     <div>
                       <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-tertiary)', textTransform: 'uppercase' }}>Active Backend</span>
                       <div style={{ fontWeight: 600, color: 'var(--color-text)', textTransform: 'capitalize' }}>{auditData.backend}</div>

@@ -13,12 +13,14 @@ import {
   ChevronRight,
   ExternalLink,
   LogOut,
+  X,
 } from 'lucide-react';
 import styles from './AdminSidebar.module.css';
 
 export default function AdminSidebar({
   isCollapsed = false,
   onToggleCollapse = () => {},
+  isMobile = false,
   isMobileOpen = false,
   onCloseMobile = () => {},
 }) {
@@ -59,6 +61,9 @@ export default function AdminSidebar({
       />
 
       <aside
+        aria-label="Admin navigation"
+        aria-hidden={isMobile && !isMobileOpen ? true : undefined}
+        inert={isMobile && !isMobileOpen ? true : undefined}
         className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ''} ${
           isMobileOpen ? styles.mobileOpen : ''
         }`}
@@ -84,10 +89,10 @@ export default function AdminSidebar({
             type="button"
             className={styles.collapseToggle}
             onClick={onToggleCollapse}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isMobile ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isMobile ? 'Close menu' : isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
+            {isMobile ? <X size={20} /> : isCollapsed ? <ChevronRight size={18} /> : <ChevronLeft size={18} />}
           </button>
         </div>
 

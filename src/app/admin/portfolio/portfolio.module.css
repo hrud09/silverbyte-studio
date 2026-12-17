@@ -92,7 +92,7 @@
 
 .grid2 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: var(--space-4);
 }
 
@@ -147,7 +147,7 @@
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
 .dimmed { opacity: 0.5; }
 .subhead { font-size: var(--font-size-xs); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-tertiary); }
-.split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(240px, 2fr); gap: var(--space-6); }
+.split { display: grid; grid-template-columns: minmax(0, 3fr) minmax(min(100%, 240px), 2fr); gap: var(--space-6); }
 .switchList { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); background: var(--gx-paper-light); border: 2px solid var(--gx-edge); border-radius: var(--radius-lg); }
 
 .input:focus, .textarea:focus, .select:focus { outline: 2px solid var(--gx-gold); outline-offset: 1px; }

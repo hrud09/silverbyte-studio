@@ -29,6 +29,7 @@ const SEGMENT_LABELS = {
 
 export default function AdminHeader({
   onToggleMobile = () => {},
+  isMobileMenuOpen = false,
   title,
   breadcrumbs = [],
 }) {
@@ -125,7 +126,8 @@ export default function AdminHeader({
           type="button"
           className={styles.mobileMenuToggle}
           onClick={onToggleMobile}
-          aria-label="Open sidebar menu"
+          aria-label={isMobileMenuOpen ? 'Close sidebar menu' : 'Open sidebar menu'}
+          aria-expanded={isMobileMenuOpen}
         >
           <Menu size={20} />
         </button>
@@ -139,7 +141,7 @@ export default function AdminHeader({
                   {crumb.label}
                 </Link>
               ) : (
-                <span className={styles.breadcrumbCurrent}>{title || crumb.label}</span>
+                <span className={styles.breadcrumbCurrent} title={title || crumb.label}>{title || crumb.label}</span>
               )}
             </React.Fragment>
           ))}
@@ -161,9 +163,9 @@ export default function AdminHeader({
         </form>
 
         {/* Quick New App Action */}
-        <Link href="/admin/store/apps/new" className={styles.newAppBtn} title="Create new application">
+        <Link href="/admin/store/apps/new" className={styles.newAppBtn} title="Create new application" aria-label="New App">
           <Plus size={16} />
-          <span>New App</span>
+          <span className={styles.newAppLabel}>New App</span>
         </Link>
 
         {/* Notification Bell */}
@@ -180,7 +182,7 @@ export default function AdminHeader({
           </button>
 
           {showNotifications && (
-            <div className={styles.userDropdown} style={{ width: '320px', padding: 0 }}>
+            <div className={`${styles.userDropdown} ${styles.notificationDropdown}`}>
               <div className={styles.dropdownHeader} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span className={styles.dropdownUserName}>Recent Activity</span>
                 <Link href="/admin/store/analytics" style={{ fontSize: '0.75rem', color: 'var(--color-primary)' }} onClick={() => setShowNotifications(false)}>

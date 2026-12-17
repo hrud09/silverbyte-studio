@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LayoutDashboard, Smartphone, Layers, Share2, FolderTree, BarChart3, Settings } from 'lucide-react';
@@ -18,9 +19,18 @@ const TABS = [
 export default function StoreTabs() {
   const pathname = usePathname();
   const isActive = (t) => (t.exact ? pathname === t.href : pathname === t.href || pathname.startsWith(`${t.href}/`));
+  const navRef = useRef(null);
+
+  // Keep the active tab visible when the strip scrolls horizontally (phones)
+  useEffect(() => {
+    const nav = navRef.current;
+    const el = nav?.querySelector('[aria-current="page"]');
+    if (!nav || !el || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: 'smooth' });
+  }, [pathname]);
 
   return (
-    <nav className={styles.tabs} aria-label="Silver Red Store sections">
+    <nav ref={navRef} className={styles.tabs} aria-label="Silver Red Store sections">
       {TABS.map(({ label, href, icon: Icon, ...t }) => {
         const active = isActive({ href, ...t });
         return (

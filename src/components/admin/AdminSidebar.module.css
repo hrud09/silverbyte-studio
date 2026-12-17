@@ -279,6 +279,23 @@
     bottom: 0;
     transform: translateX(-100%);
   }
+  .sidebar,
+  .sidebar.collapsed {
+    width: min(86vw, 300px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .navItem {
+    padding: 0.8rem var(--space-3);
+    font-size: 0.9375rem;
+  }
+  .actionButton {
+    padding: 0.75rem var(--space-3);
+    font-size: 0.875rem;
+  }
+  .collapseToggle {
+    width: 40px;
+    height: 40px;
+  }
   .sidebar.mobileOpen {
     transform: translateX(0);
     box-shadow: 4px 0 24px rgba(0, 0, 0, 0.4);
@@ -291,4 +308,8 @@
     backdrop-filter: blur(2px);
     z-index: 399;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar { transition: none; }
 }

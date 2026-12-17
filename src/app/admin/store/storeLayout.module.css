@@ -14,8 +14,9 @@
   overflow-x: auto;
   scrollbar-width: none;
   position: sticky;
-  top: 0;
-  z-index: 5;
+  top: 72px; /* below the 64px sticky admin header */
+  z-index: 50;
+  box-shadow: var(--shadow-xs);
 }
 
 .tabs::-webkit-scrollbar {
@@ -51,4 +52,9 @@
   color: var(--color-primary);
   background: color-mix(in srgb, var(--color-primary) 12%, transparent);
   font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .storeArea { gap: var(--space-4); }
+  .tab { padding: 0.625rem var(--space-3); }
 }
