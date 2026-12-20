@@ -355,6 +355,8 @@ export const REGIONS = {
     'showcase-slides': renderShowcaseSlides,
     'showcase-count': renderShowcaseCount,
     'shipped': renderShipped,
+    'business-section': renderGridSection('business', 'id="business-space" class="section section-b2b" data-space="b2b"'),
+    'process-section': renderGridSection('business', 'id="process" class="section section-hire"'),
     'business-heading': (d) => renderHeading(d.sections?.business, { eyebrow: false }),
     'business-proof': renderBusinessProof,
     'business-grid': renderBusinessGrid,
