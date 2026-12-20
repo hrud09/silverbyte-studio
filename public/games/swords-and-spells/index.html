@@ -4,6 +4,9 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Swords &amp; Spells — Forge, Raid &amp; Dungeon Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;800;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #111317;
@@ -526,95 +529,965 @@
     padding: 4px 9px; font-size: 0.74rem; font-weight: 700; color: var(--muted);
   }
   .stat-chip strong { color: var(--text); }
+
+  /* =====================================================================
+     PUBLISH-READY FULL-WINDOW PC GAME LAYOUT (100vw x 100vh, Zero Scroll)
+     ===================================================================== */
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    padding: 0;
+    margin: 0;
+    background: #0b0d11;
+  }
+  .shell {
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(ellipse at 50% 25%, #1c222d 0%, #0d1015 72%);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  /* Unified 58px PC Top HUD Bar */
+  header.pc-topbar {
+    flex: 0 0 58px;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    border-bottom: 2px solid #07090c;
+    background: linear-gradient(180deg, #1b2029 0%, #12151b 100%);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+    padding: 0 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: nowrap;
+    z-index: 20;
+  }
+  .pc-topbar .brand { flex: 0 0 auto; gap: 10px; }
+  .pc-topbar .brand-icon { width: 32px; height: 32px; }
+  .pc-topbar .brand h1 { font-size: 1.08rem; letter-spacing: 0.08em; }
+  .pc-topbar .brand span { display: none; }
+
+  .pc-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  .pc-nav .btn {
+    padding: 7px 15px;
+    min-height: 34px;
+    font-size: 0.78rem;
+  }
+
+  .pc-hud-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+  }
+  .pc-xp-inline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(10, 12, 16, 0.7);
+    border: 1px solid #2a303c;
+    border-radius: 999px;
+    padding: 3px 8px;
+  }
+  .pc-xp-inline .bar-track { width: 64px; height: 8px; }
+  .pc-xp-inline .mini-btn {
+    width: 18px; height: 18px; font-size: 0.68rem; padding: 0;
+    opacity: 0.55; transition: opacity 0.15s;
+  }
+  .pc-xp-inline .mini-btn:hover { opacity: 1; }
+
+  /* Full-height View Container */
+  .view-section {
+    display: none;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+    padding: 12px 18px 14px;
+  }
+  .view-section.active {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* ==================== RAID VIEW (Card-Battler Full Screen) ==================== */
+  #view-raid {
+    padding: 0;
+    gap: 0;
+  }
+  .raid-top-ribbon {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 8px 20px;
+    background: rgba(12, 15, 20, 0.82);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .raid-top-ribbon .map-title-group { display: flex; align-items: center; gap: 12px; }
+  .raid-top-ribbon h2 { margin: 0; font-size: 0.95rem; color: var(--gold); letter-spacing: 0.04em; text-transform: uppercase; }
+  .raid-top-ribbon p { display: none; }
+  .raid-top-ribbon .buffs-bar { margin: 0; min-height: 0; display: flex; align-items: center; gap: 6px; }
+
+  #view-raid .arena-box {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background:
+      radial-gradient(ellipse at 50% 62%, rgba(56, 189, 248, 0.06) 0%, transparent 55%),
+      radial-gradient(ellipse at 50% 100%, rgba(255, 90, 31, 0.09) 0%, transparent 50%),
+      linear-gradient(180deg, #10141c 0%, #171c26 58%, #0d1016 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 14px 24px 10px;
+    position: relative;
+    overflow: hidden;
+  }
+  #view-raid .monsters-stage {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 22px;
+    padding: 10px 0;
+  }
+  #view-raid .combat-log {
+    flex: 0 0 auto;
+    max-width: 780px;
+    margin: 0 auto;
+    text-align: center;
+    background: rgba(10, 13, 18, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 5px 18px;
+    font-size: 0.76rem;
+  }
+
+  /* Docked Bottom Command Strip + 6-Sword Hand */
+  .raid-bottom-dock {
+    flex: 0 0 auto;
+    background: linear-gradient(180deg, #171b24 0%, #0f1218 100%);
+    border-top: 2px solid #07090c;
+    box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    padding: 10px 22px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .raid-command-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .raid-command-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .raid-command-center {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .raid-command-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  #view-raid .raid-deck-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 12px;
+    max-width: 1320px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  /* ==================== DECK VIEW (Full Window) ==================== */
+  #view-deck .shop-banner { flex: 0 0 auto; margin: 0; }
+  #view-deck .raid-deck-bar { flex: 0 0 auto; margin: 0; }
+  #view-deck .deck-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #view-deck .card-grid {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-right: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+  }
+
+  /* ==================== FORGE VIEW (Side-by-Side PC Workbench) ==================== */
+  #view-forge.active {
+    display: grid;
+    grid-template-columns: 420px minmax(0, 1fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+  #view-forge .forge-area {
+    margin: 0;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .forge-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 215, 130, 0.14);
+  }
+  .forge-header-title {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .forge-header-sub {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  #view-forge .forge-slots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 0;
+    flex: 1 1 auto;
+    align-content: center;
+    width: 100%;
+  }
+  #view-forge .slot {
+    min-height: 168px;
+    padding: 28px 10px 12px;
+    min-width: 0;
+  }
+  #view-forge .forge-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  #view-forge .forge-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+  }
+  #view-forge .forge-actions #btn-forge {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  #view-forge .deck-panel {
+    min-height: 0;
+    min-width: 0;
+    height: 100%;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #view-forge .card-grid {
+    flex: 1 1 auto;
+    max-height: none;
+    overflow-y: auto;
+    padding: 6px 4px;
+    grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+    align-content: start;
+    align-items: start;
+    gap: 12px;
+  }
+  #view-forge .game-card {
+    padding: 26px 8px 10px;
+    min-height: 164px;
+    justify-content: space-between;
+  }
+
+  /* ==================== SHOP VIEW (Full Window) ==================== */
+  #view-shop .shop-banner { flex: 0 0 auto; margin: 0; }
+  #view-shop .deck-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #view-shop .card-grid {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding-right: 4px;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
+
+  /* Subtle dark scrollbars for inner inventory grids */
+  .card-grid::-webkit-scrollbar { width: 8px; }
+  .card-grid::-webkit-scrollbar-track { background: #101318; border-radius: 4px; }
+  .card-grid::-webkit-scrollbar-thumb { background: #2c3340; border-radius: 4px; }
+  .card-grid::-webkit-scrollbar-thumb:hover { background: #3f4859; }
+  /* =====================================================================
+     CASUAL MEDIEVAL FANTASY UI THEME (Wood, Parchment, Stone & Ribbons)
+     ===================================================================== */
+  :root {
+    --bg: #111c1f;
+    --panel: #3a2213;
+    --panel-deep: #24140b;
+    --border: #1a0e07;
+    --text: #fdf0d5;
+    --muted: #d6bc93;
+    --gold: #ffca2c;
+    --orange: #ff8c24;
+    --accent: #e55039;
+    --red: #e55039;
+    --green: #78e08f;
+    --cyan: #60a3bc;
+  }
+
+  html, body {
+    background: #0e181b;
+    font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+  }
+  .pc-topbar .brand h1, .modal-card h2 {
+    font-family: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+  }
+  h2, h3, h4, .btn, .raid-top-ribbon h2, .wave-info, .rarity-badge {
+    font-family: 'Cinzel', Georgia, serif;
+  }
+  .pill, .hp-text, .deck-sword-atk, .stat-chip, .m-hp-text {
+    font-family: 'Nunito', system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .shell {
+    background: radial-gradient(ellipse at 50% 25%, #1d3136 0%, #0e181b 75%);
+  }
+
+  /* Wooden Topbar */
+  header.pc-topbar {
+    background: linear-gradient(180deg, #5d371e 0%, #3d2212 100%);
+    border-bottom: 3px solid #1a0e07;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.65), inset 0 2px 0 rgba(255, 224, 178, 0.2);
+  }
+  .pc-topbar .brand h1 {
+    color: #ffd34e;
+    text-shadow: 0 2px 0 #261206, 0 0 8px rgba(255, 196, 46, 0.3);
+  }
+
+  /* Medieval Painted Wood Buttons */
+  .btn {
+    background: url('Resources/sprites/ui/btn-gold.png') center / 100% 100% no-repeat;
+    color: #2c1507;
+    text-shadow: 0 1px 0 rgba(255, 240, 195, 0.7);
+    border: none;
+    padding: 8px 16px;
+    min-height: 36px;
+    font-weight: 900;
+  }
+  .btn.secondary {
+    background-image: url('Resources/sprites/ui/btn-wood.png');
+    color: #fdf0d5;
+    text-shadow: 0 2px 2px #1a0d05;
+  }
+  .btn.active-tab {
+    background-image: url('Resources/sprites/ui/btn-gold.png');
+    color: #2c1507;
+    text-shadow: 0 1px 0 rgba(255, 240, 195, 0.7);
+  }
+  .btn.btn-go {
+    background-image: url('Resources/sprites/ui/btn-green.png');
+    color: #ffffff;
+    text-shadow: 0 2px 2px #183a0d;
+  }
+  .btn.btn-blue {
+    background-image: url('Resources/sprites/ui/btn-blue.png');
+    color: #ffffff;
+    text-shadow: 0 2px 2px #0c2b4a;
+  }
+  .btn.danger {
+    background: url('Resources/sprites/ui/btn-red.png') center / 100% 100% no-repeat;
+    border: none;
+    color: #ffffff;
+    text-shadow: 0 2px 2px #4a0e0e;
+  }
+  .btn-inline-icon {
+    width: 17px;
+    height: 17px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.55));
+  }
+  .btn-icon img {
+    width: 32px;
+    height: 32px;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
+    transition: transform 0.1s ease;
+  }
+  .btn-icon:hover img { transform: scale(1.1); }
+
+  /* HUD Resource Pills & XP Controls */
+  .pill, .pill.star-pill {
+    background: url('Resources/sprites/ui/pill-wood.png') center / 100% 100% no-repeat;
+    color: #4a2811;
+    text-shadow: none;
+    padding: 5px 14px;
+    min-height: 32px;
+    gap: 5px;
+    font-weight: 800;
+  }
+  .pill strong { color: #241105; font-weight: 900; }
+  .pill strong.gold-val { color: #9c5100; }
+  .pill-icon {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+  }
+  .pc-xp-inline {
+    background: rgba(34, 19, 10, 0.78);
+    border: 2px solid #1a0e07;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5);
+  }
+  .bar-track, .pc-xp-inline .bar-track {
+    background: url('Resources/sprites/ui/bar-track.png') center / 100% 100% no-repeat;
+    height: 18px;
+    width: 84px;
+    padding: 3px 7px;
+  }
+  .bar-fill {
+    background: url('Resources/sprites/ui/bar-fill-green.png') left center / 100% 100% no-repeat;
+  }
+  .mini-btn, .pc-xp-inline .mini-btn {
+    background: url('Resources/sprites/ui/btn-mini.png') center / 100% 100% no-repeat;
+    color: #2c1507;
+    width: 22px;
+    height: 22px;
+    font-size: 0.78rem;
+    opacity: 0.92;
+  }
+
+  /* Raid Top Ribbon & Dungeon Arena */
+  .raid-top-ribbon {
+    background: linear-gradient(180deg, #4b2c18 0%, #311c0f 100%);
+    border-bottom: 3px solid #1a0e07;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+  }
+  .dungeon-node {
+    background: #2b190e;
+    border: 2px solid #6b4226;
+    color: #e2c89f;
+  }
+  .dungeon-node.cleared { border-color: #6ab04c; color: #badc58; background: #1e3317; }
+  .dungeon-node.current { border-color: #ffca2c; color: #ffca2c; background: #462b10; }
+  #view-raid .arena-box {
+    background:
+      radial-gradient(ellipse at 50% 60%, rgba(255, 202, 44, 0.06) 0%, transparent 58%),
+      radial-gradient(ellipse at 50% 100%, rgba(124, 72, 40, 0.16) 0%, transparent 55%),
+      linear-gradient(180deg, #132226 0%, #1b2f34 55%, #111d20 100%);
+  }
+  #view-raid .combat-log {
+    background: rgba(45, 25, 13, 0.88);
+    border: 2px solid #784828;
+    color: #fdf0d5;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Monster Cards (Carved Dungeon Stone Frame) */
+  .monster-card {
+    background: url('Resources/sprites/ui/card-stone.png') center / 100% 100% no-repeat;
+    border: none;
+    padding: 14px 12px;
+    filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+  }
+  .monster-card.targeted {
+    filter: drop-shadow(0 0 12px rgba(255, 202, 44, 0.85));
+    transform: translateY(-3px);
+  }
+  .monster-card.miniboss {
+    background: url('Resources/sprites/ui/card-stone.png') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 0 14px rgba(255, 140, 36, 0.75));
+  }
+  .monster-card.mapboss {
+    background: url('Resources/sprites/ui/card-stone.png') center / 100% 100% no-repeat;
+    filter: drop-shadow(0 0 18px rgba(229, 80, 57, 0.85));
+  }
+
+  /* Bottom Raid Dock & Wooden Panels */
+  .raid-bottom-dock {
+    background: linear-gradient(180deg, #4b2c18 0%, #2e190d 100%);
+    border-top: 3px solid #1a0e07;
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.6), inset 0 2px 0 rgba(255, 224, 178, 0.16);
+  }
+  .hp-bar-outer {
+    background: url('Resources/sprites/ui/bar-track.png') center / 100% 100% no-repeat;
+    border: none;
+    height: 22px;
+    padding: 3px 8px;
+  }
+  .hp-bar-inner {
+    background: url('Resources/sprites/ui/bar-fill-green.png') left center / 100% 100% no-repeat;
+    border-radius: 999px;
+  }
+  .hp-bar-inner.low {
+    background: linear-gradient(90deg, #b33939, #ff5252);
+  }
+  .shield-pill {
+    background: url('Resources/sprites/ui/pill-wood.png') center / 100% 100% no-repeat;
+    color: #241105;
+    border: none;
+    padding: 4px 12px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* Deck, Forge, Shop Wooden Panels & Item Cards */
+  .shop-banner, .raid-deck-bar, .deck-panel, .forge-area {
+    background: linear-gradient(180deg, #492a17 0%, #301b0e 100%);
+    border: 3px solid #1a0e07;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 224, 178, 0.15);
+    border-radius: 14px;
+  }
+  /* Portrait Sword & Item Cards (70% Icon Coverage + Drop Shadows) */
+  #view-raid .raid-deck-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 140px));
+    justify-content: center;
+    gap: 14px;
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .deck-sword-btn, .card, .raid-sword-slot, .item-card {
+    background: url('Resources/sprites/ui/card-wood.png') center / 100% 100% no-repeat;
+    border: none;
+    padding: 12px 10px 10px;
+    aspect-ratio: 3 / 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+  }
+  .deck-sword-btn {
+    height: 176px;
+    width: 100%;
+  }
+  .deck-sword-btn img, .card img, .forge-slot img, #modal-canvas {
+    width: 76%;
+    height: 70%;
+    max-height: 70%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.8)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+    transition: transform 0.12s ease, filter 0.15s ease;
+  }
+  .deck-sword-btn:hover:not(.on-cd):not(.empty-slot) img,
+  .card:hover img {
+    transform: scale(1.06);
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 8px rgba(255, 202, 44, 0.35));
+  }
+  .deck-sword-btn:hover:not(.on-cd):not(.empty-slot), .card:hover, .raid-sword-slot:hover:not(.on-cd), .item-card:hover {
+    filter: drop-shadow(0 0 10px rgba(255, 202, 44, 0.7));
+    transform: translateY(-2px);
+  }
+  .forge-slots {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* =====================================================================
+     FORGE, DECK ARSENAL & SHOP — MEDIEVAL FANTASY UI ART UPGRADE
+     ===================================================================== */
+  /* Forge Workbench Header & Parchment-on-Wood Footer */
+  .forge-header-title {
+    font-family: 'Cinzel', Georgia, serif;
+    color: #ffd34e;
+    text-shadow: 0 2px 3px #1a0d05;
+  }
+  .forge-footer {
+    background: url('Resources/sprites/ui/panel-scroll-strip.png') center / 100% 100% no-repeat;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 18px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+  .forge-formula {
+    font-family: 'Cinzel', Georgia, serif;
+    color: #ffd34e;
+    text-shadow: 0 1px 2px #1a0d05;
+  }
+  .forge-sub {
+    color: #f0d9b5;
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Forge Workbench Slots (Empty Stone/Iron Socket -> Filled Wood/Arcane Card) */
+  .slot {
+    background: url('Resources/sprites/ui/slot-forge-empty.png') center / 100% 100% no-repeat;
+    border: none;
+    border-radius: 12px;
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
+    transition: transform 0.14s ease, filter 0.16s ease;
+  }
+  .slot:hover {
+    transform: translateY(-2px);
+    filter: drop-shadow(0 0 10px rgba(255, 202, 44, 0.55));
+  }
+  .slot.filled {
+    background: url('Resources/sprites/ui/card-wood.png') center / 100% 100% no-repeat;
+    border: none;
+  }
+  .slot.slot-sword.filled {
+    background-image: url('Resources/sprites/ui/card-wood.png');
+    box-shadow: none;
+    filter: drop-shadow(0 0 12px rgba(255, 202, 44, 0.55));
+  }
+  .slot.slot-book.filled {
+    background-image: url('Resources/sprites/ui/card-book.png');
+    box-shadow: none;
+    filter: drop-shadow(0 0 14px rgba(96, 165, 250, 0.6));
+  }
+  .slot.slot-spell.filled {
+    background-image: url('Resources/sprites/ui/card-arcane.png');
+    box-shadow: none;
+    filter: drop-shadow(0 0 14px rgba(192, 132, 252, 0.6));
+  }
+  .slot .card-art img {
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+  }
+  .slot-badge {
+    background: rgba(26, 14, 7, 0.85);
+    border: 1px solid rgba(255, 202, 44, 0.35);
+    color: #f3d6a4;
+    font-family: 'Cinzel', Georgia, serif;
+    letter-spacing: 0.03em;
+    top: 10px;
+    left: 11px;
+  }
+  .slot-remove {
+    top: 9px;
+    right: 10px;
+    width: 22px;
+    height: 22px;
+    background: linear-gradient(180deg, #c0392b, #7b1e16);
+    color: #fff5d6;
+    border: 1.5px solid #ffd34e;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.6);
+  }
+  .slot-empty-title {
+    font-family: 'Cinzel', Georgia, serif;
+    color: #ffd34e;
+    text-shadow: 0 1px 2px #1a0d05;
+  }
+  .slot-empty-sub {
+    color: #d6bc93;
+  }
+
+  /* Shop & Deck Banners (Parchment-on-Wood Strip) */
+  .shop-banner {
+    background: url('Resources/sprites/ui/panel-scroll-strip.png') center / 100% 100% no-repeat;
+    border: none;
+    padding: 14px 20px;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Unified Medieval Portrait Cards (.game-card in Forge, Deck Arsenal & Shop) — Matching Raid 3:4 Card Size */
+  #view-forge .card-grid,
+  #view-deck .card-grid,
+  #view-shop .card-grid {
+    grid-template-columns: repeat(auto-fill, 140px);
+    justify-content: start;
+    align-content: start;
+    align-items: start;
+    max-height: none;
+    gap: 14px;
+    padding: 6px 4px;
+  }
+  .game-card,
+  #view-forge .game-card {
+    background: url('Resources/sprites/ui/card-wood.png') center / 100% 100% no-repeat;
+    border: none;
+    border-radius: 10px;
+    width: 140px;
+    height: 186px;
+    min-height: 186px;
+    aspect-ratio: 3 / 4;
+    padding: 24px 10px 10px;
+    justify-content: space-between;
+    filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.5));
+    transition: transform 0.14s ease, filter 0.16s ease;
+  }
+  .game-card.forged-card {
+    background: url('Resources/sprites/ui/card-gold.png') center / 100% 100% no-repeat;
+    border: none;
+  }
+  .game-card.type-book {
+    background: url('Resources/sprites/ui/card-book.png') center / 100% 100% no-repeat;
+    border: none;
+  }
+  .game-card.type-spell {
+    background: url('Resources/sprites/ui/card-arcane.png') center / 100% 100% no-repeat;
+    border: none;
+  }
+  .game-card:hover {
+    transform: translateY(-3px);
+    filter: drop-shadow(0 0 12px rgba(255, 202, 44, 0.75));
+  }
+  .game-card.selected {
+    filter: drop-shadow(0 0 14px rgba(255, 202, 44, 0.95));
+    transform: translateY(-2px);
+  }
+  .game-card.in-deck {
+    filter: drop-shadow(0 0 12px rgba(120, 224, 143, 0.75));
+  }
+  .game-card .card-art {
+    width: 100%;
+    height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .game-card .card-art img {
+    max-width: 82%;
+    max-height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+    transition: transform 0.14s ease;
+  }
+  .game-card .card-name {
+    font-size: 0.72rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+  .game-card .card-stat {
+    font-size: 0.66rem;
+  }
+  #view-shop .game-card .card-art {
+    height: 62px;
+  }
+  .game-card:hover .card-art img {
+    transform: scale(1.07);
+  }
+  .game-card .card-tag {
+    top: 10px;
+    right: 11px;
+    background: rgba(26, 14, 7, 0.85);
+    border: 1px solid rgba(255, 202, 44, 0.35);
+    color: #f3d6a4;
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.58rem;
+  }
+  .game-card .card-tag.tag-forged {
+    background: rgba(92, 48, 8, 0.92);
+    border-color: #ffd34e;
+    color: #ffd34e;
+  }
+  .game-card .card-tag.tag-spell {
+    background: rgba(58, 22, 82, 0.9);
+    border-color: #d8b4fe;
+    color: #e9d5ff;
+  }
+  .game-card .card-tag.tag-book {
+    background: rgba(20, 56, 74, 0.9);
+    border-color: #7dd3fc;
+    color: #bae6fd;
+  }
+  .game-card .card-name {
+    color: #fdf0d5;
+    text-shadow: 0 2px 3px #1a0d05;
+    font-weight: 800;
+  }
+  .game-card .card-stat {
+    color: #e2c89f;
+    text-shadow: 0 1px 2px #1a0d05;
+  }
+  .game-card .card-stat strong {
+    color: #ffd34e;
+  }
+
+  /* Shop Price Pill (Wood Pill Style) */
+  .shop-price {
+    background: url('Resources/sprites/ui/pill-wood.png') center / 100% 100% no-repeat;
+    border: none;
+    color: #4a2811;
+    font-weight: 900;
+    padding: 4px 12px;
+    margin-top: 4px;
+    min-width: 84px;
+    text-align: center;
+    text-shadow: none;
+  }
+  .shop-price.owned {
+    background: linear-gradient(180deg, #2d5a27, #1c3b18);
+    border: 1.5px solid #78e08f;
+    color: #d4f8dc;
+    border-radius: 999px;
+  }
+  .shop-price.cant-afford {
+    filter: grayscale(0.55) brightness(0.8);
+    color: #7b1e16;
+  }
+
+  /* Warm Wood Scrollbars for Inventory Grids */
+  .card-grid::-webkit-scrollbar-track { background: #1e1108; border-radius: 4px; }
+  .card-grid::-webkit-scrollbar-thumb { background: #6b4226; border-radius: 4px; border: 1px solid #2b190e; }
+  .card-grid::-webkit-scrollbar-thumb:hover { background: #8c5834; }
+
+  /* Modals: Wood Frame + Crimson Ribbon Header + Parchment Scroll Body */
+  .modal-card {
+    background: url('Resources/sprites/ui/panel-wood.png') center / 100% 100% no-repeat;
+    border: none;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8);
+    padding: 26px 28px 24px;
+  }
+  .modal-card h2 {
+    background: url('Resources/sprites/ui/banner-ribbon.png') center / 100% 100% no-repeat;
+    color: #fff5d6;
+    text-shadow: 0 2px 3px #4a0e0e;
+    padding: 12px 32px 16px;
+    margin: -10px auto 8px;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+  }
+  .modal-inner {
+    background: url('Resources/sprites/ui/panel-parchment.png') center / 100% 100% no-repeat;
+    border: none;
+    color: #2c1608;
+    padding: 24px 22px;
+  }
+  .modal-inner #modal-name { color: #2c1608; }
+  .modal-inner #modal-recipe { color: #5c381d !important; }
+  .modal-inner #buff-modal-rewards { color: #2c1608 !important; font-weight: 700; }
+  .stat-chip {
+    background: rgba(74, 40, 17, 0.14);
+    border: 1px solid #8a5a32;
+    color: #4a2811;
+  }
+  .stat-chip strong { color: #241105; }
+  .buff-option {
+    background: linear-gradient(180deg, #5d371e, #3d2212);
+    border: 2px solid #241208;
+  }
+  .buff-option h4 { color: #ffd34e; }
+  .buff-option p { color: #f5dfb8; }
+
+  /* Warm wooden scrollbars */
+  .card-grid::-webkit-scrollbar-track { background: #211209; }
+  .card-grid::-webkit-scrollbar-thumb { background: #6b4226; }
+  .card-grid::-webkit-scrollbar-thumb:hover { background: #8c5835; }
 </style>
 </head>
 <body>
 <div class="shell">
-  <header>
+  <header class="pc-topbar">
     <div class="brand">
-      <img class="brand-icon" src="../../Common UI Assets/ui/icon-flame.png" alt="Forge Flame" />
+      <img class="brand-icon" src="Resources/sprites/ui/icon-crown.png" alt="Swords &amp; Spells" />
       <div class="brand-text">
         <h1>Swords &amp; Spells</h1>
         <span>Forge • 6-Sword Deck • Dungeon Raids</span>
       </div>
     </div>
-    <div class="hud">
-      <div class="pill star-pill">XP LVL <strong id="hud-lvl">1</strong></div>
-      <div class="pill">GOLD <strong class="gold-val" id="hud-gold">0</strong></div>
+
+    <nav class="pc-nav mode-tabs">
+      <button class="btn active-tab" data-view="forge"><img class="btn-inline-icon" src="Resources/sprites/ui/icon-flame.png" alt="" /> Forge</button>
+      <button class="btn secondary" data-view="raid"><img class="btn-inline-icon" src="Resources/sprites/ui/icon-swords.png" alt="" /> Raid</button>
+      <button class="btn secondary" data-view="deck"><img class="btn-inline-icon" src="Resources/sprites/ui/icon-backpack.png" alt="" /> Deck (<span id="nav-deck-cnt">6</span>/6)</button>
+      <button class="btn secondary" data-view="shop"><img class="btn-inline-icon" src="Resources/sprites/ui/icon-potion.png" alt="" /> Shop</button>
+    </nav>
+
+    <div class="pc-hud-right hud">
+      <div class="pc-xp-inline">
+        <div class="pill star-pill" style="min-height:28px;padding:3px 12px;"><img class="pill-icon" src="Resources/sprites/ui/icon-star.png" alt="" /> LVL <strong id="hud-lvl">1</strong></div>
+        <div class="bar-track"><div class="bar-fill-clip"><div class="bar-fill" id="xp-bar-fill"></div></div></div>
+        <button class="mini-btn" id="btn-lvl-down" title="Decrease XP Level">-</button>
+        <button class="mini-btn" id="btn-lvl-up" title="Increase XP Level">+</button>
+      </div>
+      <div class="pill"><img class="pill-icon" src="Resources/sprites/ui/icon-coin.png" alt="" /> GOLD <strong class="gold-val" id="hud-gold">0</strong></div>
       <div class="pill">MAP <strong id="hud-map">1</strong></div>
-      <div class="pill">SWORDS <strong id="hud-arsenal">6</strong></div>
+      <div class="pill" style="display:none;">SWORDS <strong id="hud-arsenal">6</strong></div>
       <button class="btn-icon" id="btn-sound" title="Toggle Sound">
-        <img src="../../Common UI Assets/ui/icon-star.png" alt="Sound" />
+        <img src="Resources/sprites/ui/icon-sound.png" alt="Sound" />
       </button>
       <button class="btn-icon" id="btn-reset" title="Reset Game">
-        <img src="../../Common UI Assets/ui/icon-restart.png" alt="Reset" />
+        <img src="Resources/sprites/ui/icon-restart.png" alt="Reset" />
       </button>
     </div>
   </header>
 
-  <div class="mode-nav">
-    <div class="mode-tabs">
-      <button class="btn active-tab" data-view="raid">⚔️ Dungeon Raid</button>
-      <button class="btn secondary" data-view="deck">🎒 6-Sword Deck (<span id="nav-deck-cnt">6</span>/6)</button>
-      <button class="btn secondary" data-view="forge">🔥 Forge</button>
-      <button class="btn secondary" data-view="shop">🪙 Shop</button>
-    </div>
-    <div class="xp-controls">
-      <div class="xp-meter">
-        <span>XP</span>
-        <div class="bar-track"><div class="bar-fill-clip"><div class="bar-fill" id="xp-bar-fill"></div></div></div>
-      </div>
-      <button class="mini-btn" id="btn-lvl-down" title="Decrease XP Level">-</button>
-      <button class="mini-btn" id="btn-lvl-up" title="Increase XP Level">+</button>
-    </div>
-  </div>
-
   <!-- ==================== VIEW 1: DUNGEON RAID ==================== -->
-  <section class="view-section active" id="view-raid">
-    <div class="map-header-bar">
+  <section class="view-section" id="view-raid">
+    <div class="raid-top-ribbon">
       <div class="map-title-group">
         <h2 id="map-title">Map 1 — Whispering Crypts</h2>
-        <p id="map-desc">Clear all 5 dungeons to defeat the Map Boss and advance to Map 2. Choose a temporary buff after each dungeon!</p>
+        <p id="map-desc"></p>
       </div>
       <div class="dungeon-stepper" id="dungeon-stepper"></div>
+      <div class="buffs-bar" id="buffs-bar"></div>
     </div>
 
-    <div class="buffs-bar" id="buffs-bar"></div>
-
     <div class="arena-box">
-      <div class="arena-top">
-        <div>
-          <div class="wave-info" id="wave-info">Dungeon 1 — <span>Ready to Raid</span></div>
-          <div class="wave-sub" id="wave-sub">Click "Enter Dungeon" to begin the raid with your 6-Sword Deck.</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div class="player-hp-wrap">
-            <span style="font-size:0.72rem;font-weight:900;color:#86efac;">HERO HP</span>
-            <div class="hp-bar-outer">
-              <div class="hp-bar-inner" id="player-hp-fill" style="width:100%"></div>
-              <div class="hp-text" id="player-hp-text">160 / 160</div>
-            </div>
-          </div>
-          <span class="shield-pill" id="player-shield-pill">🛡️ 0</span>
-          <button class="btn secondary" id="btn-auto-slash">Auto-Slash: OFF</button>
-          <button class="btn" id="btn-start-dungeon">Enter Dungeon 1</button>
-        </div>
-      </div>
-
       <div class="monsters-stage" id="monsters-stage">
-        <div style="color:var(--muted);font-size:0.86rem;text-align:center;padding:30px;">
-          Your 6-Sword Deck is ready. Press <strong>Enter Dungeon</strong> to face the monsters!
+        <div style="color:var(--muted);font-size:0.9rem;text-align:center;padding:30px;">
+          Your 6-Sword Deck is ready. Press <strong>Enter Dungeon</strong> below to begin!
         </div>
       </div>
 
       <div class="combat-log" id="combat-log">Tip: Click any ready sword below (or press keys <strong>1–6</strong>) to strike the targeted monster!</div>
     </div>
 
-    <div class="raid-deck-bar">
-      <div class="raid-deck-head">
-        <span>⚔️ Active 6-Sword Raid Deck (Keys 1–6 or Click to Strike)</span>
-        <span style="font-size:0.72rem;color:var(--muted);" id="deck-power-summary">Total Deck ATK: 0</span>
+    <div class="raid-bottom-dock">
+      <div class="raid-command-strip">
+        <div class="raid-command-left">
+          <div class="player-hp-wrap">
+            <img class="pill-icon" src="Resources/sprites/ui/icon-heart.png" alt="HP" style="width:20px;height:20px;" />
+            <div class="hp-bar-outer">
+              <div class="hp-bar-inner" id="player-hp-fill" style="width:100%"></div>
+              <div class="hp-text" id="player-hp-text">160 / 160</div>
+            </div>
+          </div>
+          <span class="shield-pill" id="player-shield-pill"><img class="pill-icon" src="Resources/sprites/ui/icon-shield.png" alt="Shield" /> 0</span>
+        </div>
+
+        <div class="raid-command-center">
+          <div class="wave-info" id="wave-info" style="font-size:0.86rem;">Dungeon 1 — <span>Ready to Raid</span></div>
+          <span style="font-size:0.72rem;color:var(--muted);" id="deck-power-summary">Total Deck ATK: 0</span>
+          <div class="wave-sub" id="wave-sub" style="display:none;"></div>
+        </div>
+
+        <div class="raid-command-right">
+          <button class="btn btn-blue" id="btn-auto-slash">Auto-Slash: OFF</button>
+          <button class="btn btn-go" id="btn-start-dungeon">Enter Dungeon 1</button>
+        </div>
       </div>
+
       <div class="raid-deck-grid" id="raid-deck-grid"></div>
     </div>
   </section>
@@ -626,7 +1499,7 @@
         <div style="font-weight:900;font-size:0.95rem;color:var(--gold);">6-Sword Raid Deck Builder</div>
         <div style="font-size:0.74rem;color:var(--muted);">Equip up to 6 different Swords from your Arsenal. New Swords are only won by clearing Dungeon Bosses or Forging!</div>
       </div>
-      <button class="btn" id="btn-auto-best-deck">Auto-Equip Strongest 6</button>
+      <button class="btn btn-go" id="btn-auto-best-deck">Auto-Equip Strongest 6</button>
     </div>
     <div class="raid-deck-bar" style="margin-bottom:12px;">
       <div class="raid-deck-head"><span>Equipped Raid Deck (Click a slot to remove)</span></div>
@@ -641,19 +1514,25 @@
   </section>
 
   <!-- ==================== VIEW 3: FORGE ==================== -->
-  <section class="view-section" id="view-forge">
+  <section class="view-section active" id="view-forge">
     <div class="forge-area">
       <div class="forge-flash" id="forge-flash"></div>
+      <div class="forge-header">
+        <div>
+          <div class="forge-header-title">Forge Workbench</div>
+          <div class="forge-header-sub">Place 2+ elements from your collection to forge a new sword.</div>
+        </div>
+      </div>
       <div class="forge-slots" id="forge-slots"></div>
       <div class="forge-footer">
         <div>
-          <div class="forge-formula" id="forge-formula">Select cards below to begin forging</div>
+          <div class="forge-formula" id="forge-formula">Select at least 2 cards to begin forging</div>
           <div class="forge-sub" id="forge-sub">Combine any 2+ elements (Swords, Books/Mantras, Spells) + XP Level.</div>
         </div>
         <div class="forge-actions">
-          <button class="btn secondary" id="btn-clear">Clear</button>
+          <button class="btn danger" id="btn-clear">Clear</button>
           <button class="btn" id="btn-forge" disabled>
-            <img class="btn-inline-icon" src="../../Common UI Assets/ui/icon-flame.png" alt="" />
+            <img class="btn-inline-icon" src="Resources/sprites/ui/icon-flame.png" alt="" />
             Forge Sword
           </button>
         </div>
@@ -681,7 +1560,7 @@
         <div style="font-size:0.74rem;color:var(--muted);">Spend Gold Coins earned from Dungeons to buy Spells (1st Premium) and Books (2nd Premium). Swords are only found by defeating Dungeon Bosses!</div>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
-        <button class="btn secondary" id="btn-refresh-shop">Refresh Stock (25g)</button>
+        <button class="btn btn-blue" id="btn-refresh-shop"><img class="btn-inline-icon" src="Resources/sprites/ui/icon-restart.png" alt="" /> Refresh Stock (25g)</button>
       </div>
     </div>
     <div class="deck-panel">
@@ -707,7 +1586,7 @@
       <div class="forged-stats" id="modal-stats"></div>
       <div style="font-size:0.74rem;color:var(--muted);" id="modal-recipe"></div>
     </div>
-    <button class="btn" id="btn-modal-close">Collect Sword</button>
+    <button class="btn btn-go" id="btn-modal-close">Collect Sword</button>
   </div>
 </div>
 
@@ -722,7 +1601,7 @@
         <div style="font-size:0.78rem;font-weight:800;color:var(--cyan);margin-bottom:8px;text-transform:uppercase;">Choose 1 Temporary Deck Buff for This Map</div>
         <div class="buff-choices" id="buff-choices"></div>
       </div>
-      <button class="btn" id="btn-next-map" style="display:none;">Advance to Next Map!</button>
+      <button class="btn btn-go" id="btn-next-map" style="display:none;">Advance to Next Map!</button>
     </div>
   </div>
 </div>
@@ -743,30 +1622,57 @@
   };
   const STARTER_TRAIT_CYCLE = ['steel', 'flame', 'frost', 'storm', 'ward', 'void'];
 
-  // Build full catalogs from extracted sprites
-  const ALL_SWORDS = manifest.swords.map((s, i) => ({
-    ...s,
-    name: `${['Iron','Ember','Frost','Storm','Runic','Void'][i % 6]} ${['Blade','Sword','Saber','Edge','Claymore','Katana'][(i * 3) % 6]} #${i + 1}`,
-    atk: 12 + (i % 14),
-    cd: +(0.95 + (i % 6) * 0.14).toFixed(2),
-    rarity: i % 15 === 0 ? 'Rare' : (i % 5 === 0 ? 'Uncommon' : 'Common'),
-    trait: STARTER_TRAIT_CYCLE[i % 6],
-    element: 'Steel'
-  }));
-  const ALL_BOOKS = manifest.books.map((s, i) => ({
-    ...s,
-    name: `${['Runic','Ancient','Celestial','Ember','Shadow','Titan'][i % 6]} Mantra #${i + 1}`,
-    prefix: ['Runic','Ancient','Celestial','Ember','Shadow','Titan'][i % 6],
-    power: 16 + (i % 16) * 2,
-    price: 45 + (i % 12) * 15
-  }));
-  const ALL_SPELLS = manifest.spells.map((s, i) => ({
-    ...s,
-    name: `${['Flame','Frost','Storm','Aether','Void','Solar'][i % 6]} Spell #${i + 1}`,
-    suffix: ['of Flame','of Frost','of Storms','of Aether','of the Void','of Dawn'][i % 6],
-    power: 28 + (i % 18) * 3,
-    price: 90 + (i % 14) * 25
-  }));
+  // Curated v2 Dark-Fantasy Sprite Catalog (18 Swords, 12 Books/Mantras, 12 Spell Bottles)
+  const ALL_SWORDS = [
+    { id: 'sw_iron_shortsword',        name: 'Iron Shortsword',            path: 'Resources/sprites/swords_v2/iron_shortsword.png',            width: 256, height: 256, atk: 14, cd: 1.00, rarity: 'Common',   trait: 'steel', element: 'Steel' },
+    { id: 'sw_cinderblade',            name: 'Cinderblade',                path: 'Resources/sprites/swords_v2/cinderblade.png',                width: 256, height: 256, atk: 16, cd: 1.10, rarity: 'Uncommon', trait: 'flame', element: 'Flame' },
+    { id: 'sw_rimefang_scimitar',      name: 'Rimefang Scimitar',          path: 'Resources/sprites/swords_v2/rimefang_scimitar.png',          width: 256, height: 256, atk: 15, cd: 0.98, rarity: 'Uncommon', trait: 'frost', element: 'Frost' },
+    { id: 'sw_tempest_cleaver',        name: 'Tempest Cleaver',            path: 'Resources/sprites/swords_v2/tempest_cleaver.png',            width: 256, height: 256, atk: 17, cd: 1.15, rarity: 'Uncommon', trait: 'storm', element: 'Storm' },
+    { id: 'sw_sanctuary_archblade',    name: 'Sanctuary Archblade',        path: 'Resources/sprites/swords_v2/sanctuary_archblade.png',        width: 256, height: 256, atk: 16, cd: 1.12, rarity: 'Rare',     trait: 'ward',  element: 'Aether' },
+    { id: 'sw_abyssal_eclipse',        name: 'Abyssal Eclipse Greatsword', path: 'Resources/sprites/swords_v2/abyssal_eclipse_greatsword.png', width: 256, height: 256, atk: 21, cd: 1.35, rarity: 'Rare',     trait: 'void',  element: 'Void' },
+    { id: 'sw_dwarven_broadsword',     name: 'Dwarven Broadsword',         path: 'Resources/sprites/swords_v2/dwarven_broadsword.png',         width: 256, height: 256, atk: 18, cd: 1.25, rarity: 'Common',   trait: 'steel', element: 'Steel' },
+    { id: 'sw_twin_fang_rapier',       name: 'Twin-Fang Rapier',           path: 'Resources/sprites/swords_v2/twin_fang_rapier.png',           width: 256, height: 256, atk: 13, cd: 0.85, rarity: 'Common',   trait: 'steel', element: 'Steel' },
+    { id: 'sw_jagged_cleaver',         name: 'Jagged Cleaver',             path: 'Resources/sprites/swords_v2/jagged_cleaver.png',             width: 256, height: 256, atk: 19, cd: 1.28, rarity: 'Common',   trait: 'steel', element: 'Steel' },
+    { id: 'sw_crescent_scimitar',      name: 'Crescent Scimitar',          path: 'Resources/sprites/swords_v2/crescent_scimitar.png',          width: 256, height: 256, atk: 15, cd: 0.92, rarity: 'Common',   trait: 'steel', element: 'Steel' },
+    { id: 'sw_runeblade_claymore',     name: 'Runeblade Claymore',         path: 'Resources/sprites/swords_v2/runeblade_claymore.png',         width: 256, height: 256, atk: 20, cd: 1.30, rarity: 'Uncommon', trait: 'ward',  element: 'Aether' },
+    { id: 'sw_titan_steel_claymore',   name: 'Titan Steel Claymore',       path: 'Resources/sprites/swords_v2/titan_steel_claymore.png',       width: 256, height: 256, atk: 24, cd: 1.42, rarity: 'Rare',     trait: 'steel', element: 'Steel' },
+    { id: 'sw_inferno_greatsword',     name: 'Inferno Greatsword',         path: 'Resources/sprites/swords_v2/inferno_greatsword.png',         width: 256, height: 256, atk: 22, cd: 1.32, rarity: 'Rare',     trait: 'flame', element: 'Flame' },
+    { id: 'sw_permafrost_claymore',    name: 'Permafrost Claymore',        path: 'Resources/sprites/swords_v2/permafrost_claymore.png',        width: 256, height: 256, atk: 20, cd: 1.24, rarity: 'Rare',     trait: 'frost', element: 'Frost' },
+    { id: 'sw_voltstrike_rapier',      name: 'Voltstrike Rapier',          path: 'Resources/sprites/swords_v2/voltstrike_rapier.png',          width: 256, height: 256, atk: 16, cd: 0.88, rarity: 'Uncommon', trait: 'storm', element: 'Storm' },
+    { id: 'sw_dawnward_broadsword',    name: 'Dawnward Broadsword',        path: 'Resources/sprites/swords_v2/dawnward_broadsword.png',        width: 256, height: 256, atk: 18, cd: 1.15, rarity: 'Uncommon', trait: 'ward',  element: 'Aether' },
+    { id: 'sw_shadow_fang_shortsword', name: 'Shadow Fang Shortsword',     path: 'Resources/sprites/swords_v2/shadow_fang_shortsword.png',     width: 256, height: 256, atk: 17, cd: 0.96, rarity: 'Uncommon', trait: 'void',  element: 'Void' },
+    { id: 'sw_solaris_relic_blade',    name: 'Solaris Relic Blade',        path: 'Resources/sprites/swords_v2/solaris_relic_blade.png',        width: 256, height: 256, atk: 26, cd: 1.10, rarity: 'Rare',     trait: 'flame', element: 'Flame' }
+  ];
+
+  const ALL_BOOKS = [
+    { id: 'bk_blazing_edge',  name: 'Mantra of the Blazing Edge', path: 'Resources/sprites/books_v2/mantra_blazing_edge.png',  width: 256, height: 256, prefix: 'Ember',     power: 22, price: 60 },
+    { id: 'bk_still_water',   name: 'Mantra of Still Water',      path: 'Resources/sprites/books_v2/mantra_still_water.png',   width: 256, height: 256, prefix: 'Frost',     power: 22, price: 60 },
+    { id: 'bk_split_bolt',    name: 'Mantra of the Split Bolt',   path: 'Resources/sprites/books_v2/mantra_split_bolt.png',    width: 256, height: 256, prefix: 'Storm',     power: 24, price: 70 },
+    { id: 'bk_iron_vow',      name: 'Mantra of the Iron Vow',     path: 'Resources/sprites/books_v2/mantra_iron_vow.png',      width: 256, height: 256, prefix: 'Runic',     power: 24, price: 70 },
+    { id: 'bk_giant_slayer',  name: 'Mantra of the Giant-Slayer', path: 'Resources/sprites/books_v2/mantra_giant_slayer.png',  width: 256, height: 256, prefix: 'Shadow',    power: 28, price: 85 },
+    { id: 'bk_titan_steel',   name: 'Mantra of Titan Steel',      path: 'Resources/sprites/books_v2/mantra_titan_steel.png',   width: 256, height: 256, prefix: 'Titan',     power: 30, price: 95 },
+    { id: 'bk_swiftness',     name: 'Mantra of Swiftness',        path: 'Resources/sprites/books_v2/mantra_swiftness.png',     width: 256, height: 256, prefix: 'Swift',     power: 20, price: 55 },
+    { id: 'bk_keen_eye',      name: 'Mantra of the Keen Eye',     path: 'Resources/sprites/books_v2/mantra_keen_eye.png',      width: 256, height: 256, prefix: 'Keen',      power: 24, price: 65 },
+    { id: 'bk_twin_blades',   name: 'Mantra of Twin Blades',      path: 'Resources/sprites/books_v2/mantra_twin_blades.png',   width: 256, height: 256, prefix: 'Twin',      power: 28, price: 90 },
+    { id: 'bk_blood_moon',    name: 'Mantra of the Blood Moon',   path: 'Resources/sprites/books_v2/mantra_blood_moon.png',    width: 256, height: 256, prefix: 'Crimson',   power: 32, price: 110 },
+    { id: 'bk_ancient_runes', name: 'Mantra of Ancient Runes',    path: 'Resources/sprites/books_v2/mantra_ancient_runes.png', width: 256, height: 256, prefix: 'Ancient',   power: 34, price: 120 },
+    { id: 'bk_grand_codex',   name: 'Grand Codex of Forging',     path: 'Resources/sprites/books_v2/grand_codex_forging.png',  width: 256, height: 256, prefix: 'Celestial', power: 40, price: 150 }
+  ];
+
+  const ALL_SPELLS = [
+    { id: 'sp_ember_spark',      name: 'Ember Spark',      path: 'Resources/sprites/spells_v2/ember_spark.png',      width: 256, height: 256, suffix: 'of Flame',    power: 30, price: 90 },
+    { id: 'sp_frostbite_shard',  name: 'Frostbite Shard',  path: 'Resources/sprites/spells_v2/frostbite_shard.png',  width: 256, height: 256, suffix: 'of Frost',    power: 30, price: 90 },
+    { id: 'sp_volt_arc',         name: 'Volt Arc',         path: 'Resources/sprites/spells_v2/volt_arc.png',         width: 256, height: 256, suffix: 'of Storms',   power: 32, price: 100 },
+    { id: 'sp_aegis_sigil',      name: 'Aegis Sigil',      path: 'Resources/sprites/spells_v2/aegis_sigil.png',      width: 256, height: 256, suffix: 'of Aether',   power: 32, price: 100 },
+    { id: 'sp_shadow_fang',      name: 'Shadow Fang',      path: 'Resources/sprites/spells_v2/shadow_fang.png',      width: 256, height: 256, suffix: 'of the Void', power: 36, price: 115 },
+    { id: 'sp_quickstep_wind',   name: 'Quickstep Wind',   path: 'Resources/sprites/spells_v2/quickstep_wind.png',   width: 256, height: 256, suffix: 'of Dawn',     power: 34, price: 110 },
+    { id: 'sp_inferno_nova',     name: 'Inferno Nova',     path: 'Resources/sprites/spells_v2/inferno_nova.png',     width: 256, height: 256, suffix: 'of Flame',    power: 46, price: 165 },
+    { id: 'sp_glacial_shatter',  name: 'Glacial Shatter',  path: 'Resources/sprites/spells_v2/glacial_shatter.png',  width: 256, height: 256, suffix: 'of Frost',    power: 46, price: 165 },
+    { id: 'sp_tempest_conduit',  name: 'Tempest Conduit',  path: 'Resources/sprites/spells_v2/tempest_conduit.png',  width: 256, height: 256, suffix: 'of Storms',   power: 48, price: 175 },
+    { id: 'sp_sanctuary_halo',   name: 'Sanctuary Halo',   path: 'Resources/sprites/spells_v2/sanctuary_halo.png',   width: 256, height: 256, suffix: 'of Aether',   power: 48, price: 175 },
+    { id: 'sp_abyssal_eclipse',  name: 'Abyssal Eclipse',  path: 'Resources/sprites/spells_v2/abyssal_eclipse.png',  width: 256, height: 256, suffix: 'of the Void', power: 54, price: 200 },
+    { id: 'sp_arcane_resonance', name: 'Arcane Resonance', path: 'Resources/sprites/spells_v2/arcane_resonance.png', width: 256, height: 256, suffix: 'of Dawn',     power: 52, price: 190 }
+  ];
   const ALL_MONSTERS = manifest.monsters;
 
   const MAP_NAMES = [
@@ -788,7 +1694,7 @@
 
   // Initial State
   let state = {
-    view: 'raid',
+    view: 'forge',
     xpLevel: 1,
     xpProgress: 0,
     gold: 80,
@@ -1387,7 +2293,7 @@
     fill.style.width = hpPct + '%';
     fill.classList.toggle('low', hpPct < 30);
     document.getElementById('player-hp-text').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
-    document.getElementById('player-shield-pill').textContent = `🛡️ ${state.playerShield}`;
+    document.getElementById('player-shield-pill').innerHTML = `<img class="pill-icon" src="Resources/sprites/ui/icon-shield.png" alt="Shield" /> ${state.playerShield}`;
 
     // Monster HP & Attack bars
     combat.monsters.forEach(m => {
@@ -1719,7 +2625,7 @@
     document.getElementById('btn-forge').disabled = !ready;
     const parts = Object.values(state.slots).filter(Boolean).map(x => x.name);
     if (!hasEnoughCards) {
-      document.getElementById('forge-formula').textContent = 'Select at least 2 cards below to forge';
+      document.getElementById('forge-formula').textContent = 'Select at least 2 cards to forge';
       document.getElementById('forge-sub').textContent = 'Forging consumes the Book, Spell, and optional 2nd Sword + a Gold fee.';
     } else if (state.gold < cost) {
       document.getElementById('forge-formula').textContent = `Need ${cost} Gold to forge (You have ${state.gold}g)`;
