@@ -1,0 +1,2203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Keyflow — Dark Industrial Typing Pipe Puzzle</title>
+<style>
+  :root {
+    --bg: #111317;
+    --panel: #1b1e23;
+    --panel-deep: #121519;
+    --border: #323740;
+    --text: #eef1f5;
+    --muted: #939ca6;
+    --pipe-empty: #7c96a4;
+    --pipe-outline: #384e5a;
+    --water: #27b4b8;
+    --water-light: #7de2d1;
+    --accent: #ff5a1f;
+    --orange: #ff6a1a;
+    --gold: #f5c518;
+    --green: #39d926;
+    --rust: #c96f40;
+    --spring: #9b7bf0;
+    --cool: #38bdf8;
+    --boost: #f59e0b;
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 50% 0%, #232730 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .shell {
+    position: relative;
+    width: 100%;
+    max-width: 940px;
+    background: linear-gradient(180deg, #272b32 0%, #1a1d22 100%);
+    border: 3px solid #0b0d10;
+    border-radius: 20px;
+    box-shadow:
+      0 22px 50px rgba(0, 0, 0, 0.65),
+      inset 0 2px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.5);
+    padding: clamp(12px, 2.2vw, 22px);
+    overflow: hidden;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #14171c;
+    border: 2px solid #0b0d10;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-charm {
+    height: 44px;
+    width: auto;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
+  }
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.45rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 2px 0 #000;
+  }
+  .brand span {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .hud {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .pill {
+    background: url('Assets/ui/pill-dot.png') center / 100% 100% no-repeat;
+    padding: 7px 14px 7px 22px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    text-shadow: 0 1px 2px #000;
+    min-height: 34px;
+  }
+  .pill.star-pill {
+    background-image: url('Assets/ui/pill-star.png');
+    padding-left: 26px;
+  }
+  .pill strong { color: var(--text); font-weight: 800; }
+  .btn {
+    background: url('Assets/ui/btn-yellow.png') center / 100% 100% no-repeat;
+    color: #141619;
+    border: none;
+    padding: 8px 16px;
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(0.95); }
+  .btn.secondary {
+    background-image: url('Assets/ui/btn-dark.png');
+    color: var(--text);
+    text-shadow: 0 1px 2px #000;
+  }
+  .btn.rush-active {
+    background-image: url('Assets/ui/btn-yellow.png');
+    color: #141619;
+    text-shadow: none;
+    filter: drop-shadow(0 0 8px rgba(245, 197, 24, 0.45));
+  }
+  .btn-icon {
+    background: transparent;
+    border: none;
+    padding: 0;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  .btn-icon img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  }
+  .btn-icon:hover { filter: brightness(1.12); }
+  .btn-icon:active { transform: scale(0.93); }
+  .btn-inline-icon {
+    width: 15px;
+    height: 15px;
+    object-fit: contain;
+  }
+  .level-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #16191e;
+    border: 2px solid #0b0d10;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55);
+    border-radius: 12px;
+    padding: 9px 14px;
+    margin-bottom: 12px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .level-title {
+    font-weight: 800;
+    font-size: 0.96rem;
+    color: var(--text);
+    letter-spacing: 0.02em;
+  }
+  .level-hint {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  .status-pills {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .spill-meter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text);
+  }
+  .spill-track {
+    position: relative;
+    width: 138px;
+    height: 26px;
+    background: url('Assets/ui/bar-track.png') center / 100% 100% no-repeat;
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+  }
+  .spill-fill-clip {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+  }
+  .spill-fill {
+    height: 100%;
+    width: 100%;
+    background: url('Assets/ui/bar-fill-green.png') left center / 118px 100% no-repeat;
+    transition: width 0.06s linear, filter 0.15s ease;
+  }
+  .spill-fill.warn { filter: hue-rotate(-72deg) saturate(1.35) brightness(1.05); }
+  .spill-fill.danger { filter: hue-rotate(-112deg) saturate(1.65) brightness(1.05); }
+  .canvas-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #101317;
+    border: 3px solid #090b0e;
+    box-shadow: inset 0 4px 18px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 8px;
+    min-height: 370px;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    max-width: 100%;
+    border-radius: 8px;
+  }
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 12, 16, 0.84);
+    backdrop-filter: blur(5px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 16px;
+    z-index: 10;
+    overflow-y: auto;
+  }
+  .overlay.show { display: flex; }
+  .overlay-card {
+    position: relative;
+    width: 100%;
+    max-width: 390px;
+    background: linear-gradient(180deg, #323740 0%, #23272e 100%);
+    border: 3px solid #090b0e;
+    border-radius: 18px;
+    box-shadow:
+      0 20px 44px rgba(0, 0, 0, 0.78),
+      inset 0 2px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.55);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .overlay-card-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 2px 28px 0;
+    position: relative;
+  }
+  .overlay-rivet {
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    opacity: 0.9;
+  }
+  .overlay-screen {
+    width: 100%;
+    background: #13161b;
+    border: 2px solid #0b0d10;
+    border-radius: 12px;
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.75);
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .overlay h2 {
+    margin: 0;
+    font-size: clamp(1.1rem, 2.6vw, 1.35rem);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    line-height: 1.2;
+    word-wrap: break-word;
+  }
+  .stars {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 2px 0;
+  }
+  .stars img {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.6));
+  }
+  #ov-sub {
+    color: var(--muted);
+    font-size: 0.84rem;
+    line-height: 1.4;
+    max-width: 100%;
+    word-wrap: break-word;
+  }
+  .score-breakdown {
+    background: #1a1e25;
+    border: 1.5px solid #2b313c;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin: 2px 0 0;
+    font-size: 0.82rem;
+    width: 100%;
+    text-align: left;
+    color: var(--text);
+  }
+  .overlay-actions {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding-top: 2px;
+  }
+  .score-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 3px 0;
+    color: var(--muted);
+  }
+  .score-row span:last-child { color: var(--text); font-weight: 600; }
+  .score-row.total {
+    border-top: 1.5px solid #323844;
+    margin-top: 6px;
+    padding-top: 6px;
+    font-weight: 800;
+    font-size: 0.94rem;
+    color: var(--gold);
+  }
+  .score-row.total span:last-child { color: var(--gold); }
+  .controls-footer {
+    margin-top: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+  .legend {
+    margin-top: 8px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 4px; }
+  .legend strong { color: var(--text); }
+  kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: url('Assets/ui/keycap-solid.png') center / 100% 100% no-repeat;
+    border: none;
+    padding: 3px 8px 4px;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.72rem;
+    color: var(--text);
+    text-shadow: 0 1px 1px #000;
+  }
+  .boost-indicator {
+    padding: 6px 14px 6px 20px;
+    font-weight: 800;
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    background: url('Assets/ui/pill-dot.png') center / 100% 100% no-repeat;
+    color: var(--muted);
+    opacity: 0.55;
+    transition: opacity 0.1s ease, transform 0.1s ease, filter 0.1s ease;
+  }
+  .boost-indicator.active {
+    opacity: 1;
+    color: var(--gold);
+    transform: scale(1.05);
+    filter: drop-shadow(0 0 8px rgba(245, 197, 24, 0.55));
+  }
+  @media (max-width: 760px) {
+    body { padding: 8px; justify-content: flex-start; }
+    header { padding: 10px; gap: 10px; }
+    .brand h1 { font-size: 1.2rem; }
+    .brand-charm { height: 34px; }
+    .hud { width: 100%; justify-content: flex-start; gap: 6px; }
+    .pill { font-size: 0.76rem; padding: 6px 10px 6px 18px; min-height: 30px; }
+    .pill.star-pill { padding-left: 22px; }
+    .btn { font-size: 0.76rem; padding: 6px 12px; min-height: 32px; }
+    .level-bar { padding: 8px 10px; }
+    .status-pills { width: 100%; justify-content: space-between; }
+    .canvas-wrap { padding: 8px; min-height: 260px; }
+    .overlay-card { max-width: 100%; padding: 12px; }
+    .controls-footer { flex-direction: column; align-items: flex-start; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <img class="brand-charm" src="Assets/ui/charm-handheld.png" alt="" />
+      <div class="brand-text">
+        <h1>Keyflow</h1>
+        <span>Industrial Typing Pipe Puzzle</span>
+      </div>
+    </div>
+    <div class="hud">
+      <button class="btn secondary" id="btn-mode" title="Switch between Campaign and Daily Rush Hour"><img class="btn-inline-icon" src="Assets/ui/icon-flame.png" alt="" /> Rush Hour</button>
+      <div class="pill" id="pill-level">LVL <strong id="hud-level">1/8</strong></div>
+      <div class="pill">KEYS <strong id="hud-keys">0</strong> / <span id="hud-par">3</span></div>
+      <div class="pill star-pill">SCORE <strong id="hud-score">0</strong></div>
+      <button class="btn secondary" id="btn-mute" title="Toggle Sound" style="min-width:42px;padding:6px 10px;">🔊</button>
+      <button class="btn-icon" id="btn-restart" title="Restart Level (R)"><img src="Assets/ui/icon-restart.png" alt="Restart" /></button>
+    </div>
+  </header>
+
+  <div class="level-bar">
+    <div>
+      <div class="level-title" id="level-title">Level 1: First Sprout</div>
+      <div class="level-hint" id="level-hint">Press the matching keyboard key to rotate each pipe before water arrives!</div>
+    </div>
+    <div class="status-pills">
+      <div class="spill-meter" title="Spill Tolerance: You have 1.2s to seal a leak before failing!">
+        <span>SEAL</span>
+        <div class="spill-track"><div class="spill-fill-clip"><div class="spill-fill" id="spill-fill"></div></div></div>
+      </div>
+      <div class="boost-indicator" id="boost-pill">⚡ SPACE: 4×</div>
+    </div>
+  </div>
+
+  <div class="canvas-wrap">
+    <canvas id="game" width="820" height="390"></canvas>
+    <div class="overlay" id="overlay">
+      <div class="overlay-card">
+        <div class="overlay-card-header">
+          <img class="overlay-rivet" src="Assets/ui/icon-star.png" alt="" />
+          <h2 id="ov-title">Level Complete!</h2>
+        </div>
+        <div class="overlay-screen">
+          <div class="stars" id="ov-stars"></div>
+          <div id="ov-sub"></div>
+          <div class="score-breakdown" id="ov-breakdown"></div>
+        </div>
+        <div class="overlay-actions">
+          <button class="btn secondary" id="ov-retry">Retry (R)</button>
+          <button class="btn" id="ov-next">Next Level <img class="btn-inline-icon" src="Assets/ui/icon-next.png" alt="" /></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-footer">
+    <div>
+      <kbd>A–Z</kbd> Rotate Pipe CW &nbsp;·&nbsp;
+      <kbd>Hold Key</kbd> Spring Valve &nbsp;·&nbsp;
+      <kbd>Shift</kbd>+<kbd>Key</kbd> CCW &nbsp;·&nbsp;
+      <kbd>Space</kbd> 4× Boost &nbsp;·&nbsp;
+      <kbd>Enter</kbd> Next
+    </div>
+    <div>Mouse click/hold also supported.</div>
+  </div>
+  <div class="legend">
+    <span>🟣 <strong>Spring Valve</strong> (Hold key)</span>
+    <span>❄ <strong>Cooling Coil</strong> (0.5× speed)</span>
+    <span>⚡ <strong>Booster</strong> (2× speed)</span>
+    <span>★ <strong>Golden Sprout</strong> (+300 &amp; +35% Seal)</span>
+    <span>☕ <strong>Espresso + Milk = Latte</strong></span>
+    <span>🌊 <strong>Fresh ≠ Salt</strong></span>
+  </div>
+</div>
+
+<script>
+(() => {
+  // --- Audio (Web Audio API procedural foley) ---
+  let audioCtx = null;
+  let muted = false;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playTone(freq, dur, type = 'triangle', gainVal = 0.11, slideTo = null) {
+    if (muted) return;
+    ensureAudio();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + dur);
+    gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+  const sfx = {
+    click: () => playTone(420, 0.06, 'triangle', 0.11, 260),
+    springHold: () => playTone(320, 0.07, 'sine', 0.11, 520),
+    springRelease: () => playTone(480, 0.06, 'sine', 0.09, 280),
+    rust: () => playTone(170, 0.09, 'sawtooth', 0.10, 95),
+    locked: () => playTone(120, 0.07, 'sine', 0.10, 80),
+    seal: () => { playTone(520, 0.09, 'triangle', 0.12, 780); },
+    bonus: () => { playTone(660, 0.11, 'sine', 0.12, 990); },
+    hiss: (pct) => playTone(280 + (1 - pct) * 420, 0.08, 'sawtooth', 0.05, 220),
+    spill: () => playTone(260, 0.25, 'sawtooth', 0.13, 85),
+    win: () => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        setTimeout(() => playTone(f, 0.24, 'triangle', 0.12), i * 80);
+      });
+    }
+  };
+
+  // --- Directions: 0=N, 1=E, 2=S, 3=W ---
+  const DR = [-1, 0, 1, 0];
+  const DC = [0, 1, 0, -1];
+  const OPP = [2, 3, 0, 1];
+
+  const FLUID_COLORS = {
+    water: '#27b4b8',
+    espresso: '#6b3e26',
+    milk: '#e5d5b7',
+    latte: '#c68b59',
+    fresh: '#38bdf8',
+    salt: '#6366f1'
+  };
+
+  const BASE_PORTS = {
+    straight: [1, 3],      // E-W
+    elbow: [1, 2],         // E-S
+    tee: [1, 2, 3],        // E-S-W
+    cross: [0, 1, 2, 3],   // N-E-S-W (independent channels)
+    start: [1],            // E
+    end: [3],              // W
+    block: []
+  };
+
+  function getPorts(tile) {
+    const base = BASE_PORTS[tile.type] || [];
+    return base.map(d => (d + tile.rot) % 4);
+  }
+
+  // --- 8 Handcrafted, Verified-Solvable Campaign Levels ---
+  // Keys are randomized from each level's keyPool on load so players must actively find keys on their keyboard.
+  const KEY_POOLS = {
+    home: 'ASDFGHJKL'.split(''),
+    homeTop: 'ASDFGHJKLQWERTYUIOP'.split(''),
+    alpha: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+  };
+
+  function pickRandomKeys(pool, count, rng = Math.random) {
+    const arr = pool.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr.slice(0, count);
+  }
+
+  const LEVELS = [
+    {
+      name: 'Level 1: First Sprout',
+      hint: 'Find and tap each pipe’s letter on your keyboard to rotate it into a straight line!',
+      keyPool: 'home',
+      grace: 8.0, flowSpeed: 0.42, par: 3, targetScore: 850, rows: 1, cols: 5,
+      grid: [[
+        { type: 'start', rot: 0, key: '' },
+        { type: 'straight', rot: 1, key: 'F' },
+        { type: 'straight', rot: 1, key: 'G' },
+        { type: 'straight', rot: 1, key: 'H' },
+        { type: 'end', rot: 0, key: '' }
+      ]]
+    },
+    {
+      name: 'Level 2: Home Row Flow',
+      hint: 'Keys are randomized! Connect the line, then hold SPACE to boost the water for bonus points!',
+      keyPool: 'home',
+      grace: 7.0, flowSpeed: 0.48, par: 4, targetScore: 1000, rows: 1, cols: 6,
+      grid: [[
+        { type: 'start', rot: 0, key: '' },
+        { type: 'straight', rot: 1, key: 'D' },
+        { type: 'straight', rot: 1, key: 'F', bonus: true },
+        { type: 'straight', rot: 1, key: 'G' },
+        { type: 'straight', rot: 1, key: 'H' },
+        { type: 'end', rot: 0, key: '' }
+      ]]
+    },
+    {
+      name: 'Level 3: Two-Row Reach & Golden Sprout',
+      hint: 'Home + Top row keys randomized! Route through the ★ Golden Sprout for +300 & Seal refill!',
+      keyPool: 'homeTop',
+      grace: 6.5, flowSpeed: 0.52, par: 7, targetScore: 1450, rows: 2, cols: 6,
+      grid: [
+        [
+          { type: 'start', rot: 0, key: '' },
+          { type: 'elbow', rot: 0, key: 'R' },
+          { type: 'elbow', rot: 3, key: 'T' },
+          { type: 'straight', rot: 1, key: 'Y', bonus: true },
+          { type: 'elbow', rot: 0, key: 'U' },
+          { type: 'block', rot: 0, key: '' }
+        ],
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 2, key: 'F' },
+          { type: 'elbow', rot: 1, key: 'G' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 2, key: 'J' },
+          { type: 'end', rot: 0, key: '' }
+        ]
+      ]
+    },
+    {
+      name: 'Level 4: Split & Bloom (T-Junction)',
+      hint: 'T-Junctions split water! Route BOTH branches to the two planters. Mistakes give 1.2s to seal!',
+      grace: 6.5, flowSpeed: 0.54, par: 8, targetScore: 1400, rows: 3, cols: 5,
+      grid: [
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 3, key: 'T' },
+          { type: 'straight', rot: 1, key: 'Y', bonus: true },
+          { type: 'end', rot: 0, key: '' }
+        ],
+        [
+          { type: 'start', rot: 0, key: '' },
+          { type: 'straight', rot: 1, key: 'F' },
+          { type: 'tee', rot: 0, key: 'G' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' }
+        ],
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 2, key: 'B' },
+          { type: 'straight', rot: 1, key: 'N' },
+          { type: 'end', rot: 0, key: '' }
+        ]
+      ]
+    },
+    {
+      name: 'Level 5: Rusted Loop & Crossover',
+      hint: 'Loop through the Crossover! Brown rusted pipes need 2 extra taps to break loose.',
+      grace: 7.0, flowSpeed: 0.55, par: 12, targetScore: 1750, rows: 3, cols: 6,
+      grid: [
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 3, key: 'T' },
+          { type: 'straight', rot: 1, key: 'Y', rust: 2, bonus: true },
+          { type: 'elbow', rot: 0, key: 'U' },
+          { type: 'block', rot: 0, key: '' }
+        ],
+        [
+          { type: 'start', rot: 0, key: '' },
+          { type: 'straight', rot: 1, key: 'F' },
+          { type: 'cross', rot: 0, key: '' },
+          { type: 'elbow', rot: 0, key: 'H' },
+          { type: 'elbow', rot: 2, key: 'J', rust: 2 },
+          { type: 'end', rot: 0, key: '' }
+        ],
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 2, key: 'V' },
+          { type: 'elbow', rot: 1, key: 'B' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' }
+        ]
+      ]
+    },
+    {
+      name: 'Level 6: Spring Valves & Cooling Coils',
+      hint: 'HOLD the purple Spring Valve’s key while water enters! ❄ Cooling Coil halves flow speed to buy time.',
+      grace: 6.0, flowSpeed: 0.65, par: 6, targetScore: 1550, rows: 2, cols: 6,
+      grid: [
+        [
+          { type: 'start', rot: 0, key: '' },
+          { type: 'straight', rot: 1, key: 'F', spring: true }, // Hold F -> rot 2 (E-W)
+          { type: 'elbow', rot: 0, key: 'G', mod: 'cool' },    // needs S-W (rot 1), cools flow
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 3, key: 'J', bonus: true },    // needs E-S (rot 0)
+          { type: 'end', rot: 0, key: '' }
+        ],
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 2, key: 'V' },                 // needs N-E (rot 3)
+          { type: 'straight', rot: 1, key: 'B', spring: true },// Hold B -> rot 2 (E-W)
+          { type: 'elbow', rot: 1, key: 'N' },                 // needs N-W (rot 2)
+          { type: 'block', rot: 0, key: '' }
+        ]
+      ]
+    },
+    {
+      name: 'Level 7: Café Latte Mixer',
+      hint: 'Espresso (top) + Milk (bottom) must MERGE at the T-Junction to brew a Latte! ⚡ Boosts speed!',
+      grace: 6.5, flowSpeed: 0.56, par: 7, targetScore: 1700, rows: 3, cols: 6,
+      grid: [
+        [
+          { type: 'start', rot: 0, key: '', fluid: 'espresso' },
+          { type: 'straight', rot: 1, key: 'R' },
+          { type: 'elbow', rot: 0, key: 'T' },                 // needs S-W (rot 1)
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' }
+        ],
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'tee', rot: 0, key: 'G' },                   // needs N-E-S (rot 3) to merge N+S -> E!
+          { type: 'straight', rot: 1, key: 'H', mod: 'boost' },// speeds up Latte
+          { type: 'straight', rot: 1, key: 'J', bonus: true }, // flavor shot
+          { type: 'end', rot: 0, key: '', reqFluid: 'latte' }
+        ],
+        [
+          { type: 'start', rot: 0, key: '', fluid: 'milk' },
+          { type: 'straight', rot: 1, key: 'V' },
+          { type: 'elbow', rot: 1, key: 'B' },                 // needs N-W (rot 2)
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' }
+        ]
+      ]
+    },
+    {
+      name: 'Level 8: Twin Reef Aquarium',
+      hint: 'Keep Freshwater (sky blue) and Saltwater (indigo) SEPARATE using the Crossover!',
+      grace: 6.5, flowSpeed: 0.58, par: 9, targetScore: 1900, rows: 3, cols: 6,
+      grid: [
+        [
+          { type: 'start', rot: 0, key: '', fluid: 'fresh' },
+          { type: 'elbow', rot: 0, key: 'R' },                 // needs S-W (rot 1) -> goes S to F
+          { type: 'elbow', rot: 3, key: 'T' },                 // needs E-S (rot 0) -> from S goes E
+          { type: 'straight', rot: 1, key: 'Y', bonus: true }, // E-W
+          { type: 'straight', rot: 1, key: 'U', spring: true },// Hold U -> E-W
+          { type: 'end', rot: 0, key: '', reqFluid: 'salt' }
+        ],
+        [
+          { type: 'block', rot: 0, key: '' },
+          { type: 'elbow', rot: 2, key: 'F' },                 // needs N-E (rot 3) -> goes E to Cross
+          { type: 'cross', rot: 0, key: '' },                  // W->E (fresh) and S->N (salt)
+          { type: 'elbow', rot: 0, key: 'H' },                 // needs S-W (rot 1) -> goes S to N
+          { type: 'block', rot: 0, key: '' },
+          { type: 'block', rot: 0, key: '' }
+        ],
+        [
+          { type: 'start', rot: 0, key: '', fluid: 'salt' },
+          { type: 'straight', rot: 1, key: 'V', rust: 2 },     // E-W
+          { type: 'elbow', rot: 1, key: 'B' },                 // needs N-W (rot 2) -> goes N to Cross
+          { type: 'elbow', rot: 2, key: 'N' },                 // needs N-E (rot 3) -> goes E
+          { type: 'straight', rot: 1, key: 'M', mod: 'cool' }, // E-W
+          { type: 'end', rot: 0, key: '', reqFluid: 'fresh' }
+        ]
+      ]
+    }
+  ];
+
+  // --- Rush Hour Daily Seeded Generator (Input Randomness) ---
+  const QWERTY_ROWS = [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L',';'],
+    ['Z','X','C','V','B','N','M',',','.','/']
+  ];
+
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function getDailySeedInt() {
+    const d = new Date();
+    const str = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return { seed: h >>> 0, label: str };
+  }
+
+  function generateRushWave(wave, rng) {
+    const rows = 3;
+    const cols = Math.min(8, 5 + Math.floor(wave / 2));
+    const startR = Math.floor(rng() * rows);
+    const keyOffset = Math.max(0, Math.floor((10 - cols) / 2));
+
+    // Carve a guaranteed-solvable non-overlapping path from (startR, 0) to col = cols - 1
+    let r = startR, c = 1;
+    const path = [{ r: startR, c: 0 }, { r, c }];
+    const visited = new Set([`${startR},0`, `${r},${c}`]);
+
+    while (c < cols - 1) {
+      const moves = [];
+      // Prefer moving right, allow vertical detours
+      if (c + 1 < cols - 1 && !visited.has(`${r},${c + 1}`)) moves.push({ r, c: c + 1, w: 3 });
+      if (c + 1 === cols - 1) moves.push({ r, c: c + 1, w: 4 });
+      if (r > 0 && !visited.has(`${r - 1},${c}`)) moves.push({ r: r - 1, c, w: 2 });
+      if (r < rows - 1 && !visited.has(`${r + 1},${c}`)) moves.push({ r: r + 1, c, w: 2 });
+      if (!moves.length) {
+        // Fallback: step right directly to end
+        c++;
+        path.push({ r, c });
+        break;
+      }
+      const totalW = moves.reduce((s, m) => s + m.w, 0);
+      let pick = rng() * totalW;
+      let chosen = moves[0];
+      for (const m of moves) {
+        pick -= m.w;
+        if (pick <= 0) { chosen = m; break; }
+      }
+      r = chosen.r; c = chosen.c;
+      visited.add(`${r},${c}`);
+      path.push({ r, c });
+    }
+
+    const grid = Array.from({ length: rows }, () =>
+      Array.from({ length: cols }, () => ({ type: 'block', rot: 0, key: '' }))
+    );
+
+    // Populate start & end
+    grid[path[0].r][path[0].c] = { type: 'start', rot: 0, key: '', fluid: 'water' };
+    const endNode = path[path.length - 1];
+    grid[endNode.r][endNode.c] = { type: 'end', rot: 0, key: '' };
+
+    let par = 0;
+    const waveKeys = pickRandomKeys(KEY_POOLS.alpha, path.length - 2, rng);
+    for (let i = 1; i < path.length - 1; i++) {
+      const prev = path[i - 1], cur = path[i], next = path[i + 1];
+      const d1 = dirBetween(cur, prev);
+      const d2 = dirBetween(cur, next);
+      const isStraight = (d1 + 2) % 4 === d2;
+      const type = isStraight ? 'straight' : 'elbow';
+
+      // Find solved rotation
+      let solvedRot = 0;
+      for (let rot = 0; rot < 4; rot++) {
+        const ports = BASE_PORTS[type].map(d => (d + rot) % 4);
+        if (ports.includes(d1) && ports.includes(d2)) { solvedRot = rot; break; }
+      }
+
+      const key = waveKeys[i - 1] || 'A';
+      const isSpring = wave >= 2 && rng() < 0.16;
+      const scramble = isSpring ? 3 : (1 + Math.floor(rng() * (isStraight ? 1 : 3)));
+      const startRot = (solvedRot + scramble) % 4;
+      const cell = { type, rot: startRot, key };
+
+      if (isSpring) {
+        cell.spring = true;
+        par += 1;
+      } else {
+        par += (4 - scramble) % 4;
+        if (wave >= 3 && rng() < 0.18) { cell.rust = 2; par += 2; }
+      }
+      if (rng() < 0.22) cell.bonus = true;
+      else if (wave >= 2 && rng() < 0.15) cell.mod = rng() < 0.5 ? 'cool' : 'boost';
+
+      grid[cur.r][cur.c] = cell;
+    }
+
+    return {
+      name: `Rush Hour — Wave ${wave}`,
+      hint: `Daily Seed (${rushSeedLabel}) · Full A–Z randomized keys · Chain waves for a high score!`,
+      presortedKeys: true,
+      grace: Math.max(2.6, 5.8 - wave * 0.35),
+      flowSpeed: Math.min(1.15, 0.52 + wave * 0.06),
+      par: Math.max(3, par),
+      targetScore: 1000 + wave * 200,
+      rows, cols, grid
+    };
+  }
+
+  function dirBetween(a, b) {
+    if (b.r < a.r) return 0;
+    if (b.c > a.c) return 1;
+    if (b.r > a.r) return 2;
+    return 3;
+  }
+
+  // --- Game State ---
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  let mode = 'campaign'; // 'campaign' | 'rush'
+  let levelIdx = 0;
+  let rushWave = 1;
+  let rushScore = 0;
+  let rushRng = null;
+  let rushSeedLabel = '';
+  let state = null;
+  let boosting = false;
+  let lastTime = performance.now();
+  let particles = [];
+  let heldMouseTile = null;
+  let animTime = 0;
+
+  function loadLevel(idx) {
+    mode = 'campaign';
+    levelIdx = idx;
+    initBoard(LEVELS[idx]);
+  }
+
+  function startRushMode() {
+    mode = 'rush';
+    rushWave = 1;
+    rushScore = 0;
+    const daily = getDailySeedInt();
+    rushSeedLabel = daily.label;
+    rushRng = mulberry32(daily.seed);
+    initBoard(generateRushWave(rushWave, rushRng));
+  }
+
+  function nextRushWave() {
+    rushWave++;
+    initBoard(generateRushWave(rushWave, rushRng));
+  }
+
+  function initBoard(def) {
+    // Assign randomized non-spatial keys from the level's key pool (unless already assigned by Rush Hour's seeded RNG)
+    let assignedKeys = null;
+    let keyIdx = 0;
+    if (!def.presortedKeys) {
+      const pool = KEY_POOLS[def.keyPool || 'alpha'];
+      const rotatableCount = def.grid.flat().filter(c => c.key).length;
+      assignedKeys = pickRandomKeys(pool, rotatableCount);
+    }
+
+    const tiles = def.grid.map((row, r) =>
+      row.map((cell, c) => ({
+        r, c,
+        type: cell.type,
+        rot: cell.rot,
+        restRot: cell.rot,
+        visualAngle: cell.rot * Math.PI / 2,
+        key: cell.key ? (assignedKeys ? assignedKeys[keyIdx++] : cell.key) : '',
+        rust: cell.rust || 0,
+        spring: !!cell.spring,
+        held: false,
+        mod: cell.mod || null,       // 'cool' | 'boost'
+        bonus: !!cell.bonus,
+        bonusCollected: false,
+        fluid: cell.fluid || 'water',
+        reqFluid: cell.reqFluid || null,
+        flows: [],                   // { inDir, outDirs, progress, done, boosted, fluid, speedMult }
+        mixedFluids: new Set(),
+        locked: cell.type === 'start' || cell.type === 'end' || cell.type === 'block' || cell.type === 'cross',
+        shake: 0
+      }))
+    );
+
+    const starts = [];
+    const ends = [];
+    tiles.flat().forEach(t => {
+      if (t.type === 'start') starts.push(t);
+      if (t.type === 'end') ends.push(t);
+    });
+
+    state = {
+      def,
+      tiles,
+      starts,
+      ends,
+      phase: 'grace',
+      graceLeft: def.grace,
+      maxSpill: 1.25,
+      spillLeft: 1.25,
+      leaks: [],
+      hissTimer: 0,
+      failReason: '',
+      keystrokes: 0,
+      filledTilesCount: 0,
+      boostedTilesCount: 0,
+      bonusCount: 0
+    };
+    particles = [];
+    document.getElementById('overlay').classList.remove('show');
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const modeBtn = document.getElementById('btn-mode');
+    if (mode === 'rush') {
+      modeBtn.innerHTML = '<img class="btn-inline-icon" src="Assets/ui/icon-star.png" alt="" /> Campaign';
+      modeBtn.classList.add('rush-active');
+      document.getElementById('pill-level').innerHTML = `WAVE <strong id="hud-level">${rushWave}</strong>`;
+      document.getElementById('hud-score').textContent = rushScore;
+    } else {
+      modeBtn.innerHTML = '<img class="btn-inline-icon" src="Assets/ui/icon-flame.png" alt="" /> Rush Hour';
+      modeBtn.classList.remove('rush-active');
+      document.getElementById('pill-level').innerHTML = `LVL <strong id="hud-level">${levelIdx + 1}/${LEVELS.length}</strong>`;
+    }
+    document.getElementById('hud-keys').textContent = state.keystrokes;
+    document.getElementById('hud-par').textContent = state.def.par;
+    document.getElementById('level-title').textContent = state.def.name;
+    document.getElementById('level-hint').textContent = state.def.hint;
+    updateSpillBar();
+  }
+
+  function updateSpillBar() {
+    const pct = Math.max(0, Math.min(1, state.spillLeft / state.maxSpill));
+    const el = document.getElementById('spill-fill');
+    el.style.width = `${pct * 100}%`;
+    el.className = 'spill-fill' + (pct < 0.35 ? ' danger' : pct < 0.7 ? ' warn' : '');
+  }
+
+  // --- Input Handling ---
+  function pressTile(tile, ccw = false) {
+    if (!tile || state.phase === 'won' || state.phase === 'lost') return;
+    if (tile.locked) {
+      tile.shake = 0.25;
+      sfx.locked();
+      return;
+    }
+    if (tile.rust > 0) {
+      state.keystrokes++;
+      tile.rust--;
+      tile.shake = 0.35;
+      sfx.rust();
+      spawnParticles(tile, '#b5653d', 8);
+      updateHUD();
+      return;
+    }
+    if (tile.spring) {
+      if (!tile.held) {
+        tile.held = true;
+        tile.rot = (tile.restRot + 1) % 4;
+        state.keystrokes++;
+        sfx.springHold();
+        updateHUD();
+      }
+      return;
+    }
+    state.keystrokes++;
+    tile.rot = (tile.rot + (ccw ? 3 : 1)) % 4;
+    sfx.click();
+    updateHUD();
+  }
+
+  function releaseSpringTile(tile) {
+    if (!tile || !tile.spring || !tile.held) return;
+    tile.held = false;
+    if (!tile.locked && state.phase !== 'won' && state.phase !== 'lost') {
+      tile.rot = tile.restRot;
+      sfx.springRelease();
+    }
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.repeat && e.code !== 'Space') return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      boosting = true;
+      document.getElementById('boost-pill').classList.add('active');
+      if (state.phase === 'grace') state.graceLeft = 0;
+      return;
+    }
+    if (e.code === 'Enter') {
+      if (state.phase === 'won') {
+        if (mode === 'rush') nextRushWave();
+        else loadLevel((levelIdx + 1) % LEVELS.length);
+      } else if (state.phase === 'lost') {
+        if (mode === 'rush') startRushMode();
+        else loadLevel(levelIdx);
+      }
+      return;
+    }
+    if (e.key.toUpperCase() === 'R' && (state.phase === 'won' || state.phase === 'lost')) {
+      if (mode === 'rush') startRushMode();
+      else loadLevel(levelIdx);
+      return;
+    }
+    const ch = e.key.toUpperCase();
+    if (ch.length === 1 && state) {
+      const tile = state.tiles.flat().find(t => t.key === ch);
+      if (tile) pressTile(tile, e.shiftKey);
+    }
+  });
+
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space') {
+      boosting = false;
+      document.getElementById('boost-pill').classList.remove('active');
+      return;
+    }
+    const ch = e.key.toUpperCase();
+    if (ch.length === 1 && state) {
+      const tile = state.tiles.flat().find(t => t.key === ch);
+      if (tile && tile.spring) releaseSpringTile(tile);
+    }
+  });
+
+  function getTileAtMouse(e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const { tileSize, offsetX, offsetY } = getLayout();
+    const c = Math.floor((mx - offsetX) / tileSize);
+    const r = Math.floor((my - offsetY) / tileSize);
+    if (r >= 0 && r < state.def.rows && c >= 0 && c < state.def.cols) return state.tiles[r][c];
+    return null;
+  }
+
+  canvas.addEventListener('mousedown', (e) => {
+    if (!state) return;
+    const tile = getTileAtMouse(e);
+    if (tile) {
+      pressTile(tile, e.shiftKey);
+      if (tile.spring) heldMouseTile = tile;
+    }
+  });
+  window.addEventListener('mouseup', () => {
+    if (heldMouseTile) {
+      releaseSpringTile(heldMouseTile);
+      heldMouseTile = null;
+    }
+  });
+
+  document.getElementById('btn-mode').onclick = () => {
+    if (mode === 'campaign') startRushMode();
+    else loadLevel(levelIdx);
+  };
+  document.getElementById('btn-restart').onclick = () => mode === 'rush' ? startRushMode() : loadLevel(levelIdx);
+  document.getElementById('ov-retry').onclick = () => mode === 'rush' ? startRushMode() : loadLevel(levelIdx);
+  document.getElementById('ov-next').onclick = () => mode === 'rush' ? nextRushWave() : loadLevel((levelIdx + 1) % LEVELS.length);
+  document.getElementById('btn-mute').onclick = () => {
+    muted = !muted;
+    document.getElementById('btn-mute').textContent = muted ? '🔇' : '🔊';
+  };
+
+  // --- Layout & Particles ---
+  function getLayout() {
+    const pad = 26;
+    const maxW = (canvas.width - pad * 2) / state.def.cols;
+    const maxH = (canvas.height - pad * 2) / state.def.rows;
+    const tileSize = Math.min(104, Math.floor(Math.min(maxW, maxH)));
+    const offsetX = Math.floor((canvas.width - tileSize * state.def.cols) / 2);
+    const offsetY = Math.floor((canvas.height - tileSize * state.def.rows) / 2);
+    return { tileSize, offsetX, offsetY };
+  }
+
+  function spawnParticles(tile, color, count = 10, dir = -1) {
+    const { tileSize, offsetX, offsetY } = getLayout();
+    let cx = offsetX + (tile.c + 0.5) * tileSize;
+    let cy = offsetY + (tile.r + 0.5) * tileSize;
+    if (dir >= 0) {
+      cx += DC[dir] * tileSize * 0.45;
+      cy += DR[dir] * tileSize * 0.45;
+    }
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 35 + Math.random() * 110;
+      particles.push({
+        x: cx, y: cy,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 25,
+        life: 0.35 + Math.random() * 0.3,
+        maxLife: 0.65,
+        color,
+        r: 2.5 + Math.random() * 3
+      });
+    }
+  }
+
+  // --- Simulation ---
+  function startFlow() {
+    state.phase = 'flowing';
+    state.starts.forEach(st => {
+      const outDirs = getPorts(st);
+      st.flows.push({ inDir: -1, outDirs, progress: 0, done: false, boosted: false, fluid: st.fluid, speedMult: 1.0 });
+    });
+  }
+
+  function tryEnterTile(fromTile, exitDir, fluid, speedMult) {
+    const r = fromTile.r + DR[exitDir];
+    const c = fromTile.c + DC[exitDir];
+    const fromDir = OPP[exitDir];
+
+    if (r < 0 || r >= state.def.rows || c < 0 || c >= state.def.cols) {
+      addLeak(fromTile, exitDir, r, c, fluid, speedMult, 'edge');
+      return false;
+    }
+    const tile = state.tiles[r][c];
+    const ports = getPorts(tile);
+    if (!ports.includes(fromDir) || tile.rust > 0) {
+      addLeak(fromTile, exitDir, r, c, fluid, speedMult, 'unconnected');
+      return false;
+    }
+
+    // Check Contamination (Fresh vs Salt on non-cross tile)
+    if (tile.type !== 'cross') {
+      const existingFluids = tile.flows.map(f => f.fluid);
+      if ((fluid === 'fresh' && existingFluids.includes('salt')) ||
+          (fluid === 'salt' && existingFluids.includes('fresh'))) {
+        triggerFail('Contamination! Freshwater and Saltwater mixed.');
+        spawnParticles(tile, '#e06d53', 28);
+        return false;
+      }
+    }
+
+    // Check End Spout required fluid
+    if (tile.type === 'end' && tile.reqFluid && tile.reqFluid !== fluid) {
+      triggerFail(`Wrong fluid! Expected ${tile.reqFluid.toUpperCase()}, got ${fluid.toUpperCase()}.`);
+      spawnParticles(tile, '#e06d53', 24);
+      return false;
+    }
+
+    tile.locked = true;
+
+    // Bonus Sprout collection
+    if (tile.bonus && !tile.bonusCollected) {
+      tile.bonusCollected = true;
+      state.bonusCount++;
+      state.spillLeft = Math.min(state.maxSpill, state.spillLeft + state.maxSpill * 0.35);
+      updateSpillBar();
+      sfx.bonus();
+      spawnParticles(tile, '#e9b44c', 16);
+    }
+
+    // Flow-sculpting modifiers
+    let nextSpeed = speedMult;
+    if (tile.mod === 'cool') nextSpeed = Math.max(0.5, speedMult * 0.5);
+    if (tile.mod === 'boost') nextSpeed = Math.min(2.5, speedMult * 2.0);
+
+    // Dual-fluid Mixing on T-Junction (Espresso + Milk -> Latte)
+    if (tile.type === 'tee') {
+      tile.mixedFluids.add(fluid);
+      if (tile.flows.some(f => f.inDir === fromDir)) return true;
+
+      // If this tile receives espresso or milk, check if both have arrived
+      if (fluid === 'espresso' || fluid === 'milk') {
+        const hasBoth = tile.mixedFluids.has('espresso') && tile.mixedFluids.has('milk');
+        if (!hasBoth) {
+          // Hold at center (progress stops at 0.5 until partner fluid arrives)
+          tile.flows.push({
+            inDir: fromDir, outDirs: [], progress: 0, done: false,
+            boosted: boosting, fluid, speedMult: nextSpeed, waitingMix: true
+          });
+          return true;
+        } else {
+          // Partner arrived! Combine into Latte and release out the 3rd port
+          const usedInDirs = tile.flows.map(f => f.inDir).concat([fromDir]);
+          const outDirs = ports.filter(d => !usedInDirs.includes(d));
+          tile.flows.forEach(f => { f.waitingMix = false; f.done = true; f.progress = 0.5; });
+          tile.flows.push({
+            inDir: fromDir, outDirs, progress: 0, done: false,
+            boosted: boosting, fluid: 'latte', speedMult: nextSpeed, mixOut: true
+          });
+          spawnParticles(tile, FLUID_COLORS.latte, 14);
+          return true;
+        }
+      }
+    }
+
+    if (tile.flows.some(f => f.inDir === fromDir)) return true;
+
+    let outDirs = [];
+    if (tile.type === 'cross') outDirs = [OPP[fromDir]];
+    else if (tile.type === 'end') outDirs = [];
+    else outDirs = ports.filter(d => d !== fromDir);
+
+    tile.flows.push({ inDir: fromDir, outDirs, progress: 0, done: false, boosted: boosting, fluid, speedMult: nextSpeed });
+    return true;
+  }
+
+  function addLeak(tile, dir, nr, nc, fluid, speedMult, reason) {
+    if (state.leaks.some(l => l.tile === tile && l.dir === dir)) return;
+    state.leaks.push({ tile, dir, nr, nc, fluid, speedMult, reason });
+  }
+
+  function triggerFail(reason) {
+    if (state.phase !== 'flowing') return;
+    state.phase = 'lost';
+    state.failReason = reason;
+    sfx.spill();
+    showOverlay(false);
+  }
+
+  function checkWin() {
+    const allEndsFilled = state.ends.every(e => e.flows.some(f => f.done));
+    if (allEndsFilled && state.leaks.length === 0 && state.phase === 'flowing') {
+      state.phase = 'won';
+      state.ends.forEach(e => spawnParticles(e, '#e9b44c', 22));
+      sfx.win();
+      showOverlay(true);
+    }
+  }
+
+  function showOverlay(won) {
+    const ov = document.getElementById('overlay');
+    const title = document.getElementById('ov-title');
+    const starsEl = document.getElementById('ov-stars');
+    const sub = document.getElementById('ov-sub');
+    const bd = document.getElementById('ov-breakdown');
+    const nextBtn = document.getElementById('ov-next');
+
+    if (!won) {
+      title.textContent = mode === 'rush' ? `Rush Over! (Wave ${rushWave})` : 'Splash! Water Spilled';
+      title.style.color = 'var(--accent)';
+      starsEl.innerHTML = '<img src="Assets/ui/btn-close.png" alt="Failed" />';
+      sub.textContent = state.failReason || 'The spill meter ran out before the leak could be sealed.';
+      bd.style.display = mode === 'rush' ? 'block' : 'none';
+      if (mode === 'rush') {
+        bd.innerHTML = `<div class="score-row total"><span>Final Rush Score</span><span>${rushScore}</span></div>`;
+      }
+      nextBtn.style.display = 'none';
+    } else {
+      const base = 500;
+      const pipeBonus = 50 * state.filledTilesCount;
+      const boostBonus = 100 * state.boostedTilesCount;
+      const sproutBonus = 300 * state.bonusCount;
+      const effBonus = Math.max(0, (state.def.par - state.keystrokes) * 40 + 200);
+      const total = base + pipeBonus + boostBonus + sproutBonus + effBonus;
+
+      if (mode === 'rush') {
+        rushScore += total;
+        document.getElementById('hud-score').textContent = rushScore;
+      } else {
+        document.getElementById('hud-score').textContent = total;
+      }
+
+      let stars = 1;
+      if (state.keystrokes <= Math.ceil(state.def.par * 1.25)) stars = 2;
+      if (state.keystrokes <= state.def.par && total >= state.def.targetScore) stars = 3;
+
+      title.textContent = mode === 'rush'
+        ? `Wave ${rushWave} Cleared!`
+        : (levelIdx === LEVELS.length - 1 ? 'All Worlds Complete!' : 'Flow Complete!');
+      title.style.color = 'var(--green)';
+      starsEl.innerHTML = Array.from({ length: 3 }, (_, i) =>
+        `<img src="Assets/ui/${i < stars ? 'badge-check-on.png' : 'badge-check-off.png'}" alt="" />`
+      ).join('');
+      sub.textContent = mode === 'rush'
+        ? `Cumulative Rush Score: ${rushScore}`
+        : (stars === 3 ? 'Masterful keyboard flow!' : `3★ Target: ≤ ${state.def.par} keys & ${state.def.targetScore}+ score`);
+      bd.style.display = 'block';
+      bd.innerHTML = `
+        <div class="score-row"><span>Base Clear</span><span>+${base}</span></div>
+        <div class="score-row"><span>Pipes Filled (${state.filledTilesCount})</span><span>+${pipeBonus}</span></div>
+        <div class="score-row"><span>Spacebar Boost (${state.boostedTilesCount})</span><span>+${boostBonus}</span></div>
+        ${state.bonusCount ? `<div class="score-row"><span>★ Golden Sprouts (${state.bonusCount})</span><span>+${sproutBonus}</span></div>` : ''}
+        <div class="score-row"><span>Keystroke Efficiency</span><span>+${effBonus}</span></div>
+        <div class="score-row total"><span>Wave Score</span><span>${total}</span></div>
+      `;
+      nextBtn.style.display = 'inline-flex';
+      nextBtn.innerHTML = (mode === 'rush'
+        ? `Next Wave`
+        : (levelIdx === LEVELS.length - 1 ? 'Play Again' : 'Next Level'))
+        + ' <img class="btn-inline-icon" src="Assets/ui/icon-next.png" alt="" />';
+    }
+    ov.classList.add('show');
+  }
+
+  function update(dt) {
+    animTime += dt;
+    state.tiles.flat().forEach(t => {
+      const target = t.rot * Math.PI / 2;
+      let diff = target - t.visualAngle;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      t.visualAngle += diff * Math.min(1, dt * 24);
+      if (t.shake > 0) t.shake = Math.max(0, t.shake - dt);
+    });
+
+    particles = particles.filter(p => {
+      p.life -= dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vy += 220 * dt;
+      return p.life > 0;
+    });
+
+    if (state.phase === 'grace') {
+      state.graceLeft -= dt;
+      if (state.graceLeft <= 0) startFlow();
+    } else if (state.phase === 'flowing') {
+      // Check active leaks (Spill Tolerance Meter)
+      if (state.leaks.length > 0) {
+        const remaining = [];
+        state.leaks.forEach(leak => {
+          const validBounds = leak.nr >= 0 && leak.nr < state.def.rows && leak.nc >= 0 && leak.nc < state.def.cols;
+          const target = validBounds ? state.tiles[leak.nr][leak.nc] : null;
+          if (target && target.rust === 0 && getPorts(target).includes(OPP[leak.dir])) {
+            // Heroic save! Seal the leak!
+            sfx.seal();
+            spawnParticles(target, '#4f8a5b', 12);
+            tryEnterTile(leak.tile, leak.dir, leak.fluid, leak.speedMult);
+          } else {
+            remaining.push(leak);
+            if (Math.random() < dt * 18) {
+              spawnParticles(leak.tile, FLUID_COLORS[leak.fluid] || '#27b4b8', 2, leak.dir);
+            }
+          }
+        });
+        state.leaks = remaining;
+        if (state.leaks.length > 0) {
+          state.spillLeft -= dt;
+          state.hissTimer -= dt;
+          if (state.hissTimer <= 0) {
+            sfx.hiss(Math.max(0, state.spillLeft / state.maxSpill));
+            state.hissTimer = 0.16;
+          }
+          updateSpillBar();
+          if (state.spillLeft <= 0) {
+            triggerFail('Spill meter emptied! Seal leaks within 1.2s by rotating the next pipe.');
+            return;
+          }
+        }
+      }
+
+      const baseSpeed = state.def.flowSpeed * (boosting ? 4.0 : 1.0);
+      const activeFlows = [];
+      state.tiles.flat().forEach(t => {
+        t.flows.forEach(f => { if (!f.done) activeFlows.push({ tile: t, flow: f }); });
+      });
+
+      activeFlows.forEach(({ tile, flow }) => {
+        if (boosting) flow.boosted = true;
+        const step = baseSpeed * flow.speedMult * dt;
+        if (flow.waitingMix) {
+          flow.progress = Math.min(0.5, flow.progress + step);
+          return;
+        }
+        flow.progress += step;
+        if (flow.progress >= 1) {
+          flow.progress = 1;
+          flow.done = true;
+          if (tile.type !== 'start' && tile.type !== 'end') {
+            state.filledTilesCount++;
+            if (flow.boosted) state.boostedTilesCount++;
+          }
+          flow.outDirs.forEach(dir => {
+            tryEnterTile(tile, dir, flow.fluid, flow.speedMult);
+          });
+          checkWin();
+        }
+      });
+    }
+  }
+
+  // --- Rendering ---
+  // --- Terrain Sprite Atlas (Normalized 4x4, 256x256 per tile) ---
+  const terrainAtlas = new Image();
+  let terrainAtlasReady = false;
+  terrainAtlas.onload = () => { terrainAtlasReady = true; };
+  terrainAtlas.src = 'Assets/terrain-normalized.png';
+
+  const TERRAIN = {
+    grassDaisy:       0,
+    tilledSoil:       1,
+    terracottaDirt:   2,
+    sandyGravel:      3,
+    cobblestone:      4,
+    flagstone:        5,
+    steppingStones:   6,
+    compassPlaza:     7,
+    rockyBoulders:    8,
+    sandstoneBrick:   9,
+    smoothPlaster:    10,
+    terracottaRoof:   11,
+    woodDeck:         12,
+    blueRoof:         13,
+    waterCaustics:    14,
+    wildflowerMeadow: 15,
+  };
+
+  const LEVEL_BIOMES = [
+    // Level 1: First Sprout (Sunny Garden)
+    {
+      surround: [TERRAIN.grassDaisy, TERRAIN.wildflowerMeadow],
+      ground:   [TERRAIN.tilledSoil, TERRAIN.steppingStones],
+      block:    [TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.tilledSoil,
+      scrim:    'rgba(18, 22, 16, 0.24)',
+      rim:      '#4a5d3e',
+    },
+    // Level 2: Home Row Flow (Sunny Garden)
+    {
+      surround: [TERRAIN.wildflowerMeadow, TERRAIN.grassDaisy],
+      ground:   [TERRAIN.steppingStones, TERRAIN.tilledSoil],
+      block:    [TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.tilledSoil,
+      scrim:    'rgba(18, 22, 16, 0.24)',
+      rim:      '#4a5d3e',
+    },
+    // Level 3: Two-Row Reach & Golden Sprout (Courtyard Garden)
+    {
+      surround: [TERRAIN.wildflowerMeadow, TERRAIN.steppingStones, TERRAIN.grassDaisy],
+      ground:   [TERRAIN.flagstone, TERRAIN.cobblestone],
+      block:    [TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.grassDaisy,
+      scrim:    'rgba(16, 20, 24, 0.26)',
+      rim:      '#5b5344',
+    },
+    // Level 4: Split & Bloom (Courtyard Garden)
+    {
+      surround: [TERRAIN.grassDaisy, TERRAIN.steppingStones, TERRAIN.wildflowerMeadow],
+      ground:   [TERRAIN.cobblestone, TERRAIN.flagstone],
+      block:    [TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.wildflowerMeadow,
+      scrim:    'rgba(16, 20, 24, 0.26)',
+      rim:      '#5b5344',
+    },
+    // Level 5: Rusted Loop & Crossover (Sunbaked Terrace)
+    {
+      surround: [TERRAIN.terracottaDirt, TERRAIN.sandstoneBrick],
+      ground:   [TERRAIN.sandstoneBrick, TERRAIN.flagstone],
+      block:    [TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.terracottaDirt,
+      scrim:    'rgba(24, 18, 14, 0.28)',
+      rim:      '#6e543d',
+    },
+    // Level 6: Spring Valves & Cooling Coils (Stone Workshop)
+    {
+      surround: [TERRAIN.cobblestone, TERRAIN.sandstoneBrick],
+      ground:   [TERRAIN.smoothPlaster, TERRAIN.flagstone],
+      block:    [TERRAIN.blueRoof, TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.flagstone,
+      scrim:    'rgba(14, 20, 28, 0.28)',
+      rim:      '#4a5564',
+    },
+    // Level 7: Café Latte Mixer (Café Patio)
+    {
+      surround: [TERRAIN.terracottaRoof, TERRAIN.cobblestone],
+      ground:   [TERRAIN.woodDeck, TERRAIN.smoothPlaster],
+      block:    [TERRAIN.terracottaRoof],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.woodDeck,
+      scrim:    'rgba(24, 16, 12, 0.26)',
+      rim:      '#6e4b32',
+    },
+    // Level 8: Twin Reef Aquarium (Reef Boardwalk)
+    {
+      surround: [TERRAIN.waterCaustics],
+      ground:   [TERRAIN.woodDeck, TERRAIN.sandyGravel],
+      block:    [TERRAIN.rockyBoulders],
+      start:    TERRAIN.compassPlaza,
+      end:      TERRAIN.sandyGravel,
+      scrim:    'rgba(10, 22, 28, 0.26)',
+      rim:      '#2d6073',
+    },
+  ];
+
+  function getActiveBiomeIndex() {
+    const raw = mode === 'rush' ? Math.max(0, rushWave - 1) : (levelIdx || 0);
+    return Math.abs(raw) % LEVEL_BIOMES.length;
+  }
+
+  function getLevelBiome() {
+    return LEVEL_BIOMES[getActiveBiomeIndex()];
+  }
+
+  function pickTerrain(list, c, r) {
+    if (!list || list.length === 1) return list ? list[0] : 0;
+    const h = Math.abs((c * 73856093) ^ (r * 19349663) ^ ((getActiveBiomeIndex() + 1) * 83492791));
+    return list[h % list.length];
+  }
+
+  function drawTerrainCell(ctx, tileIndex, x, y, size) {
+    if (!terrainAtlasReady) return false;
+    const col = tileIndex % 4;
+    const row = Math.floor(tileIndex / 4);
+    ctx.drawImage(terrainAtlas, col * 256, row * 256, 256, 256, x, y, size, size);
+    return true;
+  }
+
+  function drawEnvironmentBackdrop(tileSize, offsetX, offsetY, biome) {
+    if (!terrainAtlasReady) return;
+    const startCol = Math.floor(-offsetX / tileSize) - 1;
+    const endCol = Math.ceil((canvas.width - offsetX) / tileSize) + 1;
+    const startRow = Math.floor(-offsetY / tileSize) - 1;
+    const endRow = Math.ceil((canvas.height - offsetY) / tileSize) + 1;
+
+    for (let r = startRow; r <= endRow; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        const idx = pickTerrain(biome.surround, c, r);
+        const x = offsetX + c * tileSize;
+        const y = offsetY + r * tileSize;
+        drawTerrainCell(ctx, idx, x, y, tileSize + 1);
+      }
+    }
+
+    // Soft darkening scrim over the surround so the playable board pops
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.22)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Subtle edge vignette
+    const grad = ctx.createRadialGradient(
+      canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.28,
+      canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.68
+    );
+    grad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    grad.addColorStop(1, 'rgba(8, 10, 14, 0.52)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Grounded board shadow frame (hidden once water flows so soil tiles merge with the surrounding ground)
+    if (state.phase === 'grace') {
+      const boardW = state.def.cols * tileSize;
+      const boardH = state.def.rows * tileSize;
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 10, 14, 0.42)';
+      roundRect(ctx, offsetX - 6, offsetY - 4, boardW + 12, boardH + 12, 16);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const { tileSize, offsetX, offsetY } = getLayout();
+    const biome = getLevelBiome();
+
+    // Full-canvas cozy terrain backdrop
+    drawEnvironmentBackdrop(tileSize, offsetX, offsetY, biome);
+
+    state.tiles.flat().forEach(t => {
+      const x = offsetX + t.c * tileSize;
+      const y = offsetY + t.r * tileSize;
+      const cx = x + tileSize / 2;
+      const cy = y + tileSize / 2;
+      const shakeX = t.shake > 0 ? Math.sin(t.shake * 55) * 4 : 0;
+
+      ctx.save();
+      ctx.translate(cx + shakeX, cy);
+
+      if (t.type === 'block') {
+        const bw = tileSize * 0.88;
+        const bh = tileSize * 0.88;
+        ctx.save();
+        roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 12);
+        ctx.clip();
+        if (!drawTerrainCell(ctx, pickTerrain(biome.block, t.c, t.r), -bw / 2, -bh / 2, bw)) {
+          ctx.fillStyle = '#171b20';
+          ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        }
+        ctx.fillStyle = 'rgba(10, 12, 16, 0.20)';
+        ctx.fillRect(-bw / 2, -bh / 2, bw, bh);
+        ctx.restore();
+
+        ctx.strokeStyle = 'rgba(10, 12, 16, 0.65)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 12);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      // Base card (tilled soil trench so pipes feel underground; scrim removed once water flows)
+      const cw = tileSize * 0.92;
+      const ch = tileSize * 0.92;
+      const terrainIdx = TERRAIN.tilledSoil;
+
+      let scrim = null;
+      if (state.phase === 'grace') {
+        scrim = biome.scrim;
+        if (t.mod === 'cool') scrim = 'rgba(12, 42, 64, 0.42)';
+        else if (t.mod === 'boost') scrim = 'rgba(60, 38, 12, 0.40)';
+        else if (t.spring && t.held) scrim = 'rgba(46, 26, 74, 0.42)';
+      }
+
+      ctx.save();
+      roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 12);
+      ctx.clip();
+      if (!drawTerrainCell(ctx, terrainIdx, -cw / 2, -ch / 2, cw)) {
+        ctx.fillStyle = '#20252d';
+        ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+      }
+      if (scrim) {
+        ctx.fillStyle = scrim;
+        ctx.fillRect(-cw / 2, -ch / 2, cw, ch);
+      }
+      ctx.restore();
+
+      if (state.phase === 'grace' || t.rust > 0 || t.spring) {
+        ctx.strokeStyle = t.rust > 0 ? '#c9855d' : (t.spring ? '#9b7bf0' : biome.rim);
+        ctx.lineWidth = t.spring ? 2.5 : 2;
+        roundRect(ctx, -cw / 2, -ch / 2, cw, ch, 12);
+        ctx.stroke();
+      }
+
+      // Pipe Geometry (with internal-flow swelling animation)
+      ctx.save();
+      ctx.rotate(t.visualAngle);
+      drawPipeShape(ctx, t, tileSize);
+      ctx.restore();
+
+      // Start Valve
+      if (t.type === 'start') {
+        ctx.fillStyle = FLUID_COLORS[t.fluid] || '#e06d53';
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * 0.23, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (state.phase === 'grace') {
+          const pct = Math.max(0, state.graceLeft / state.def.grace);
+          ctx.strokeStyle = '#27b4b8';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, tileSize * 0.33, -Math.PI / 2, -Math.PI / 2 + pct * Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = t.fluid === 'milk' ? '#2f3a32' : '#fff';
+          ctx.font = `700 ${Math.floor(tileSize * 0.18)}px system-ui`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(Math.ceil(state.graceLeft), 0, 1);
+        }
+      }
+
+      // End Planter / Cup / Tank
+      if (t.type === 'end') {
+        const bloomed = t.flows.some(f => f.done);
+        ctx.fillStyle = bloomed ? '#4f8a5b' : (t.reqFluid ? FLUID_COLORS[t.reqFluid] : '#b7c4b4');
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = bloomed ? '#e9b44c' : '#fff';
+        ctx.beginPath();
+        ctx.arc(0, 0, tileSize * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Modifiers (Cool / Boost)
+      if (t.mod) {
+        ctx.font = `700 ${Math.floor(tileSize * 0.18)}px system-ui`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = t.mod === 'cool' ? '#0284c7' : '#d97706';
+        ctx.fillText(t.mod === 'cool' ? '❄' : '⚡', -tileSize * 0.39, -tileSize * 0.39);
+      }
+
+      // Optional Golden Sprout Bonus
+      if (t.bonus) {
+        ctx.font = `700 ${Math.floor(tileSize * 0.2)}px system-ui`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = t.bonusCollected ? '#4f8a5b' : '#e9b44c';
+        ctx.fillText(t.bonusCollected ? '✓' : '★', tileSize * 0.39, -tileSize * 0.40);
+      }
+
+      // Rust Indicator Dots
+      if (t.rust > 0) {
+        for (let i = 0; i < t.rust; i++) {
+          ctx.fillStyle = '#b5653d';
+          ctx.beginPath();
+          ctx.arc(-8 + i * 16, -tileSize * 0.33, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Keycap Badge
+      if (t.key && !t.locked) {
+        const bw = tileSize * 0.30;
+        const bh = tileSize * 0.30;
+        ctx.fillStyle = t.rust > 0 ? '#b5653d' : (t.spring ? '#7c5cbf' : '#2f3a32');
+        roundRect(ctx, -bw / 2, -bh / 2, bw, bh, 6);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = `700 ${Math.floor(tileSize * 0.17)}px system-ui`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(t.key, 0, 1);
+
+        if (t.spring) {
+          ctx.fillStyle = '#7c5cbf';
+          ctx.font = `700 ${Math.floor(tileSize * 0.11)}px system-ui`;
+          ctx.fillText(t.held ? 'HELD' : 'HOLD', 0, tileSize * 0.34);
+        }
+      }
+
+      ctx.restore();
+    });
+
+    // Particles
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // --- Pipe Sprite Atlas (Normalized 6x1, 256x256 per tile, openings centered at 128px) ---
+  const pipeAtlas = new Image();
+  let pipeAtlasReady = false;
+  pipeAtlas.onload = () => { pipeAtlasReady = true; };
+  pipeAtlas.src = 'Assets/pipes-normalized.png';
+
+  const PIPE_CELL_INDEX = {
+    straight: 0,
+    elbow:    1,
+    tee:      2,
+    cross:    3,
+    start:    4,
+    end:      5,
+  };
+
+  // Reusable offscreen scratch canvas for strip-deformed pipe swelling & specular sheen
+  const pipeScratch = document.createElement('canvas');
+  const pipeScratchCtx = pipeScratch.getContext('2d');
+
+  // Evaluate internal water pressure swell at a local arm (0=N,1=E,2=S,3=W) and distance from center (0..1)
+  function evalPipeSwell(tile, localArm, dist) {
+    let maxSwell = 0;
+    let maxFill = 0;
+    let dominantFluid = null;
+    let bulgePeak = 0;
+
+    for (let i = 0; i < tile.flows.length; i++) {
+      const f = tile.flows[i];
+      const localIn = f.inDir === -1 ? -1 : (f.inDir - tile.rot + 4) % 4;
+      let s = -1;
+
+      if (localArm === localIn) {
+        // Entry arm: edge (dist=1) -> s=0, center (dist=0) -> s=0.5
+        s = 0.5 * (1 - dist);
+      } else {
+        for (let j = 0; j < f.outDirs.length; j++) {
+          const localOut = (f.outDirs[j] - tile.rot + 4) % 4;
+          if (localArm === localOut) {
+            s = localIn === -1 ? dist : 0.5 + 0.5 * dist;
+            break;
+          }
+        }
+      }
+
+      if (s < 0) continue;
+
+      const p = f.progress;
+      const delta = s - p;
+      const speed = f.speedMult * (boosting ? 2.5 : 1.0);
+      const ripple = 0.045 * Math.sin(s * 10.5 - animTime * 7.5 * speed);
+
+      let swell = 0;
+      let fill = 0;
+      let bulge = 0;
+
+      if (f.done) {
+        fill = 1;
+        swell = 0.13 + ripple;
+      } else {
+        // Smooth transition across wavefront at s = p
+        if (delta <= 0) {
+          fill = 1;
+          swell = 0.12 + ripple;
+        } else if (delta < 0.14) {
+          const t = 1 - delta / 0.14;
+          fill = t * t * (3 - 2 * t);
+          swell = fill * 0.12;
+        }
+        // Traveling pressure bulge centered at wavefront
+        if (p > 0.005) {
+          bulge = 0.28 * Math.exp(-(delta * delta) / (2 * 0.11 * 0.11));
+          swell += bulge;
+        }
+      }
+
+      if (swell > maxSwell) {
+        maxSwell = swell;
+        dominantFluid = f.fluid;
+      }
+      if (fill > maxFill) maxFill = fill;
+      if (bulge > bulgePeak) bulgePeak = bulge;
+    }
+
+    return { swell: maxSwell, fill: maxFill, fluid: dominantFluid, bulge: bulgePeak };
+  }
+
+  function drawPipeShape(ctx, tile, size) {
+    const cellIdx = PIPE_CELL_INDEX[tile.type];
+    const hasFlow = tile.flows.length > 0;
+    const isLeaking = hasFlow && state && state.leaks.some(l => l.tile === tile);
+
+    if (pipeAtlasReady && cellIdx !== undefined) {
+      const half = size / 2;
+      const sx0 = cellIdx * 256;
+
+      if (!hasFlow) {
+        ctx.save();
+        if (tile.rust > 0) {
+          ctx.filter = 'sepia(0.85) hue-rotate(-30deg) saturate(1.4) brightness(0.86)';
+        } else if (tile.spring) {
+          ctx.filter = 'hue-rotate(65deg) saturate(1.15)';
+        }
+        ctx.drawImage(pipeAtlas, sx0, 0, 256, 256, -half, -half, size, size);
+        ctx.restore();
+        return;
+      }
+
+      // Prepare reusable offscreen scratch canvas with padding for outward swell
+      const pad = Math.ceil(size * 0.28);
+      const scratchSize = Math.ceil(size + pad * 2);
+      if (pipeScratch.width !== scratchSize || pipeScratch.height !== scratchSize) {
+        pipeScratch.width = scratchSize;
+        pipeScratch.height = scratchSize;
+      }
+
+      const sctx = pipeScratchCtx;
+      sctx.clearRect(0, 0, scratchSize, scratchSize);
+      sctx.save();
+      sctx.translate(scratchSize / 2, scratchSize / 2);
+
+      if (tile.rust > 0) {
+        sctx.filter = 'sepia(0.85) hue-rotate(-30deg) saturate(1.4) brightness(0.86)';
+      } else if (tile.spring) {
+        sctx.filter = 'hue-rotate(65deg) saturate(1.15)';
+      }
+
+      let peakSwell = 0;
+      let peakFluid = tile.flows[tile.flows.length - 1].fluid || 'water';
+      const highlights = [];
+
+      const isPureHorizontal = tile.type === 'straight' || tile.type === 'start' || tile.type === 'end';
+
+      if (isPureHorizontal) {
+        const slices = 20;
+        const srcStep = 256 / slices;
+        const dstStep = size / slices;
+        for (let i = 0; i < slices; i++) {
+          const u = (i + 0.5) / slices;
+          const armDir = u < 0.5 ? 3 : 1;
+          const dist = Math.abs(u - 0.5) * 2;
+          const info = evalPipeSwell(tile, armDir, dist);
+          if (info.swell > peakSwell) {
+            peakSwell = info.swell;
+            if (info.fluid) peakFluid = info.fluid;
+          }
+          const scaleY = 1 + info.swell;
+          const dx = -half + i * dstStep;
+          const dh = size * scaleY;
+          sctx.drawImage(
+            pipeAtlas,
+            sx0 + i * srcStep, 0, srcStep, 256,
+            dx, -dh / 2, dstStep + 0.6, dh
+          );
+          if (info.fill > 0.05) {
+            highlights.push({ x: dx + dstStep * 0.5, y: 0, w: dstStep + 1, h: dh * 0.42, fill: info.fill, bulge: info.bulge, fluid: info.fluid, horiz: true });
+          }
+        }
+      } else {
+        // Multi-arm pipes (elbow, tee, cross): 4 outer arm strips + smoothly swollen center hub
+        const hubSrc = 80; // 80..176 is central 96x96 hub
+        const hubFrac = hubSrc / 256; // 0.3125
+        const armSrcLen = hubSrc;
+        const armDstLen = size * hubFrac;
+        const hubDstSize = size * (1 - 2 * hubFrac);
+        const basePorts = BASE_PORTS[tile.type] || [];
+        const armSlices = 8;
+
+        // Compute center hub swell from connected arms near dist = 0.15
+        let hubSwell = 0;
+        let hubFill = 0;
+        let hubBulge = 0;
+        let hubFluid = peakFluid;
+        basePorts.forEach(d => {
+          const info = evalPipeSwell(tile, d, 0.12);
+          if (info.swell > hubSwell) {
+            hubSwell = info.swell;
+            if (info.fluid) hubFluid = info.fluid;
+          }
+          if (info.fill > hubFill) hubFill = info.fill;
+          if (info.bulge > hubBulge) hubBulge = info.bulge;
+        });
+        if (hubSwell > peakSwell) { peakSwell = hubSwell; peakFluid = hubFluid; }
+
+        // Draw center hub
+        const hubScale = 1 + hubSwell * 0.92;
+        const hDraw = hubDstSize * hubScale + 1.5;
+        sctx.drawImage(
+          pipeAtlas,
+          sx0 + hubSrc, hubSrc, 256 - 2 * hubSrc, 256 - 2 * hubSrc,
+          -hDraw / 2, -hDraw / 2, hDraw, hDraw
+        );
+        if (hubFill > 0.05) {
+          highlights.push({ x: 0, y: 0, w: hDraw * 0.7, h: hDraw * 0.7, fill: hubFill, bulge: hubBulge, fluid: hubFluid, horiz: true });
+        }
+
+        // West arm (sx: 0..80)
+        if (basePorts.includes(3)) {
+          const srcStep = armSrcLen / armSlices;
+          const dstStep = armDstLen / armSlices;
+          for (let i = 0; i < armSlices; i++) {
+            const dist = 1 - ((i + 0.5) / armSlices) * (1 - 0.375);
+            const info = evalPipeSwell(tile, 3, dist);
+            if (info.swell > peakSwell) { peakSwell = info.swell; if (info.fluid) peakFluid = info.fluid; }
+            const dh = size * (1 + info.swell);
+            const dx = -half + i * dstStep;
+            sctx.drawImage(pipeAtlas, sx0 + i * srcStep, 0, srcStep, 256, dx, -dh / 2, dstStep + 0.8, dh);
+            if (info.fill > 0.05) highlights.push({ x: dx + dstStep * 0.5, y: 0, w: dstStep + 1, h: dh * 0.42, fill: info.fill, bulge: info.bulge, fluid: info.fluid, horiz: true });
+          }
+        }
+        // East arm (sx: 176..256)
+        if (basePorts.includes(1)) {
+          const srcStep = armSrcLen / armSlices;
+          const dstStep = armDstLen / armSlices;
+          for (let i = 0; i < armSlices; i++) {
+            const dist = 0.375 + ((i + 0.5) / armSlices) * (1 - 0.375);
+            const info = evalPipeSwell(tile, 1, dist);
+            if (info.swell > peakSwell) { peakSwell = info.swell; if (info.fluid) peakFluid = info.fluid; }
+            const dh = size * (1 + info.swell);
+            const dx = half - armDstLen + i * dstStep;
+            sctx.drawImage(pipeAtlas, sx0 + (256 - armSrcLen) + i * srcStep, 0, srcStep, 256, dx, -dh / 2, dstStep + 0.8, dh);
+            if (info.fill > 0.05) highlights.push({ x: dx + dstStep * 0.5, y: 0, w: dstStep + 1, h: dh * 0.42, fill: info.fill, bulge: info.bulge, fluid: info.fluid, horiz: true });
+          }
+        }
+        // North arm (sy: 0..80)
+        if (basePorts.includes(0)) {
+          const srcStep = armSrcLen / armSlices;
+          const dstStep = armDstLen / armSlices;
+          for (let i = 0; i < armSlices; i++) {
+            const dist = 1 - ((i + 0.5) / armSlices) * (1 - 0.375);
+            const info = evalPipeSwell(tile, 0, dist);
+            if (info.swell > peakSwell) { peakSwell = info.swell; if (info.fluid) peakFluid = info.fluid; }
+            const dw = size * (1 + info.swell);
+            const dy = -half + i * dstStep;
+            sctx.drawImage(pipeAtlas, sx0, i * srcStep, 256, srcStep, -dw / 2, dy, dw, dstStep + 0.8);
+            if (info.fill > 0.05) highlights.push({ x: 0, y: dy + dstStep * 0.5, w: dw * 0.42, h: dstStep + 1, fill: info.fill, bulge: info.bulge, fluid: info.fluid, horiz: false });
+          }
+        }
+        // South arm (sy: 176..256)
+        if (basePorts.includes(2)) {
+          const srcStep = armSrcLen / armSlices;
+          const dstStep = armDstLen / armSlices;
+          for (let i = 0; i < armSlices; i++) {
+            const dist = 0.375 + ((i + 0.5) / armSlices) * (1 - 0.375);
+            const info = evalPipeSwell(tile, 2, dist);
+            if (info.swell > peakSwell) { peakSwell = info.swell; if (info.fluid) peakFluid = info.fluid; }
+            const dw = size * (1 + info.swell);
+            const dy = half - armDstLen + i * dstStep;
+            sctx.drawImage(pipeAtlas, sx0, (256 - armSrcLen) + i * srcStep, 256, srcStep, -dw / 2, dy, dw, dstStep + 0.8);
+            if (info.fill > 0.05) highlights.push({ x: 0, y: dy + dstStep * 0.5, w: dw * 0.42, h: dstStep + 1, fill: info.fill, bulge: info.bulge, fluid: info.fluid, horiz: false });
+          }
+        }
+      }
+
+      // Composite pressurized fluid tint & specular sheen strictly inside the pipe silhouette
+      sctx.filter = 'none';
+      sctx.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < highlights.length; i++) {
+        const h = highlights[i];
+        const fColor = FLUID_COLORS[h.fluid] || FLUID_COLORS.water;
+        const isSpecialFluid = h.fluid && h.fluid !== 'water';
+        // Subtle pressurized fluid tint (stronger for espresso/milk/latte/salt so multi-fluid levels stay readable)
+        sctx.fillStyle = fColor;
+        sctx.globalAlpha = h.fill * (isSpecialFluid ? 0.44 : 0.22) + h.bulge * 0.35;
+        sctx.fillRect(h.x - h.w / 2, h.y - h.h / 2, h.w, h.h);
+
+        // Moving bright specular sheen on the swollen bulge
+        if (h.bulge > 0.02) {
+          sctx.fillStyle = '#ffffff';
+          sctx.globalAlpha = Math.min(0.45, h.bulge * 1.45);
+          if (h.horiz) {
+            sctx.fillRect(h.x - h.w / 2, h.y - h.h * 0.32, h.w, h.h * 0.22);
+          } else {
+            sctx.fillRect(h.x - h.w * 0.32, h.y - h.h / 2, h.w * 0.22, h.h);
+          }
+        }
+      }
+      sctx.restore();
+
+      // Blit deformed pipe onto main canvas with soft outer pressure glow + subtle boost/leak tremor
+      ctx.save();
+      const glowColor = FLUID_COLORS[peakFluid] || FLUID_COLORS.water;
+      ctx.shadowColor = glowColor;
+      ctx.shadowBlur = 6 + peakSwell * 28;
+      let jx = 0, jy = 0;
+      if (boosting || isLeaking) {
+        const amp = isLeaking ? 1.6 : 0.9;
+        jx = Math.sin(animTime * 68 + tile.r * 3) * amp;
+        jy = Math.cos(animTime * 74 + tile.c * 5) * amp;
+      }
+      ctx.drawImage(pipeScratch, -scratchSize / 2 + jx, -scratchSize / 2 + jy);
+      ctx.restore();
+      return;
+    }
+
+    // Procedural vector fallback (also swells with internal water pressure)
+    const half = size / 2;
+    const base = BASE_PORTS[tile.type] || [];
+    let avgSwell = 0;
+    if (hasFlow && base.length) {
+      base.forEach(d => { avgSwell = Math.max(avgSwell, evalPipeSwell(tile, d, 0.5).swell); });
+    }
+    const w = size * 0.26 * (1 + avgSwell);
+    ctx.lineCap = 'butt';
+    ctx.strokeStyle = tile.rust > 0 ? '#b5653d' : (tile.spring ? '#9d84d4' : '#89a8b8');
+    ctx.lineWidth = w;
+
+    if (tile.type === 'cross') {
+      ctx.beginPath();
+      ctx.moveTo(-half, 0); ctx.lineTo(half, 0);
+      ctx.moveTo(0, -half); ctx.lineTo(0, half);
+      ctx.stroke();
+      ctx.fillStyle = '#6c8b9c';
+      ctx.fillRect(-w * 0.6, -w * 0.6, w * 1.2, w * 1.2);
+      return;
+    }
+
+    ctx.beginPath();
+    base.forEach(d => {
+      ctx.moveTo(0, 0);
+      ctx.lineTo(DC[d] * half, DR[d] * half);
+    });
+    ctx.stroke();
+
+    ctx.fillStyle = tile.rust > 0 ? '#9c522d' : (tile.spring ? '#7c5cbf' : '#6c8b9c');
+    ctx.beginPath();
+    ctx.arc(0, 0, w * 0.56, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  // --- Main Loop ---
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    if (state) {
+      update(dt);
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  loadLevel(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

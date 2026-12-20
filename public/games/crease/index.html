@@ -1,0 +1,1817 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CREASE — Origami Grid Puzzle Prototype</title>
+<style>
+  :root {
+    --bg-deep: #0e1116;
+    --bg-shell: #181c24;
+    --bg-card: #1f242e;
+    --bg-stage: #141820;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --ink: #eef2f7;
+    --muted: #94a0b2;
+    --accent: #f4c44e;
+    --orange: #e06d53;
+    --green: #6ad37f;
+  }
+
+  * { box-sizing: border-box; user-select: none; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 20% 0%, rgba(244, 196, 78, 0.06), transparent 45%),
+      radial-gradient(circle at 85% 100%, rgba(224, 109, 83, 0.06), transparent 45%),
+      var(--bg-deep);
+    color: var(--ink);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* Clean Dark Industrial Shell */
+  .app-shell {
+    width: 100%;
+    max-width: 860px;
+    background: linear-gradient(180deg, #1d222b 0%, var(--bg-shell) 100%);
+    border: 1px solid var(--border-strong);
+    border-radius: 18px;
+    box-shadow:
+      0 24px 60px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    padding: 20px 22px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Subtle industrial orange accent bar on top-left */
+  .app-shell::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 24px;
+    width: 72px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--orange), var(--accent));
+    border-radius: 0 0 4px 4px;
+  }
+
+  /* Header */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding-bottom: 4px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .brand img {
+    width: 26px;
+    height: 26px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.3rem;
+    letter-spacing: 0.16em;
+    font-weight: 800;
+    color: var(--accent);
+  }
+
+  .brand span {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .hud-pills {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 112px;
+    height: 34px;
+    padding: 0 14px 0 32px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--ink);
+    background: url('../../Common UI Assets/ui/pill-dot.png') center / 100% 100% no-repeat;
+  }
+
+  .pill.star {
+    background-image: url('../../Common UI Assets/ui/pill-star.png');
+  }
+
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 700;
+    background: rgba(0, 0, 0, 0.25);
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .bar-track {
+    width: 96px;
+    height: 14px;
+    background: url('../../Common UI Assets/ui/bar-track.png') center / 100% 100% no-repeat;
+    padding: 2px 3px;
+  }
+
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: url('../../Common UI Assets/ui/bar-fill-green.png') left center / 90px 100% no-repeat;
+    transition: width 0.25s ease;
+    border-radius: 2px;
+  }
+
+  /* Industrial Sub-Card */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  }
+
+  /* Level Bar */
+  .level-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+
+  .level-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .lvl-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 58px;
+    height: 36px;
+    padding: 0 12px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--ink);
+    background: url('../../Common UI Assets/ui/btn-dark.png') center / 100% 100% no-repeat;
+    transition: transform 0.08s ease, filter 0.12s ease;
+  }
+
+  .lvl-btn:hover { filter: brightness(1.12); }
+  .lvl-btn:active { transform: translateY(1px); }
+
+  .lvl-btn.active {
+    color: #1c1505;
+    background-image: url('../../Common UI Assets/ui/btn-yellow.png');
+  }
+
+  .lvl-btn img {
+    width: 15px;
+    height: 15px;
+  }
+
+  .level-meta {
+    flex: 1;
+    min-width: 220px;
+    text-align: right;
+  }
+
+  .level-meta strong {
+    color: var(--ink);
+    display: block;
+    font-size: 0.95rem;
+    margin-bottom: 2px;
+  }
+
+  .level-meta span {
+    font-size: 0.8rem;
+    color: var(--muted);
+    display: block;
+  }
+
+  /* Stage Area */
+  .stage-card {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+  }
+
+  .canvas-frame {
+    width: 100%;
+    background: var(--bg-stage);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.5);
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  canvas#gameCanvas.shake {
+    animation: shake 0.22s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    50% { transform: translateX(6px); }
+    75% { transform: translateX(-4px); }
+  }
+
+  .status-line {
+    min-height: 20px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-align: center;
+  }
+
+  /* Floating Toast Notification */
+  .toast {
+    position: absolute;
+    top: 26px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: rgba(28, 20, 22, 0.94);
+    border: 1px solid rgba(224, 109, 83, 0.75);
+    color: #ffd7cd;
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.83rem;
+    font-weight: 700;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    z-index: 20;
+    white-space: nowrap;
+    max-width: 90%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .tutorial-badge {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+    background: rgba(244, 196, 78, 0.16);
+    color: var(--accent);
+    border: 1px solid rgba(244, 196, 78, 0.35);
+  }
+
+  /* Action Bar */
+  .controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: 100%;
+    padding-top: 2px;
+  }
+
+  .fold-controls, .util-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .ui-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 40px;
+    padding: 0 18px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--ink);
+    background: url('../../Common UI Assets/ui/btn-dark.png') center / 100% 100% no-repeat;
+    transition: transform 0.08s ease, filter 0.12s ease;
+  }
+
+  .ui-btn:hover { filter: brightness(1.12); }
+  .ui-btn:active { transform: translateY(1px); }
+
+  .ui-btn.primary, .ui-btn.folded {
+    color: #1c1505;
+    background-image: url('../../Common UI Assets/ui/btn-yellow.png');
+  }
+
+  .ui-btn img {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+  }
+
+  /* Footer Bar */
+  .footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    font-size: 0.78rem;
+    color: var(--muted);
+  }
+
+  .key-hints, .legend {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .key-item, .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .keycap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 6px;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--ink);
+    background: url('../../Common UI Assets/ui/keycap-solid.png') center / 100% 100% no-repeat;
+  }
+
+  .keycap.wide {
+    min-width: 48px;
+    background-image: url('../../Common UI Assets/ui/keycap-wide.png');
+  }
+
+  .swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    display: inline-block;
+  }
+
+  .swatch.goal { background: var(--accent); border-radius: 50%; }
+  .swatch.crease { background: var(--orange); }
+  .swatch.cutout { border: 2px solid var(--orange); border-radius: 50%; background: transparent; }
+
+  /* Win overlay */
+  .win-banner {
+    position: absolute;
+    inset: 16px;
+    background: rgba(14, 17, 22, 0.92);
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(244, 196, 78, 0.35);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    text-align: center;
+    padding: 24px;
+    z-index: 10;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: scale(0.92);
+    transition: opacity 0.34s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.34s;
+  }
+
+  .win-banner.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+
+  .win-banner img.win-star {
+    opacity: 0;
+    transform: scale(0.3) rotate(-35deg);
+  }
+  .win-banner.show img.win-star {
+    animation: winStarPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.06s forwards;
+  }
+
+  .win-banner h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  .win-banner.show h2 {
+    animation: winSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.14s forwards;
+  }
+
+  .win-banner p {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.92rem;
+    max-width: 380px;
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .win-banner.show p {
+    animation: winSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.22s forwards;
+  }
+
+  .win-banner .ui-btn {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  .win-banner.show .ui-btn {
+    animation: winSlideUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) 0.3s forwards;
+  }
+
+  @keyframes winStarPop {
+    0% { opacity: 0; transform: scale(0.3) rotate(-35deg); }
+    65% { opacity: 1; transform: scale(1.18) rotate(8deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0deg); }
+  }
+
+  @keyframes winSlideUp {
+    0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <div class="top-bar">
+    <div class="brand">
+      <img src="../../Common UI Assets/ui/icon-star.png" alt="Crease" />
+      <div class="brand-text">
+        <h1>CREASE</h1>
+        <span>Origami Grid Puzzle</span>
+      </div>
+    </div>
+
+    <div class="hud-pills">
+      <div class="pill" id="levelPill">LVL 1 / 5</div>
+      <div class="pill star" id="movesPill">MOVES: 0</div>
+      <div class="progress-wrap">
+        <span id="solvedText">0/5</span>
+        <div class="bar-track"><div class="bar-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card level-strip">
+    <div class="level-buttons" id="levelButtons"></div>
+    <div class="level-meta">
+      <span class="tutorial-badge" id="tutorialBadge">TUTORIAL 1/4 · FOLDING</span>
+      <strong id="levelTitle">1. First Fold</strong>
+      <span id="levelHint">Fold the right flap over the chasm.</span>
+    </div>
+  </div>
+
+  <div class="card stage-card">
+    <div class="toast" id="toast"></div>
+    <div class="canvas-frame">
+      <canvas id="gameCanvas" width="760" height="340"></canvas>
+    </div>
+
+    <div class="status-line" id="statusLine"></div>
+
+    <div class="controls-row">
+      <div class="fold-controls" id="foldControls"></div>
+      <div class="util-controls">
+        <button class="ui-btn" id="undoBtn" title="Undo (Z)">Undo</button>
+        <button class="ui-btn" id="resetBtn" title="Reset (R)">
+          <img src="../../Common UI Assets/ui/icon-restart.png" alt="" />
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <div class="win-banner" id="winBanner">
+      <img class="win-star" src="../../Common UI Assets/ui/icon-star.png" alt="" width="42" height="42" />
+      <h2 id="winTitle">PAGE SEALED!</h2>
+      <p id="winDesc">You mastered this fold.</p>
+      <button class="ui-btn primary" id="nextLevelBtn">
+        Next Page
+        <img src="../../Common UI Assets/ui/icon-next.png" alt="" />
+      </button>
+    </div>
+  </div>
+
+  <div class="card footer-bar">
+    <div class="key-hints">
+      <span class="key-item"><span class="keycap wide">WASD</span> Move</span>
+      <span class="key-item"><span class="keycap">1</span> <span class="keycap">2</span> Fold</span>
+      <span class="key-item"><span class="keycap">Z</span> Undo</span>
+      <span class="key-item"><span class="keycap">R</span> Reset</span>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><span class="swatch goal"></span> Goal</span>
+      <span class="legend-item"><span class="swatch crease"></span> Crease</span>
+      <span class="legend-item"><span class="swatch cutout"></span> Cutout Window</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Web Audio Synthesizer
+// ─────────────────────────────────────────────────────────────────────────────
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx = null;
+function playTone(freq, dur, type = 'sine', vol = 0.07) {
+  try {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+const sfx = {
+  step: () => playTone(320, 0.05, 'triangle', 0.06),
+  push: () => playTone(210, 0.08, 'square', 0.05),
+  fold: () => { playTone(260, 0.07, 'sine', 0.08); setTimeout(() => playTone(390, 0.09, 'triangle', 0.07), 45); },
+  unfold: () => { playTone(390, 0.07, 'sine', 0.08); setTimeout(() => playTone(260, 0.09, 'triangle', 0.07), 45); },
+  blocked: () => playTone(120, 0.14, 'sawtooth', 0.07),
+  portal: () => {
+    playTone(440, 0.14, 'sine', 0.08);
+    setTimeout(() => playTone(587, 0.14, 'sine', 0.08), 80);
+    setTimeout(() => playTone(784, 0.16, 'triangle', 0.08), 160);
+    setTimeout(() => playTone(1046, 0.24, 'sine', 0.07), 250);
+  },
+  win: () => { playTone(523, 0.1, 'triangle', 0.09); setTimeout(() => playTone(659, 0.1, 'triangle', 0.09), 90); setTimeout(() => playTone(784, 0.22, 'triangle', 0.1), 180); }
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Level Definitions (exact 1:1 match with GDD)
+// ─────────────────────────────────────────────────────────────────────────────
+const LEVELS = [
+  {
+    name: '1. First Fold',
+    badge: 'TUTORIAL 1/4 · FOLDING',
+    hint: 'Press [1] or click Fold to swing the right flap over the Chasm, then walk to the Goal!',
+    labels: [
+      { x: 0, y: 1, text: 'YOU' },
+      { x: 2, y: 1, text: 'CHASM' },
+      { x: 5, y: 1, text: 'GOAL' }
+    ],
+    cols: 6, rows: 3,
+    grid: [
+      '######',
+      '..~~.G',
+      '######'
+    ],
+    player: { x: 0, y: 1 },
+    blocks: [],
+    creases: [
+      { id: 'c1', label: 'Fold Right → Left', axis: 'v', pos: 4, dir: 'R2L' }
+    ]
+  },
+  {
+    name: '2. Ride the Flap',
+    badge: 'TUTORIAL 2/4 · RIDING PAPER',
+    hint: 'You are standing on the left flap! Press [1] to fold yourself right across the Chasm.',
+    labels: [
+      { x: 0, y: 1, text: 'ON FLAP' },
+      { x: 2, y: 1, text: 'CHASM' },
+      { x: 6, y: 1, text: 'GOAL' }
+    ],
+    cols: 7, rows: 3,
+    grid: [
+      '#######',
+      '..~~..G',
+      '#######'
+    ],
+    player: { x: 0, y: 1 },
+    blocks: [],
+    creases: [
+      { id: 'c1', label: 'Fold Left → Right', axis: 'v', pos: 3, dir: 'L2R' }
+    ]
+  },
+  {
+    name: '3. Paper Weight',
+    badge: 'TUTORIAL 3/4 · CRATES & GATES',
+    hint: 'Fold [1] to bring the Switch closer, push the Crate onto it to unlock the Gate, then reach Goal.',
+    labels: [
+      { x: 1, y: 1, text: 'CRATE' },
+      { x: 6, y: 1, text: 'SWITCH' },
+      { x: 7, y: 2, text: 'GATE' }
+    ],
+    cols: 8, rows: 3,
+    grid: [
+      '########',
+      '...~~.S.',
+      '######GD'
+    ],
+    player: { x: 0, y: 1 },
+    blocks: [{ x: 1, y: 1 }],
+    creases: [
+      { id: 'c1', label: 'Fold Right → Left', axis: 'v', pos: 5, dir: 'R2L' }
+    ]
+  },
+  {
+    name: '4. Window',
+    badge: 'TUTORIAL 4/4 · CUTOUT WINDOWS',
+    hint: 'Fold [1]: solid paper covers the Wall so you can walk over it, while the Cutout reveals the Goal!',
+    labels: [
+      { x: 2, y: 1, text: 'WALL' },
+      { x: 3, y: 1, text: 'GOAL' },
+      { x: 4, y: 1, text: 'WINDOW' }
+    ],
+    cols: 7, rows: 3,
+    grid: [
+      '#######',
+      '..#GO..',
+      '#######'
+    ],
+    player: { x: 0, y: 1 },
+    blocks: [],
+    creases: [
+      { id: 'c1', label: 'Fold Right → Left', axis: 'v', pos: 4, dir: 'R2L' }
+    ]
+  },
+  {
+    name: '5. Origami',
+    badge: 'PUZZLE · MASTER CHALLENGE',
+    hint: 'Order matters! Combine Vertical [1] and Horizontal [2] folds so the Window protects you.',
+    labels: [],
+    cols: 6, rows: 6,
+    grid: [
+      '.#~..O',
+      '#.~...',
+      '~~~~~~',
+      '~~~~~~',
+      '~~~~~~',
+      '~~~~GO'
+    ],
+    player: { x: 0, y: 0 },
+    blocks: [],
+    creases: [
+      { id: 'c1', label: 'Fold Vertical (R→L)', axis: 'v', pos: 3, dir: 'R2L' },
+      { id: 'c2', label: 'Fold Horizontal (B→T)', axis: 'h', pos: 3, dir: 'B2T' }
+    ]
+  }
+];
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Game State & Deterministic Fold Engine
+// ─────────────────────────────────────────────────────────────────────────────
+let currentLevelIdx = 0;
+const solvedLevels = new Set();
+let state = null;
+let undoStack = [];
+
+// Animation state
+let moveAnim = null; // { startTime, duration, fromPlayer, toPlayer, fromBlocks, toBlocks, isGoalMove }
+let foldAnim = null; // { startTime, duration, crease, cIdx, isUnfold, beforeBoard, afterBoard, beforePlayer, afterPlayer, beforeBlocks, afterBlocks, ridingPlayer, ridingBlocks }
+let winAnim = null;  // { startTime, duration, x, y }
+let rafId = null;
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function easeInCubic(t) { return t * t * t; }
+function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
+function startAnimLoop() {
+  if (rafId !== null) return;
+  function tick(now) {
+    let active = false;
+    if (moveAnim) {
+      if (now - moveAnim.startTime >= moveAnim.duration) {
+        moveAnim = null;
+        checkWin();
+        renderUI();
+      } else {
+        active = true;
+      }
+    }
+    if (foldAnim) {
+      if (now - foldAnim.startTime >= foldAnim.duration) {
+        foldAnim = null;
+        checkWin();
+        renderUI();
+      } else {
+        active = true;
+      }
+    }
+    if (winAnim) {
+      if (now - winAnim.startTime >= winAnim.duration) {
+        winAnim = null;
+        showWinBanner();
+      } else {
+        active = true;
+      }
+    }
+    draw(now);
+    if (active) {
+      rafId = requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+    }
+  }
+  rafId = requestAnimationFrame(tick);
+}
+
+function finishActiveAnims(cancelWin = false) {
+  if (moveAnim) {
+    moveAnim = null;
+    checkWin();
+    renderUI();
+  }
+  if (foldAnim) {
+    foldAnim = null;
+    checkWin();
+    renderUI();
+  }
+  if (cancelWin) {
+    winAnim = null;
+  }
+}
+
+function cloneState(s) {
+  return {
+    player: { ...s.player },
+    blocks: s.blocks.map(b => ({ ...b })),
+    foldedOrder: [...s.foldedOrder],
+    moves: s.moves,
+    won: s.won
+  };
+}
+
+function loadLevel(idx) {
+  finishActiveAnims(true);
+  currentLevelIdx = idx;
+  const lvl = LEVELS[idx];
+  state = {
+    player: { ...lvl.player },
+    blocks: lvl.blocks.map(b => ({ ...b })),
+    foldedOrder: [],
+    moves: 0,
+    won: false
+  };
+  undoStack = [];
+  document.getElementById('winBanner').classList.remove('show');
+  setStatus(lvl.hint);
+  renderUI();
+  draw(performance.now());
+}
+
+function computeBoard(lvl, foldedOrder) {
+  const cells = [];
+  for (let y = 0; y < lvl.rows; y++) {
+    const row = [];
+    for (let x = 0; x < lvl.cols; x++) {
+      row.push({
+        tile: lvl.grid[y][x],
+        hidden: false,
+        layerDepth: 0,
+        ownerCrease: -1,
+        hasCutoutOverlay: false
+      });
+    }
+    cells.push(row);
+  }
+
+  for (const cIdx of foldedOrder) {
+    const c = lvl.creases[cIdx];
+    const snap = cells.map(r => r.map(cell => ({ ...cell })));
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        if (snap[y][x].hidden) continue;
+        if (!isOnFlap(c, x, y)) continue;
+        const dst = mirrorCoord(c, x, y);
+        cells[y][x].hidden = true;
+        if (dst.x >= 0 && dst.x < lvl.cols && dst.y >= 0 && dst.y < lvl.rows) {
+          const srcTile = snap[y][x].tile;
+          if (srcTile !== 'O') {
+            cells[dst.y][dst.x].tile = srcTile;
+            cells[dst.y][dst.x].layerDepth = snap[dst.y][dst.x].layerDepth + 1;
+            cells[dst.y][dst.x].ownerCrease = cIdx;
+          } else {
+            cells[dst.y][dst.x].hasCutoutOverlay = true;
+          }
+        }
+      }
+    }
+  }
+  return cells;
+}
+
+function isOnFlap(c, x, y) {
+  if (c.axis === 'v') return c.dir === 'R2L' ? x >= c.pos : x < c.pos;
+  return c.dir === 'B2T' ? y >= c.pos : y < c.pos;
+}
+
+function mirrorCoord(c, x, y) {
+  if (c.axis === 'v') return { x: 2 * c.pos - 1 - x, y };
+  return { x, y: 2 * c.pos - 1 - y };
+}
+
+function isSwitchActive(board, blocks) {
+  for (const b of blocks) {
+    if (board[b.y]?.[b.x]?.tile === 'S') return true;
+  }
+  return false;
+}
+
+function isWalkable(tile, switchOn) {
+  if (tile === '.' || tile === 'G' || tile === 'S') return true;
+  if (tile === 'D' && switchOn) return true;
+  return false;
+}
+
+function toggleCrease(cIdx) {
+  finishActiveAnims();
+  if (state.won) return;
+  const lvl = LEVELS[currentLevelIdx];
+  const c = lvl.creases[cIdx];
+  const isCurrentlyFolded = state.foldedOrder.includes(cIdx);
+
+  if (!isCurrentlyFolded) {
+    const curBoard = computeBoard(lvl, state.foldedOrder);
+    const entities = [
+      { kind: 'player', ref: state.player },
+      ...state.blocks.map((b, i) => ({ kind: 'block', idx: i, ref: b }))
+    ];
+
+    for (const ent of entities) {
+      if (!isOnFlap(c, ent.ref.x, ent.ref.y)) {
+        const src = mirrorCoord(c, ent.ref.x, ent.ref.y);
+        if (src.x >= 0 && src.x < lvl.cols && src.y >= 0 && src.y < lvl.rows) {
+          const srcCell = curBoard[src.y][src.x];
+          if (!srcCell.hidden && srcCell.tile !== 'O') {
+            sfx.blocked();
+            shakeCanvas();
+            const msg = `Can't fold — paper would cover the ${ent.kind === 'player' ? 'Player' : 'Crate'}!`;
+            showToast(msg);
+            setStatus(msg);
+            return;
+          }
+        }
+      }
+    }
+
+    const beforePlayer = { ...state.player };
+    const beforeBlocks = state.blocks.map(b => ({ ...b }));
+    const ridingPlayer = isOnFlap(c, state.player.x, state.player.y);
+    const ridingBlocks = state.blocks.map(b => isOnFlap(c, b.x, b.y));
+
+    const nextState = cloneState(state);
+    nextState.foldedOrder.push(cIdx);
+    const nextBoard = computeBoard(lvl, nextState.foldedOrder);
+
+    for (const ent of [nextState.player, ...nextState.blocks]) {
+      if (isOnFlap(c, ent.x, ent.y)) {
+        const dst = mirrorCoord(c, ent.x, ent.y);
+        if (dst.x < 0 || dst.x >= lvl.cols || dst.y < 0 || dst.y >= lvl.rows || nextBoard[dst.y][dst.x].hidden) {
+          sfx.blocked();
+          shakeCanvas();
+          showToast('Can\'t fold — that would push an object off the page!');
+          return;
+        }
+        ent.x = dst.x;
+        ent.y = dst.y;
+      }
+    }
+
+    undoStack.push(cloneState(state));
+    nextState.moves++;
+    state = nextState;
+    sfx.fold();
+    setStatus(`Folded: ${c.label}`);
+    foldAnim = {
+      startTime: performance.now(),
+      duration: 320,
+      crease: c,
+      cIdx,
+      isUnfold: false,
+      beforeBoard: curBoard,
+      afterBoard: nextBoard,
+      beforePlayer,
+      afterPlayer: { ...state.player },
+      beforeBlocks,
+      afterBlocks: state.blocks.map(b => ({ ...b })),
+      ridingPlayer,
+      ridingBlocks
+    };
+    renderUI();
+    startAnimLoop();
+  } else {
+    if (state.foldedOrder[state.foldedOrder.length - 1] !== cIdx) {
+      sfx.blocked();
+      shakeCanvas();
+      showToast('Unfold the most recent crease first!');
+      return;
+    }
+
+    const curBoard = computeBoard(lvl, state.foldedOrder);
+    const beforePlayer = { ...state.player };
+    const beforeBlocks = state.blocks.map(b => ({ ...b }));
+    const ridingPlayer = curBoard[state.player.y][state.player.x].ownerCrease === cIdx;
+    const ridingBlocks = state.blocks.map(b => curBoard[b.y][b.x].ownerCrease === cIdx);
+
+    const nextState = cloneState(state);
+    nextState.foldedOrder.pop();
+    const nextBoard = computeBoard(lvl, nextState.foldedOrder);
+
+    for (const ent of [nextState.player, ...nextState.blocks]) {
+      if (curBoard[ent.y][ent.x].ownerCrease === cIdx) {
+        const dst = mirrorCoord(c, ent.x, ent.y);
+        ent.x = dst.x;
+        ent.y = dst.y;
+      }
+    }
+
+    undoStack.push(cloneState(state));
+    nextState.moves++;
+    state = nextState;
+    sfx.unfold();
+    setStatus(`Unfolded: ${c.label}`);
+    foldAnim = {
+      startTime: performance.now(),
+      duration: 320,
+      crease: c,
+      cIdx,
+      isUnfold: true,
+      beforeBoard: curBoard,
+      afterBoard: nextBoard,
+      beforePlayer,
+      afterPlayer: { ...state.player },
+      beforeBlocks,
+      afterBlocks: state.blocks.map(b => ({ ...b })),
+      ridingPlayer,
+      ridingBlocks
+    };
+    renderUI();
+    startAnimLoop();
+  }
+}
+
+function tryMove(dx, dy) {
+  finishActiveAnims();
+  if (state.won) return;
+  const lvl = LEVELS[currentLevelIdx];
+  const board = computeBoard(lvl, state.foldedOrder);
+  const switchOn = isSwitchActive(board, state.blocks);
+
+  const nx = state.player.x + dx;
+  const ny = state.player.y + dy;
+  if (nx < 0 || nx >= lvl.cols || ny < 0 || ny >= lvl.rows) {
+    sfx.blocked();
+    showToast('Can\'t move off the edge of the page.');
+    return;
+  }
+  const targetCell = board[ny][nx];
+  if (targetCell.hidden || !isWalkable(targetCell.tile, switchOn)) {
+    sfx.blocked();
+    showToast(getBlockedTileReason(targetCell, switchOn));
+    return;
+  }
+
+  const fromPlayer = { ...state.player };
+  const fromBlocks = state.blocks.map(b => ({ ...b }));
+
+  const bIdx = state.blocks.findIndex(b => b.x === nx && b.y === ny);
+  if (bIdx !== -1) {
+    const bx = nx + dx;
+    const by = ny + dy;
+    if (bx < 0 || bx >= lvl.cols || by < 0 || by >= lvl.rows) {
+      sfx.blocked();
+      showToast('Can\'t push Crate off the page.');
+      return;
+    }
+    const bCell = board[by][bx];
+    const occupied = state.blocks.some(b => b.x === bx && b.y === by);
+    if (bCell.hidden || !isWalkable(bCell.tile, switchOn) || occupied) {
+      sfx.blocked();
+      showToast(occupied ? 'Can\'t push Crate — another Crate is in the way!' : `Can't push Crate: ${getBlockedTileReason(bCell, switchOn)}`);
+      return;
+    }
+    undoStack.push(cloneState(state));
+    state.blocks[bIdx].x = bx;
+    state.blocks[bIdx].y = by;
+    state.player.x = nx;
+    state.player.y = ny;
+    state.moves++;
+    sfx.push();
+  } else {
+    undoStack.push(cloneState(state));
+    state.player.x = nx;
+    state.player.y = ny;
+    state.moves++;
+    sfx.step();
+  }
+
+  const isGoalMove = !targetCell.hidden && targetCell.tile === 'G';
+  moveAnim = {
+    startTime: performance.now(),
+    duration: isGoalMove ? 185 : 120,
+    fromPlayer,
+    toPlayer: { ...state.player },
+    fromBlocks,
+    toBlocks: state.blocks.map(b => ({ ...b })),
+    isGoalMove
+  };
+
+  renderUI();
+  startAnimLoop();
+}
+
+function checkWin() {
+  if (state.won) return;
+  const lvl = LEVELS[currentLevelIdx];
+  const board = computeBoard(lvl, state.foldedOrder);
+  const cell = board[state.player.y][state.player.x];
+  if (!cell.hidden && cell.tile === 'G') {
+    state.won = true;
+    solvedLevels.add(currentLevelIdx);
+    sfx.portal();
+    winAnim = {
+      startTime: performance.now(),
+      duration: 680,
+      x: state.player.x,
+      y: state.player.y
+    };
+    renderUI();
+    startAnimLoop();
+  }
+}
+
+function showWinBanner() {
+  if (!state.won) return;
+  const lvl = LEVELS[currentLevelIdx];
+  sfx.win();
+  const banner = document.getElementById('winBanner');
+  const isLast = currentLevelIdx === LEVELS.length - 1;
+  document.getElementById('winTitle').textContent = isLast ? 'SKETCHBOOK COMPLETE!' : 'PAGE SEALED!';
+  document.getElementById('winDesc').textContent = isLast
+    ? `You solved all 5 levels of CREASE! Final page cleared in ${state.moves} moves.`
+    : `Cleared "${lvl.name}" in ${state.moves} moves.`;
+  document.getElementById('nextLevelBtn').style.display = isLast ? 'none' : 'inline-flex';
+  banner.classList.remove('show');
+  void banner.offsetWidth;
+  banner.classList.add('show');
+}
+
+function undo() {
+  finishActiveAnims(true);
+  if (undoStack.length === 0) return;
+  state = undoStack.pop();
+  document.getElementById('winBanner').classList.remove('show');
+  sfx.step();
+  setStatus('Undid last action.');
+  renderUI();
+  draw(performance.now());
+}
+
+function shakeCanvas() {
+  const c = document.getElementById('gameCanvas');
+  c.classList.remove('shake');
+  void c.offsetWidth;
+  c.classList.add('shake');
+}
+
+function setStatus(msg) {
+  document.getElementById('statusLine').textContent = msg;
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+}
+
+function getBlockedTileReason(cell, switchOn) {
+  if (cell.hidden) return 'That paper flap is folded away!';
+  if (cell.tile === '#') return 'Blocked by a Wall — try folding floor paper over it!';
+  if (cell.tile === '~') return 'Can\'t step into a Chasm — fold paper across it!';
+  if (cell.tile === 'O') return 'Can\'t stand on an open Cutout window!';
+  if (cell.tile === 'D' && !switchOn) return 'Gate is locked — push a Crate onto the Switch!';
+  return 'Path is blocked.';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// UI Rendering
+// ─────────────────────────────────────────────────────────────────────────────
+function renderUI() {
+  const lvl = LEVELS[currentLevelIdx];
+  document.getElementById('levelPill').textContent = `LVL ${currentLevelIdx + 1} / ${LEVELS.length}`;
+  document.getElementById('movesPill').textContent = `MOVES: ${state.moves}`;
+  document.getElementById('tutorialBadge').textContent = lvl.badge;
+  document.getElementById('levelTitle').textContent = lvl.name;
+  document.getElementById('levelHint').textContent = lvl.hint;
+  document.getElementById('solvedText').textContent = `${solvedLevels.size}/${LEVELS.length}`;
+  document.getElementById('progressFill').style.width = `${(solvedLevels.size / LEVELS.length) * 100}%`;
+
+  const lb = document.getElementById('levelButtons');
+  lb.innerHTML = '';
+  LEVELS.forEach((l, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'lvl-btn' + (i === currentLevelIdx ? ' active' : '');
+    const icon = solvedLevels.has(i) ? 'badge-check-on.png' : 'badge-check-off.png';
+    btn.innerHTML = `<img src="../../Common UI Assets/ui/${icon}" alt="" /> ${i + 1}`;
+    btn.onclick = () => loadLevel(i);
+    lb.appendChild(btn);
+  });
+
+  const fc = document.getElementById('foldControls');
+  fc.innerHTML = '';
+  lvl.creases.forEach((c, i) => {
+    const isFolded = state.foldedOrder.includes(i);
+    const btn = document.createElement('button');
+    btn.className = 'ui-btn' + (isFolded ? ' folded' : '');
+    btn.innerHTML = `[${i + 1}] ${isFolded ? 'Unfold' : c.label}`;
+    btn.onclick = () => toggleCrease(i);
+    fc.appendChild(btn);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Canvas Drawing (Tactile Origami Papercraft)
+// ─────────────────────────────────────────────────────────────────────────────
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Spritesheet Atlas (Assets/spritesheet.png — 4x3 grid, 362x362 cells)
+// ─────────────────────────────────────────────────────────────────────────────
+const spriteSheet = new Image();
+let spritesLoaded = false;
+spriteSheet.onload = () => {
+  spritesLoaded = true;
+  draw();
+};
+spriteSheet.src = 'Assets/spritesheet.png';
+
+const SPRITES = {
+  paper:        { sx: 51,   sy: 52,  sw: 279, sh: 276 }, // (0,0) Cream paper floor
+  paperLayered: { sx: 406,  sy: 51,  sw: 278, sh: 276 }, // (0,1) Folded diagonal paper
+  wall:         { sx: 761,  sy: 52,  sw: 280, sh: 276 }, // (0,2) Slate blue wall block
+  cutout:       { sx: 1119, sy: 51,  sw: 278, sh: 277 }, // (0,3) Dashed circular cutout
+  player:       { sx: 26,   sy: 396, sw: 328, sh: 292 }, // (1,0) Blue origami crane
+  goal:         { sx: 404,  sy: 397, sw: 279, sh: 285 }, // (1,1) Gold wax seal with star
+  block:        { sx: 761,  sy: 404, sw: 281, sh: 276 }, // (1,2) Kraft cardboard crate
+  void:         { sx: 1119, sy: 405, sw: 278, sh: 274 }, // (1,3) Torn paper pit
+  switchOff:    { sx: 51,   sy: 753, sw: 278, sh: 279 }, // (2,0) Red raised switch
+  switchOn:     { sx: 407,  sy: 752, sw: 275, sh: 280 }, // (2,1) Green pressed switch
+  gateClosed:   { sx: 759,  sy: 750, sw: 284, sh: 283 }, // (2,2) Red locked envelope
+  gateOpen:     { sx: 1119, sy: 749, sw: 280, sh: 283 }, // (2,3) Green origami archway
+};
+
+function drawSprite(ctx, key, dx, dy, dw, dh) {
+  const s = SPRITES[key];
+  if (!s || !spritesLoaded) return false;
+  ctx.drawImage(spriteSheet, s.sx, s.sy, s.sw, s.sh, dx, dy, dw, dh);
+  return true;
+}
+
+function drawCell(ctx, cell, px, py, tileSize, switchOn, skipShadow = false) {
+  if (cell.hidden) {
+    ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+    ctx.setLineDash([4, 4]);
+    roundRect(ctx, px + 3, py + 3, tileSize - 6, tileSize - 6, 4);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    return;
+  }
+
+  if (!skipShadow && cell.layerDepth > 0) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    roundRect(ctx, px + 5, py + 6, tileSize - 2, tileSize - 2, 5);
+    ctx.fill();
+  }
+
+  const t = cell.tile;
+  const tx = px + 1;
+  const ty = py + 1;
+  const ts = tileSize - 2;
+  const floorKey = cell.layerDepth > 0 ? 'paperLayered' : 'paper';
+
+  if (spritesLoaded) {
+    if (t === '~') {
+      drawSprite(ctx, 'void', tx, ty, ts, ts);
+    } else if (t === 'O') {
+      drawSprite(ctx, 'cutout', tx, ty, ts, ts);
+    } else if (t === '#') {
+      drawSprite(ctx, 'wall', tx, ty, ts, ts);
+    } else if (t === 'S') {
+      drawSprite(ctx, switchOn ? 'switchOn' : 'switchOff', tx, ty, ts, ts);
+    } else if (t === 'D') {
+      if (!switchOn) {
+        drawSprite(ctx, 'gateClosed', tx, ty, ts, ts);
+      } else {
+        drawSprite(ctx, floorKey, tx, ty, ts, ts);
+        drawSprite(ctx, 'gateOpen', tx, ty, ts, ts);
+      }
+    } else {
+      drawSprite(ctx, floorKey, tx, ty, ts, ts);
+      if (t === 'G') {
+        const cx = px + tileSize / 2;
+        const cy = py + tileSize / 2;
+        const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, tileSize * 0.44);
+        glow.addColorStop(0, 'rgba(244, 196, 78, 0.45)');
+        glow.addColorStop(1, 'rgba(244, 196, 78, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(cx, cy, tileSize * 0.44, 0, Math.PI * 2); ctx.fill();
+
+        const gw = tileSize * 0.8;
+        const gh = gw * (SPRITES.goal.sh / SPRITES.goal.sw);
+        drawSprite(ctx, 'goal', cx - gw / 2, cy - gh / 2, gw, gh);
+      }
+    }
+  } else {
+    if (t === '~') {
+      ctx.fillStyle = '#0f131a';
+      roundRect(ctx, px + 2, py + 2, tileSize - 4, tileSize - 4, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+      ctx.stroke();
+    } else if (t === 'O') {
+      ctx.fillStyle = cell.layerDepth > 0 ? '#e3d9c3' : '#f2ece0';
+      roundRect(ctx, px + 1, py + 1, tileSize - 2, tileSize - 2, 4);
+      ctx.fill();
+      ctx.fillStyle = '#11151d';
+      ctx.beginPath();
+      ctx.arc(px + tileSize / 2, py + tileSize / 2, tileSize * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#e06d53';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    } else {
+      const grad = ctx.createLinearGradient(px, py, px, py + tileSize);
+      if (cell.layerDepth > 0) {
+        grad.addColorStop(0, '#ebe2ce');
+        grad.addColorStop(1, '#dfd4bc');
+      } else {
+        grad.addColorStop(0, '#f7f2e7');
+        grad.addColorStop(1, '#ebe4d4');
+      }
+      ctx.fillStyle = grad;
+      roundRect(ctx, px + 1, py + 1, tileSize - 2, tileSize - 2, 4);
+      ctx.fill();
+      ctx.strokeStyle = cell.layerDepth > 0 ? '#b7aa8e' : '#d2c9b6';
+      ctx.stroke();
+    }
+
+    if (t === '#') {
+      const wGrad = ctx.createLinearGradient(px, py, px, py + tileSize);
+      wGrad.addColorStop(0, '#444d60');
+      wGrad.addColorStop(1, '#2b313e');
+      ctx.fillStyle = wGrad;
+      roundRect(ctx, px + 5, py + 5, tileSize - 10, tileSize - 10, 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+      ctx.stroke();
+    } else if (t === 'G') {
+      const cx = px + tileSize / 2;
+      const cy = py + tileSize / 2;
+      const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, tileSize * 0.42);
+      glow.addColorStop(0, 'rgba(244, 196, 78, 0.55)');
+      glow.addColorStop(1, 'rgba(244, 196, 78, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(cx, cy, tileSize * 0.42, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = '#f4c44e';
+      ctx.beginPath(); ctx.arc(cx, cy, tileSize * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#9e6f12';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(cx, cy, tileSize * 0.17, 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 1;
+    } else if (t === 'S') {
+      ctx.fillStyle = switchOn ? '#6ad37f' : '#e06d53';
+      roundRect(ctx, px + tileSize * 0.24, py + tileSize * 0.24, tileSize * 0.52, tileSize * 0.52, 5);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.stroke();
+    } else if (t === 'D') {
+      if (!switchOn) {
+        ctx.fillStyle = '#7d3030';
+        roundRect(ctx, px + 6, py + 6, tileSize - 12, tileSize - 12, 5);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+        ctx.stroke();
+        const cx = px + tileSize / 2;
+        const cy = py + tileSize / 2;
+        ctx.strokeStyle = '#f4efe4';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(cx, cy - 4, 6, Math.PI, 0);
+        ctx.stroke();
+        ctx.fillStyle = '#f4efe4';
+        roundRect(ctx, cx - 8, cy - 3, 16, 12, 3);
+        ctx.fill();
+        ctx.fillStyle = '#7d3030';
+        ctx.beginPath(); ctx.arc(cx, cy + 3, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = 1;
+      } else {
+        ctx.strokeStyle = '#6ad37f';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([4, 3]);
+        roundRect(ctx, px + 8, py + 8, tileSize - 16, tileSize - 16, 5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.lineWidth = 1;
+      }
+    }
+  }
+
+  if (cell.hasCutoutOverlay) {
+    ctx.strokeStyle = '#e06d53';
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([4, 3]);
+    roundRect(ctx, px + 4, py + 4, tileSize - 8, tileSize - 8, 5);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1;
+  }
+}
+
+function drawBlock(ctx, px, py, tileSize) {
+  ctx.fillStyle = 'rgba(0,0,0,0.3)';
+  roundRect(ctx, px + 8, py + 11, tileSize - 14, tileSize - 14, 6);
+  ctx.fill();
+
+  if (spritesLoaded) {
+    const pad = tileSize * 0.08;
+    drawSprite(ctx, 'block', px + pad, py + pad, tileSize - pad * 2, tileSize - pad * 2);
+    return;
+  }
+
+  const bGrad = ctx.createLinearGradient(px, py, px, py + tileSize);
+  bGrad.addColorStop(0, '#a87449');
+  bGrad.addColorStop(1, '#734b2b');
+  ctx.fillStyle = bGrad;
+  roundRect(ctx, px + 8, py + 8, tileSize - 16, tileSize - 16, 6);
+  ctx.fill();
+  ctx.strokeStyle = '#e6c29f';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Cross-brace lines so it reads immediately as a pushable wooden crate
+  ctx.strokeStyle = 'rgba(230, 194, 159, 0.45)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(px + 13, py + 13); ctx.lineTo(px + tileSize - 13, py + tileSize - 13);
+  ctx.moveTo(px + tileSize - 13, py + 13); ctx.lineTo(px + 13, py + tileSize - 13);
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+function drawPlayer(ctx, cx, cy, tileSize, hopY = 0) {
+  // Ground shadow shrinks slightly during hop
+  const shadowScale = Math.max(0.75, 1 - hopY / 28);
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + tileSize * 0.28, tileSize * 0.28 * shadowScale, tileSize * 0.11 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const py = cy - hopY;
+  if (spritesLoaded) {
+    const pw = tileSize * 0.88;
+    const ph = pw * (SPRITES.player.sh / SPRITES.player.sw);
+    drawSprite(ctx, 'player', cx - pw / 2, py - ph / 2 - tileSize * 0.02, pw, ph);
+    return;
+  }
+
+  const pGrad = ctx.createRadialGradient(cx - 4, py - 5, 2, cx, py, tileSize * 0.3);
+  pGrad.addColorStop(0, '#55a2ff');
+  pGrad.addColorStop(1, '#2167c9');
+  ctx.fillStyle = pGrad;
+  ctx.beginPath();
+  ctx.arc(cx, py, tileSize * 0.28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.lineWidth = 1;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(cx - 4.5, py - 2, 2.5, 0, Math.PI * 2);
+  ctx.arc(cx + 4.5, py - 2, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawPortalVanish(ctx, cx, cy, tileSize, rawT) {
+  const t = Math.max(0, Math.min(1, rawT));
+  // Phase envelopes: open (0..0.3), swirl & pull (0.25..0.8), snap shut (0.75..1.0)
+  const ringOpen = Math.max(0, t < 0.3 ? easeOutCubic(t / 0.3) : (t > 0.72 ? 1 - easeInCubic((t - 0.72) / 0.28) : 1));
+  const spin = t * Math.PI * 4.5;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Soft golden-cyan portal glow
+  const glowR = Math.max(2, tileSize * (0.52 * ringOpen + 0.08));
+  const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, glowR);
+  glow.addColorStop(0, `rgba(255, 244, 196, ${0.85 * ringOpen})`);
+  glow.addColorStop(0.45, `rgba(244, 196, 78, ${0.55 * ringOpen})`);
+  glow.addColorStop(0.8, `rgba(85, 162, 255, ${0.28 * ringOpen})`);
+  glow.addColorStop(1, 'rgba(85, 162, 255, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer rotating portal ring
+  ctx.save();
+  ctx.rotate(spin);
+  ctx.strokeStyle = `rgba(244, 196, 78, ${0.9 * ringOpen})`;
+  ctx.lineWidth = 3;
+  ctx.setLineDash([tileSize * 0.16, tileSize * 0.1]);
+  ctx.beginPath();
+  ctx.arc(0, 0, tileSize * 0.4 * ringOpen, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Inner counter-rotating cyan vortex ring
+  ctx.save();
+  ctx.rotate(-spin * 1.4);
+  ctx.strokeStyle = `rgba(110, 195, 255, ${0.85 * ringOpen})`;
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([tileSize * 0.1, tileSize * 0.09]);
+  ctx.beginPath();
+  ctx.arc(0, 0, tileSize * 0.27 * ringOpen, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+  ctx.setLineDash([]);
+
+  // Spiraling portal motes
+  const moteCount = 8;
+  for (let i = 0; i < moteCount; i++) {
+    const baseAngle = (i / moteCount) * Math.PI * 2 + spin * 0.9;
+    const dist = tileSize * (0.44 * (1 - t * 0.85) + 0.05);
+    const mx = Math.cos(baseAngle) * dist;
+    const my = Math.sin(baseAngle) * dist;
+    const moteAlpha = Math.sin(t * Math.PI) * 0.95;
+    ctx.fillStyle = i % 2 === 0 ? `rgba(255, 232, 145, ${moteAlpha})` : `rgba(120, 200, 255, ${moteAlpha})`;
+    ctx.beginPath();
+    ctx.arc(mx, my, 2.5 + (1 - t) * 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Player being pulled & spun into the portal
+  if (t < 0.82) {
+    const pt = t / 0.82;
+    const scale = Math.max(0, 1 - easeInCubic(pt));
+    const liftY = Math.sin(pt * Math.PI) * 6;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - pt * pt);
+    ctx.translate(0, -liftY);
+    ctx.rotate(easeInCubic(pt) * Math.PI * 3);
+    ctx.scale(scale, scale);
+    drawPlayer(ctx, 0, 0, tileSize, 0);
+    ctx.restore();
+  }
+
+  // Final bright flash ring as portal snaps shut
+  if (t > 0.68) {
+    const ft = (t - 0.68) / 0.32;
+    ctx.strokeStyle = `rgba(255, 248, 210, ${(1 - ft) * 0.9})`;
+    ctx.lineWidth = 3 * (1 - ft) + 0.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, tileSize * (0.12 + ft * 0.42), 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function draw(now = performance.now()) {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const lvl = LEVELS[currentLevelIdx];
+  const board = computeBoard(lvl, state.foldedOrder);
+  const switchOn = isSwitchActive(board, state.blocks);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const pad = 36;
+  const tileSize = Math.min(
+    Math.floor((canvas.width - pad * 2) / lvl.cols),
+    Math.floor((canvas.height - pad * 2) / lvl.rows),
+    72
+  );
+  const boardW = tileSize * lvl.cols;
+  const boardH = tileSize * lvl.rows;
+  const ox = Math.floor((canvas.width - boardW) / 2);
+  const oy = Math.floor((canvas.height - boardH) / 2);
+
+  // Subtle cutting-mat grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  for (let gx = 0; gx < canvas.width; gx += 24) {
+    ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, canvas.height); ctx.stroke();
+  }
+  for (let gy = 0; gy < canvas.height; gy += 24) {
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(canvas.width, gy); ctx.stroke();
+  }
+
+  if (foldAnim) {
+    const rawT = Math.min(1, (now - foldAnim.startTime) / foldAnim.duration);
+    const t = easeInOutCubic(rawT);
+    const c = foldAnim.crease;
+    const baseBoard = foldAnim.isUnfold ? foldAnim.afterBoard : foldAnim.beforeBoard;
+    const baseSwitchOn = isSwitchActive(baseBoard, foldAnim.beforeBlocks);
+
+    // 1. Draw stationary half & ghost outlines for the flap side
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        const px = ox + x * tileSize;
+        const py = oy + y * tileSize;
+        if (isOnFlap(c, x, y)) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.09)';
+          ctx.setLineDash([4, 4]);
+          roundRect(ctx, px + 3, py + 3, tileSize - 6, tileSize - 6, 4);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          drawCell(ctx, baseBoard[y][x], px, py, tileSize, baseSwitchOn);
+        }
+      }
+    }
+
+    // Draw non-riding entities on the stationary half
+    foldAnim.beforeBlocks.forEach((b, i) => {
+      if (!foldAnim.ridingBlocks[i]) {
+        drawBlock(ctx, ox + b.x * tileSize, oy + b.y * tileSize, tileSize);
+      }
+    });
+    if (!foldAnim.ridingPlayer) {
+      const p = foldAnim.beforePlayer;
+      drawPlayer(ctx, ox + p.x * tileSize + tileSize / 2, oy + p.y * tileSize + tileSize / 2, tileSize, 0);
+    }
+
+    // 2. Draw hinged 3D-perspective swinging flap
+    // Fold: t 0 -> 1 maps angle 0 -> PI (scale cos: 1 -> 0 -> -1)
+    // Unfold: reverse (scale cos: -1 -> 0 -> 1)
+    const angle = foldAnim.isUnfold ? (1 - t) * Math.PI : t * Math.PI;
+    const scale = Math.cos(angle);
+    const shadeAlpha = Math.sin(angle) * 0.28; // darken slightly as paper lifts upright
+
+    ctx.save();
+    if (c.axis === 'v') {
+      const hingeX = ox + c.pos * tileSize;
+      ctx.translate(hingeX, 0);
+      ctx.scale(scale, 1);
+      ctx.translate(-hingeX, 0);
+    } else {
+      const hingeY = oy + c.pos * tileSize;
+      ctx.translate(0, hingeY);
+      ctx.scale(1, scale);
+      ctx.translate(0, -hingeY);
+    }
+
+    // Draw the flap tiles from the unfolded source board
+    const flapSourceBoard = foldAnim.isUnfold ? foldAnim.afterBoard : foldAnim.beforeBoard;
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        if (!isOnFlap(c, x, y)) continue;
+        const cell = flapSourceBoard[y][x];
+        if (cell.hidden) continue;
+        const px = ox + x * tileSize;
+        const py = oy + y * tileSize;
+        drawCell(ctx, cell, px, py, tileSize, baseSwitchOn, true);
+        if (shadeAlpha > 0.01) {
+          ctx.fillStyle = `rgba(0, 0, 0, ${shadeAlpha.toFixed(3)})`;
+          roundRect(ctx, px + 1, py + 1, tileSize - 2, tileSize - 2, 4);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Draw riding entities attached to the swinging flap
+    const ridingSrcBlocks = foldAnim.isUnfold ? foldAnim.afterBlocks : foldAnim.beforeBlocks;
+    ridingSrcBlocks.forEach((b, i) => {
+      if (foldAnim.ridingBlocks[i]) {
+        drawBlock(ctx, ox + b.x * tileSize, oy + b.y * tileSize, tileSize);
+      }
+    });
+    if (foldAnim.ridingPlayer) {
+      const p = foldAnim.isUnfold ? foldAnim.afterPlayer : foldAnim.beforePlayer;
+      drawPlayer(ctx, ox + p.x * tileSize + tileSize / 2, oy + p.y * tileSize + tileSize / 2, tileSize, 0);
+    }
+    ctx.restore();
+  } else {
+    // Normal static / move-interpolated rendering
+    for (let y = 0; y < lvl.rows; y++) {
+      for (let x = 0; x < lvl.cols; x++) {
+        drawCell(ctx, board[y][x], ox + x * tileSize, oy + y * tileSize, tileSize, switchOn);
+      }
+    }
+
+    let moveT = 1;
+    if (moveAnim) {
+      moveT = easeOutCubic(Math.min(1, (now - moveAnim.startTime) / moveAnim.duration));
+    }
+
+    // Draw Blocks (interpolated)
+    state.blocks.forEach((b, i) => {
+      let bx = b.x, by = b.y;
+      if (moveAnim && moveAnim.fromBlocks[i]) {
+        bx = moveAnim.fromBlocks[i].x + (moveAnim.toBlocks[i].x - moveAnim.fromBlocks[i].x) * moveT;
+        by = moveAnim.fromBlocks[i].y + (moveAnim.toBlocks[i].y - moveAnim.fromBlocks[i].y) * moveT;
+      }
+      drawBlock(ctx, ox + bx * tileSize, oy + by * tileSize, tileSize);
+    });
+
+    // Draw Player (interpolated + subtle hop arc, or portal vanish on win)
+    if (winAnim) {
+      const wt = Math.max(0, Math.min(1, (now - winAnim.startTime) / winAnim.duration));
+      drawPortalVanish(ctx, ox + winAnim.x * tileSize + tileSize / 2, oy + winAnim.y * tileSize + tileSize / 2, tileSize, wt);
+    } else if (!state.won) {
+      let px = state.player.x, py = state.player.y, hopY = 0;
+      if (moveAnim) {
+        px = moveAnim.fromPlayer.x + (moveAnim.toPlayer.x - moveAnim.fromPlayer.x) * moveT;
+        py = moveAnim.fromPlayer.y + (moveAnim.toPlayer.y - moveAnim.fromPlayer.y) * moveT;
+        const hopHeight = moveAnim.isGoalMove ? 14 : 7;
+        hopY = Math.sin(moveT * Math.PI) * hopHeight;
+      }
+      drawPlayer(ctx, ox + px * tileSize + tileSize / 2, oy + py * tileSize + tileSize / 2, tileSize, hopY);
+    }
+  }
+
+  // Draw Crease Lines + Numbered Badges on top
+  lvl.creases.forEach((c, i) => {
+    const active = state.foldedOrder.includes(i);
+    const color = active ? '#f4c44e' : '#e06d53';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    if (c.axis === 'v') {
+      const cx = ox + c.pos * tileSize;
+      ctx.moveTo(cx, oy - 14);
+      ctx.lineTo(cx, oy + boardH + 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      roundRect(ctx, cx - 12, oy - 28, 24, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = '#141820';
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), cx, oy - 19);
+    } else {
+      const cy = oy + c.pos * tileSize;
+      ctx.moveTo(ox - 14, cy);
+      ctx.lineTo(ox + boardW + 14, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = color;
+      roundRect(ctx, ox - 32, cy - 9, 22, 18, 5);
+      ctx.fill();
+      ctx.fillStyle = '#141820';
+      ctx.font = 'bold 11px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(i + 1), ox - 21, cy);
+    }
+    ctx.lineWidth = 1;
+  });
+
+  // Tutorial callout labels (shown on Levels 1-4 while unfolded so player learns each object)
+  if (!foldAnim && state.foldedOrder.length === 0 && lvl.labels && lvl.labels.length > 0) {
+    ctx.font = '800 9px Segoe UI, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const lbl of lvl.labels) {
+      const cx = ox + lbl.x * tileSize + tileSize / 2;
+      const cy = oy + lbl.y * tileSize + tileSize - 8;
+      const w = Math.max(36, ctx.measureText(lbl.text).width + 10);
+      ctx.fillStyle = 'rgba(14, 17, 22, 0.85)';
+      roundRect(ctx, cx - w / 2, cy - 7, w, 14, 4);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(244, 196, 78, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#f4c44e';
+      ctx.fillText(lbl.text, cx, cy + 0.5);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Input Bindings
+// ─────────────────────────────────────────────────────────────────────────────
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k === 'arrowup' || k === 'w') { e.preventDefault(); tryMove(0, -1); }
+  else if (k === 'arrowdown' || k === 's') { e.preventDefault(); tryMove(0, 1); }
+  else if (k === 'arrowleft' || k === 'a') { e.preventDefault(); tryMove(-1, 0); }
+  else if (k === 'arrowright' || k === 'd') { e.preventDefault(); tryMove(1, 0); }
+  else if (k === '1' || k === ' ') { e.preventDefault(); if (LEVELS[currentLevelIdx].creases[0]) toggleCrease(0); }
+  else if (k === '2') { e.preventDefault(); if (LEVELS[currentLevelIdx].creases[1]) toggleCrease(1); }
+  else if (k === 'z') { e.preventDefault(); undo(); }
+  else if (k === 'r') { e.preventDefault(); loadLevel(currentLevelIdx); }
+});
+
+document.getElementById('undoBtn').onclick = undo;
+document.getElementById('resetBtn').onclick = () => loadLevel(currentLevelIdx);
+document.getElementById('nextLevelBtn').onclick = () => {
+  if (currentLevelIdx < LEVELS.length - 1) loadLevel(currentLevelIdx + 1);
+};
+
+loadLevel(0);
+</script>
+</body>
+</html>

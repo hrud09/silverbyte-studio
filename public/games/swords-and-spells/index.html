@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Swords &amp; Spells — Forge, Raid &amp; Dungeon Prototype</title>
+<style>
+  :root {
+    --bg: #111317;
+    --panel: #1b1e23;
+    --panel-deep: #121519;
+    --border: #323740;
+    --text: #eef1f5;
+    --muted: #939ca6;
+    --gold: #f5c518;
+    --orange: #ff6a1a;
+    --accent: #ff5a1f;
+    --red: #ef4444;
+    --green: #39d926;
+    --cyan: #27b4b8;
+    --spell: #c084fc;
+    --spell-glow: rgba(192, 132, 252, 0.45);
+    --book: #f59e0b;
+    --book-glow: rgba(245, 158, 11, 0.4);
+    --sword: #38bdf8;
+    --sword-glow: rgba(56, 189, 248, 0.35);
+  }
+  * { box-sizing: border-box; user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #232730 0%, var(--bg) 68%);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px;
+  }
+  .shell {
+    position: relative;
+    width: 100%;
+    max-width: 1020px;
+    background: linear-gradient(180deg, #272b32 0%, #1a1d22 100%);
+    border: 3px solid #0b0d10;
+    border-radius: 20px;
+    box-shadow:
+      0 22px 50px rgba(0, 0, 0, 0.65),
+      inset 0 2px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -3px 0 rgba(0, 0, 0, 0.5);
+    padding: clamp(12px, 2vw, 20px);
+    overflow: hidden;
+  }
+
+  /* Header — Dark Industrial Style */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    background: #14171c;
+    border: 2px solid #0b0d10;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.06);
+    border-radius: 14px;
+    padding: 10px 14px;
+    margin-bottom: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    height: 38px; width: 38px; object-fit: contain;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.6));
+  }
+  .brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+  .brand h1 {
+    margin: 0; font-size: 1.3rem; font-weight: 900; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--gold); text-shadow: 0 2px 0 #000;
+  }
+  .brand span {
+    font-size: 0.68rem; color: var(--muted); font-weight: 600;
+    letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .hud { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .pill {
+    background: url('../../Common UI Assets/ui/pill-dot.png') center / 100% 100% no-repeat;
+    padding: 6px 12px 6px 20px; font-size: 0.76rem; font-weight: 700;
+    color: var(--muted); display: flex; align-items: center; gap: 4px;
+    text-shadow: 0 1px 2px #000; min-height: 32px;
+  }
+  .pill.star-pill {
+    background-image: url('../../Common UI Assets/ui/pill-star.png');
+    padding-left: 24px;
+  }
+  .pill strong { color: var(--text); font-weight: 800; }
+  .pill strong.gold-val { color: var(--gold); }
+
+  .btn {
+    background: url('../../Common UI Assets/ui/btn-yellow.png') center / 100% 100% no-repeat;
+    color: #141619; border: none; padding: 8px 16px; font-size: 0.8rem;
+    font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; min-height: 34px; transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  .btn:hover:not(:disabled) { filter: brightness(1.08); }
+  .btn:active:not(:disabled) { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; filter: grayscale(0.6); }
+  .btn.secondary {
+    background-image: url('../../Common UI Assets/ui/btn-dark.png');
+    color: var(--text); text-shadow: 0 1px 2px #000;
+  }
+  .btn.active-tab {
+    background-image: url('../../Common UI Assets/ui/btn-yellow.png');
+    color: #141619; text-shadow: none;
+  }
+  .btn.danger {
+    background: linear-gradient(180deg, #b91c1c, #7f1d1d);
+    color: #fff; border-radius: 8px; border: 1px solid #ef4444;
+  }
+  .btn-icon {
+    background: transparent; border: none; padding: 0; width: 32px; height: 32px;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .btn-icon img { width: 30px; height: 30px; object-fit: contain; }
+  .btn-inline-icon { width: 14px; height: 14px; object-fit: contain; }
+
+  /* Primary Mode Navigation */
+  .mode-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; flex-wrap: wrap; margin-bottom: 12px;
+    background: #15181e; border: 2px solid #0b0d10; border-radius: 12px; padding: 8px 12px;
+  }
+  .mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .xp-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .xp-meter {
+    display: flex; align-items: center; gap: 6px; font-size: 0.72rem;
+    font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text);
+  }
+  .bar-track {
+    position: relative; width: 120px; height: 24px;
+    background: url('../../Common UI Assets/ui/bar-track.png') center / 100% 100% no-repeat;
+    padding: 5px 9px; display: flex; align-items: center;
+  }
+  .bar-fill-clip { width: 100%; height: 100%; overflow: hidden; border-radius: 999px; }
+  .bar-fill {
+    height: 100%; width: 0%;
+    background: url('../../Common UI Assets/ui/bar-fill-green.png') left center / 102px 100% no-repeat;
+    transition: width 0.25s ease;
+  }
+  .mini-btn {
+    background: url('../../Common UI Assets/ui/keycap-solid.png') center / 100% 100% no-repeat;
+    border: none; color: #fff; font-weight: 900; font-size: 0.82rem;
+    width: 26px; height: 26px; cursor: pointer; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  /* ================= RAID / MAP VIEW ================= */
+  .map-header-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    flex-wrap: wrap; background: #14171c; border: 2px solid #0b0d10;
+    border-radius: 12px; padding: 10px 14px; margin-bottom: 10px;
+  }
+  .map-title-group h2 {
+    margin: 0; font-size: 1.05rem; font-weight: 900; color: var(--gold); text-transform: uppercase;
+  }
+  .map-title-group p { margin: 2px 0 0; font-size: 0.74rem; color: var(--muted); }
+  .dungeon-stepper { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .dungeon-node {
+    padding: 5px 10px; border-radius: 8px; font-size: 0.72rem; font-weight: 800;
+    background: #1d222b; border: 2px solid #2e3542; color: var(--muted);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .dungeon-node.cleared { border-color: var(--green); color: #86efac; background: #122418; }
+  .dungeon-node.current { border-color: var(--gold); color: var(--gold); background: #262012; box-shadow: 0 0 10px rgba(245,197,24,0.25); }
+  .dungeon-node.boss-node { border-color: #7f1d1d; }
+  .dungeon-node.boss-node.current { border-color: var(--red); color: #fca5a5; background: #2b1315; }
+
+  .buffs-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    margin-bottom: 10px; min-height: 28px;
+  }
+  .buff-chip {
+    font-size: 0.7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px;
+    background: #1d2635; border: 1px solid var(--cyan); color: #67e8f9;
+  }
+
+  /* Arena */
+  .arena-box {
+    position: relative;
+    background: radial-gradient(circle at 50% 35%, rgba(239, 68, 68, 0.09) 0%, #0e1116 70%);
+    border: 3px solid #090b0e; border-radius: 14px; padding: 14px;
+    margin-bottom: 10px; min-height: 300px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .arena-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    border-bottom: 1px solid #232832; padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .wave-info { font-size: 0.84rem; font-weight: 800; color: var(--text); }
+  .wave-info span { color: var(--gold); }
+  .wave-sub { font-size: 0.72rem; color: var(--muted); }
+
+  .player-hp-wrap {
+    display: flex; align-items: center; gap: 8px; min-width: 210px;
+  }
+  .hp-bar-outer {
+    flex: 1; height: 16px; background: #0a0c10; border: 1px solid #2e3440;
+    border-radius: 999px; overflow: hidden; position: relative;
+  }
+  .hp-bar-inner {
+    height: 100%; background: linear-gradient(90deg, #16a34a, #4ade80);
+    transition: width 0.18s ease;
+  }
+  .hp-bar-inner.low { background: linear-gradient(90deg, #b91c1c, #ef4444); }
+  .hp-text {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 0.66rem; font-weight: 900; color: #fff; text-shadow: 0 1px 2px #000;
+  }
+
+  .monsters-stage {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: flex-end;
+    min-height: 175px; padding: 8px 4px; position: relative;
+  }
+  .monster-card {
+    position: relative; width: 124px; background: linear-gradient(180deg, #21252f, #14171d);
+    border: 2px solid #323946; border-radius: 12px; padding: 8px 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; transition: transform 0.1s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .monster-card.targeted {
+    border-color: var(--gold); box-shadow: 0 0 14px rgba(245, 197, 24, 0.35);
+  }
+  .monster-card.miniboss {
+    width: 148px; border-color: var(--orange);
+    background: linear-gradient(180deg, #2d1f18, #171316);
+    box-shadow: 0 0 16px rgba(255, 106, 26, 0.3);
+  }
+  .monster-card.mapboss {
+    width: 186px; border-color: var(--red);
+    background: linear-gradient(180deg, #361419, #180f12);
+    box-shadow: 0 0 24px rgba(239, 68, 68, 0.45);
+  }
+  .monster-card.hit-flash { animation: mHit 0.18s ease; }
+  @keyframes mHit {
+    0% { transform: scale(1); filter: brightness(1); }
+    40% { transform: scale(0.93) translateX(4px); filter: brightness(2.1); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+  .monster-card.attacking { animation: mAtk 0.28s ease; }
+  @keyframes mAtk {
+    0% { transform: translateY(0); }
+    45% { transform: translateY(10px) scale(1.06); border-color: #ef4444; }
+    100% { transform: translateY(0); }
+  }
+  .m-badges {
+    width: 100%; display: flex; justify-content: space-between; font-size: 0.6rem; font-weight: 900;
+  }
+  .m-lvl { background: #0d1014; color: var(--gold); padding: 1px 5px; border-radius: 4px; }
+  .m-grade { background: #0d1014; color: #94a3b8; padding: 1px 5px; border-radius: 4px; }
+  .m-grade.g-2 { color: #4ade80; }
+  .m-grade.g-3 { color: #38bdf8; }
+  .m-grade.g-boss { color: #fca5a5; background: #450a0a; }
+  .m-art {
+    width: 76px; height: 76px; display: flex; align-items: center; justify-content: center;
+  }
+  .miniboss .m-art { width: 92px; height: 92px; }
+  .mapboss .m-art { width: 122px; height: 122px; }
+  .m-art img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.65)); }
+  .m-name { font-size: 0.7rem; font-weight: 800; text-align: center; color: var(--text); line-height: 1.1; }
+  .m-hp-bar {
+    width: 100%; height: 12px; background: #0a0c10; border-radius: 999px;
+    overflow: hidden; position: relative; border: 1px solid #2b313c;
+  }
+  .m-hp-fill { height: 100%; background: linear-gradient(90deg, #dc2626, #f87171); transition: width 0.14s ease; }
+  .m-hp-txt {
+    position: absolute; inset: 0; font-size: 0.58rem; font-weight: 900; color: #fff;
+    display: flex; align-items: center; justify-content: center; text-shadow: 0 1px 1px #000;
+  }
+  .m-atk-bar {
+    width: 100%; height: 6px; background: #0a0c10; border-radius: 999px; overflow: hidden; margin-top: 2px;
+  }
+  .m-atk-fill { height: 100%; background: linear-gradient(90deg, #f59e0b, #ef4444); width: 0%; }
+  .m-atk-tag { font-size: 0.58rem; font-weight: 800; color: #fca5a5; }
+
+  .float-dmg {
+    position: absolute; top: 18%; left: 50%; transform: translateX(-50%);
+    font-size: 1rem; font-weight: 900; color: #fde047; text-shadow: 0 2px 4px #000;
+    pointer-events: none; animation: floatUp 0.65s ease-out forwards; z-index: 10;
+  }
+  .float-dmg.crit { color: #ff5a1f; font-size: 1.2rem; }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(0.95); }
+  }
+
+  .arena-box.shake { animation: arenaShake 0.24s ease; }
+  @keyframes arenaShake {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-5px, 3px); }
+    50% { transform: translate(5px, -3px); }
+    75% { transform: translate(-3px, 2px); }
+  }
+  .m-atk-bar.special-charging {
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+    border: 1px solid #fca5a5;
+  }
+  .m-atk-bar.special-charging .m-atk-fill {
+    background: linear-gradient(90deg, #ef4444, #fde047);
+  }
+  .m-status-row {
+    display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; min-height: 14px;
+  }
+  .m-status-pill {
+    font-size: 0.56rem; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+    background: #3b120e; color: #fdba74; border: 1px solid #f97316;
+  }
+  .m-trait-pill {
+    font-size: 0.54rem; font-weight: 900; padding: 1px 4px; border-radius: 4px;
+    background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+  }
+  .m-trait-armored { background: #1e293b; color: #cbd5e1; border-color: #94a3b8; }
+  .m-trait-fast    { background: #422006; color: #fde047; border-color: #eab308; }
+  .m-trait-regen   { background: #052e16; color: #86efac; border-color: #22c55e; }
+  .m-trait-swarm   { background: #3b0764; color: #e9d5ff; border-color: #a855f7; }
+  .trait-pill {
+    font-size: 0.56rem; font-weight: 900; padding: 1px 5px; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.03em; margin-top: 1px;
+  }
+  .trait-flame { background: #431407; color: #fdba74; border: 1px solid #f97316; }
+  .trait-frost { background: #083344; color: #67e8f9; border: 1px solid #06b6d4; }
+  .trait-storm { background: #2e1065; color: #d8b4fe; border: 1px solid #a855f7; }
+  .trait-ward  { background: #064e3b; color: #6ee7b7; border: 1px solid #10b981; }
+  .trait-void  { background: #3b0764; color: #f0abfc; border: 1px solid #d946ef; }
+  .trait-steel { background: #1e293b; color: #cbd5e1; border: 1px solid #475569; }
+  .shield-pill {
+    font-size: 0.7rem; font-weight: 900; color: #67e8f9; background: #083344;
+    border: 1px solid #06b6d4; padding: 3px 8px; border-radius: 999px;
+  }
+  .float-dmg.status-txt { font-size: 0.72rem; color: #67e8f9; top: 6%; }
+  .combat-log {
+    font-size: 0.74rem; color: var(--muted); text-align: center;
+    padding: 5px 8px; background: #13161c; border-radius: 8px; border: 1px solid #232833;
+    margin-top: 8px;
+  }
+  .combat-log strong { color: var(--gold); }
+
+  /* 6-Sword Combat Deck Bar */
+  .raid-deck-bar {
+    background: #14171c; border: 2px solid #0b0d10; border-radius: 14px; padding: 10px 12px;
+  }
+  .raid-deck-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;
+  }
+  .raid-deck-head span { font-size: 0.78rem; font-weight: 800; color: var(--text); }
+  .raid-deck-grid {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;
+  }
+  @media (max-width: 760px) { .raid-deck-grid { grid-template-columns: repeat(3, 1fr); } }
+  .deck-sword-btn {
+    position: relative; background: linear-gradient(180deg, #222733, #14171e);
+    border: 2px solid var(--sword); border-radius: 10px; padding: 6px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; overflow: hidden; transition: transform 0.08s ease, box-shadow 0.15s ease;
+  }
+  .deck-sword-btn:hover:not(.on-cd):not(.empty-slot) {
+    transform: translateY(-2px); box-shadow: 0 0 12px var(--sword-glow);
+  }
+  .deck-sword-btn.on-cd { opacity: 0.65; cursor: default; border-color: #363d4a; }
+  .deck-sword-btn.empty-slot { border-style: dashed; border-color: #343b46; opacity: 0.6; }
+  .deck-key {
+    position: absolute; top: 3px; left: 5px; font-size: 0.6rem; font-weight: 900;
+    color: var(--gold); background: #0b0d10; padding: 0 4px; border-radius: 3px;
+  }
+  .deck-cd-mask {
+    position: absolute; bottom: 0; left: 0; right: 0; background: rgba(10, 12, 16, 0.72);
+    pointer-events: none; transition: height 0.08s linear;
+  }
+  .deck-sword-btn img { width: 48px; height: 48px; object-fit: contain; }
+  .deck-sword-name { font-size: 0.65rem; font-weight: 800; color: var(--text); text-align: center; line-height: 1.1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .deck-sword-atk { font-size: 0.64rem; font-weight: 800; color: var(--gold); }
+
+  /* ================= FORGE & COLLECTION ================= */
+  .forge-area {
+    position: relative;
+    background: radial-gradient(circle at 50% 45%, rgba(245, 197, 24, 0.07) 0%, transparent 60%), #101317;
+    border: 3px solid #090b0e; border-radius: 14px; padding: 14px; margin-bottom: 12px;
+  }
+  .forge-flash {
+    position: absolute; inset: 0;
+    background: radial-gradient(circle, rgba(245, 197, 24, 0.55) 0%, rgba(192, 132, 252, 0.35) 50%, transparent 80%);
+    opacity: 0; pointer-events: none; border-radius: 12px; transition: opacity 0.35s ease;
+  }
+  .forge-flash.active { opacity: 1; }
+  .forge-slots { display: grid; grid-template-columns: repeat(4, minmax(130px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 720px) { .forge-slots { grid-template-columns: repeat(2, 1fr); } }
+  .slot {
+    position: relative; background: #171b22; border: 2px dashed #343b46; border-radius: 12px;
+    min-height: 162px; padding: 10px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; cursor: pointer;
+  }
+  .slot.filled { border-style: solid; background: linear-gradient(180deg, #1f242d, #14171d); }
+  .slot.slot-sword.filled { border-color: var(--sword); box-shadow: 0 0 14px var(--sword-glow); }
+  .slot.slot-book.filled { border-color: var(--book); box-shadow: 0 0 14px var(--book-glow); }
+  .slot.slot-spell.filled { border-color: var(--spell); box-shadow: 0 0 18px var(--spell-glow); }
+  .slot-badge {
+    position: absolute; top: 6px; left: 7px; font-size: 0.62rem; font-weight: 800;
+    text-transform: uppercase; padding: 2px 6px; border-radius: 5px; background: #0d1014; color: var(--muted);
+  }
+  .slot-remove {
+    position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%;
+    background: #2b181b; color: #ff7b7b; border: 1px solid #59262c; font-size: 0.72rem;
+    font-weight: 900; display: flex; align-items: center; justify-content: center;
+  }
+  .slot-empty-title { font-size: 0.8rem; font-weight: 800; color: #cdd4de; margin-bottom: 4px; }
+  .slot-empty-sub { font-size: 0.68rem; color: var(--muted); }
+  .forge-footer {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: #15181e; border: 2px solid #0b0d10; border-radius: 10px; padding: 10px 14px;
+  }
+  .forge-formula { font-size: 0.82rem; font-weight: 800; color: var(--gold); }
+  .forge-sub { font-size: 0.72rem; color: var(--muted); }
+  .forge-actions { display: flex; gap: 8px; }
+
+  /* Card Grid */
+  .deck-panel { background: #14171c; border: 2px solid #0b0d10; border-radius: 14px; padding: 12px; }
+  .deck-tabs { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .tab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .card-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr));
+    gap: 10px; max-height: 290px; overflow-y: auto; padding: 4px 2px;
+  }
+  .game-card {
+    position: relative; background: linear-gradient(180deg, #212630, #15181f);
+    border: 2px solid #2d3340; border-radius: 10px; padding: 8px 6px 7px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .game-card:hover { transform: translateY(-2px); border-color: #64748b; }
+  .game-card.selected { border-color: var(--gold); box-shadow: 0 0 12px rgba(245, 197, 24, 0.45); }
+  .game-card.type-spell { border-color: rgba(192, 132, 252, 0.45); }
+  .game-card.type-book { border-color: rgba(245, 158, 11, 0.4); }
+  .game-card.type-sword { border-color: rgba(56, 189, 248, 0.35); }
+  .game-card.forged-card { border-color: var(--gold); background: linear-gradient(180deg, #2a241b, #17151a); }
+  .game-card.in-deck { box-shadow: inset 0 0 0 1px var(--green); }
+  .card-tag {
+    position: absolute; top: 4px; right: 4px; font-size: 0.58rem; font-weight: 800;
+    padding: 1px 5px; border-radius: 4px; text-transform: uppercase; background: #0d1014; color: var(--muted);
+  }
+  .tag-spell { color: var(--spell); }
+  .tag-book { color: var(--book); }
+  .tag-forged { color: var(--gold); }
+  .tag-equipped { position: absolute; top: 4px; left: 4px; font-size: 0.56rem; font-weight: 900; padding: 1px 5px; border-radius: 4px; background: #14532d; color: #86efac; }
+  .card-art {
+    width: 72px; height: 78px; border-radius: 7px; background: #0f1216; border: 1px solid #252b35;
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+  }
+  .card-art img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .card-name {
+    font-size: 0.72rem; font-weight: 800; color: var(--text); text-align: center;
+    line-height: 1.15; min-height: 2.2em; display: flex; align-items: center; justify-content: center;
+  }
+  .card-stat { font-size: 0.66rem; font-weight: 700; color: var(--muted); }
+  .card-stat strong { color: var(--gold); }
+
+  /* Shop */
+  .shop-banner {
+    background: #14171c; border: 2px solid #0b0d10; border-radius: 12px;
+    padding: 10px 14px; margin-bottom: 10px; display: flex; align-items: center;
+    justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  }
+  .shop-price {
+    margin-top: 4px; font-size: 0.72rem; font-weight: 900; color: #141619;
+    background: var(--gold); padding: 3px 10px; border-radius: 999px;
+  }
+  .shop-price.owned { background: #1e293b; color: #86efac; }
+  .shop-price.cant-afford { background: #3f2222; color: #fca5a5; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(8, 10, 14, 0.82); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center; z-index: 60; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 520px; background: linear-gradient(180deg, #272c35, #171a20);
+    border: 3px solid #0b0d10; border-radius: 18px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.85); padding: 18px; text-align: center;
+  }
+  .modal-card h2 {
+    margin: 0 0 10px; font-size: 1.2rem; font-weight: 900; text-transform: uppercase;
+    color: var(--gold); text-shadow: 0 2px 0 #000;
+  }
+  .modal-inner {
+    background: #12151a; border: 2px solid #0b0d10; border-radius: 12px;
+    padding: 14px; margin-bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .buff-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+  @media (max-width: 560px) { .buff-choices { grid-template-columns: 1fr; } }
+  .buff-option {
+    background: linear-gradient(180deg, #232a36, #161a22); border: 2px solid #384152;
+    border-radius: 10px; padding: 10px 8px; cursor: pointer; text-align: center;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+  .buff-option:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .buff-option h4 { margin: 0 0 4px; font-size: 0.82rem; color: var(--gold); }
+  .buff-option p { margin: 0; font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+  .rarity-badge {
+    font-size: 0.7rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 999px; background: #1e232c; border: 1px solid #3a4252;
+  }
+  .rarity-Common { color: #cbd5e1; border-color: #64748b; }
+  .rarity-Uncommon { color: #4ade80; border-color: #22c55e; }
+  .rarity-Rare { color: #38bdf8; border-color: #0ea5e9; }
+  .rarity-Epic { color: #f59e0b; border-color: #f59e0b; }
+  .rarity-Mythic { color: #c084fc; border-color: #a855f7; }
+  .rarity-Relic { color: #f5c518; border-color: #f5c518; }
+  .forged-art-wrap {
+    width: 118px; height: 128px; border-radius: 12px; background: radial-gradient(circle, #222733, #0d1014);
+    border: 2px solid #2c3340; display: flex; align-items: center; justify-content: center;
+  }
+  .forged-stats { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .stat-chip {
+    background: #1a1f28; border: 1px solid #2d3442; border-radius: 8px;
+    padding: 4px 9px; font-size: 0.74rem; font-weight: 700; color: var(--muted);
+  }
+  .stat-chip strong { color: var(--text); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <img class="brand-icon" src="../../Common UI Assets/ui/icon-flame.png" alt="Forge Flame" />
+      <div class="brand-text">
+        <h1>Swords &amp; Spells</h1>
+        <span>Forge • 6-Sword Deck • Dungeon Raids</span>
+      </div>
+    </div>
+    <div class="hud">
+      <div class="pill star-pill">XP LVL <strong id="hud-lvl">1</strong></div>
+      <div class="pill">GOLD <strong class="gold-val" id="hud-gold">0</strong></div>
+      <div class="pill">MAP <strong id="hud-map">1</strong></div>
+      <div class="pill">SWORDS <strong id="hud-arsenal">6</strong></div>
+      <button class="btn-icon" id="btn-sound" title="Toggle Sound">
+        <img src="../../Common UI Assets/ui/icon-star.png" alt="Sound" />
+      </button>
+      <button class="btn-icon" id="btn-reset" title="Reset Game">
+        <img src="../../Common UI Assets/ui/icon-restart.png" alt="Reset" />
+      </button>
+    </div>
+  </header>
+
+  <div class="mode-nav">
+    <div class="mode-tabs">
+      <button class="btn active-tab" data-view="raid">⚔️ Dungeon Raid</button>
+      <button class="btn secondary" data-view="deck">🎒 6-Sword Deck (<span id="nav-deck-cnt">6</span>/6)</button>
+      <button class="btn secondary" data-view="forge">🔥 Forge</button>
+      <button class="btn secondary" data-view="shop">🪙 Shop</button>
+    </div>
+    <div class="xp-controls">
+      <div class="xp-meter">
+        <span>XP</span>
+        <div class="bar-track"><div class="bar-fill-clip"><div class="bar-fill" id="xp-bar-fill"></div></div></div>
+      </div>
+      <button class="mini-btn" id="btn-lvl-down" title="Decrease XP Level">-</button>
+      <button class="mini-btn" id="btn-lvl-up" title="Increase XP Level">+</button>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 1: DUNGEON RAID ==================== -->
+  <section class="view-section active" id="view-raid">
+    <div class="map-header-bar">
+      <div class="map-title-group">
+        <h2 id="map-title">Map 1 — Whispering Crypts</h2>
+        <p id="map-desc">Clear all 5 dungeons to defeat the Map Boss and advance to Map 2. Choose a temporary buff after each dungeon!</p>
+      </div>
+      <div class="dungeon-stepper" id="dungeon-stepper"></div>
+    </div>
+
+    <div class="buffs-bar" id="buffs-bar"></div>
+
+    <div class="arena-box">
+      <div class="arena-top">
+        <div>
+          <div class="wave-info" id="wave-info">Dungeon 1 — <span>Ready to Raid</span></div>
+          <div class="wave-sub" id="wave-sub">Click "Enter Dungeon" to begin the raid with your 6-Sword Deck.</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div class="player-hp-wrap">
+            <span style="font-size:0.72rem;font-weight:900;color:#86efac;">HERO HP</span>
+            <div class="hp-bar-outer">
+              <div class="hp-bar-inner" id="player-hp-fill" style="width:100%"></div>
+              <div class="hp-text" id="player-hp-text">160 / 160</div>
+            </div>
+          </div>
+          <span class="shield-pill" id="player-shield-pill">🛡️ 0</span>
+          <button class="btn secondary" id="btn-auto-slash">Auto-Slash: OFF</button>
+          <button class="btn" id="btn-start-dungeon">Enter Dungeon 1</button>
+        </div>
+      </div>
+
+      <div class="monsters-stage" id="monsters-stage">
+        <div style="color:var(--muted);font-size:0.86rem;text-align:center;padding:30px;">
+          Your 6-Sword Deck is ready. Press <strong>Enter Dungeon</strong> to face the monsters!
+        </div>
+      </div>
+
+      <div class="combat-log" id="combat-log">Tip: Click any ready sword below (or press keys <strong>1–6</strong>) to strike the targeted monster!</div>
+    </div>
+
+    <div class="raid-deck-bar">
+      <div class="raid-deck-head">
+        <span>⚔️ Active 6-Sword Raid Deck (Keys 1–6 or Click to Strike)</span>
+        <span style="font-size:0.72rem;color:var(--muted);" id="deck-power-summary">Total Deck ATK: 0</span>
+      </div>
+      <div class="raid-deck-grid" id="raid-deck-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2: 6-SWORD DECK BUILDER ==================== -->
+  <section class="view-section" id="view-deck">
+    <div class="shop-banner">
+      <div>
+        <div style="font-weight:900;font-size:0.95rem;color:var(--gold);">6-Sword Raid Deck Builder</div>
+        <div style="font-size:0.74rem;color:var(--muted);">Equip up to 6 different Swords from your Arsenal. New Swords are only won by clearing Dungeon Bosses or Forging!</div>
+      </div>
+      <button class="btn" id="btn-auto-best-deck">Auto-Equip Strongest 6</button>
+    </div>
+    <div class="raid-deck-bar" style="margin-bottom:12px;">
+      <div class="raid-deck-head"><span>Equipped Raid Deck (Click a slot to remove)</span></div>
+      <div class="raid-deck-grid" id="deck-builder-slots"></div>
+    </div>
+    <div class="deck-panel">
+      <div class="deck-tabs">
+        <span style="font-weight:800;font-size:0.84rem;">Your Sword Arsenal (Click to Equip into Deck)</span>
+      </div>
+      <div class="card-grid" id="deck-arsenal-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: FORGE ==================== -->
+  <section class="view-section" id="view-forge">
+    <div class="forge-area">
+      <div class="forge-flash" id="forge-flash"></div>
+      <div class="forge-slots" id="forge-slots"></div>
+      <div class="forge-footer">
+        <div>
+          <div class="forge-formula" id="forge-formula">Select cards below to begin forging</div>
+          <div class="forge-sub" id="forge-sub">Combine any 2+ elements (Swords, Books/Mantras, Spells) + XP Level.</div>
+        </div>
+        <div class="forge-actions">
+          <button class="btn secondary" id="btn-clear">Clear</button>
+          <button class="btn" id="btn-forge" disabled>
+            <img class="btn-inline-icon" src="../../Common UI Assets/ui/icon-flame.png" alt="" />
+            Forge Sword
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck-panel">
+      <div class="deck-tabs">
+        <div class="tab-group">
+          <button class="btn active-tab" data-tab="swords">Swords (<span id="cnt-swords">0</span>)</button>
+          <button class="btn secondary" data-tab="books">Owned Books (<span id="cnt-books">0</span>)</button>
+          <button class="btn secondary" data-tab="spells">Owned Spells (<span id="cnt-spells">0</span>)</button>
+          <button class="btn secondary" data-tab="forged">Forged (<span id="cnt-forged">0</span>)</button>
+        </div>
+      </div>
+      <div class="card-grid" id="card-grid"></div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: SHOP ==================== -->
+  <section class="view-section" id="view-shop">
+    <div class="shop-banner">
+      <div>
+        <div style="font-weight:900;font-size:0.95rem;color:var(--gold);">Arcane Shop — Spells &amp; Books (Mantras)</div>
+        <div style="font-size:0.74rem;color:var(--muted);">Spend Gold Coins earned from Dungeons to buy Spells (1st Premium) and Books (2nd Premium). Swords are only found by defeating Dungeon Bosses!</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button class="btn secondary" id="btn-refresh-shop">Refresh Stock (25g)</button>
+      </div>
+    </div>
+    <div class="deck-panel">
+      <div class="deck-tabs">
+        <div class="tab-group">
+          <button class="btn active-tab" data-shop-tab="spells">Spells (Most Premium)</button>
+          <button class="btn secondary" data-shop-tab="books">Books / Mantras</button>
+        </div>
+      </div>
+      <div class="card-grid" id="shop-grid"></div>
+    </div>
+  </section>
+</div>
+
+<!-- Forged Sword Reveal Modal -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal-card">
+    <h2 id="modal-heading">New Sword Forged!</h2>
+    <div class="modal-inner">
+      <div class="rarity-badge" id="modal-rarity">RARE</div>
+      <div class="forged-art-wrap"><img id="modal-canvas" width="108" height="118" alt="Sword" /></div>
+      <div style="font-size:1.05rem;font-weight:900;" id="modal-name">Blade Name</div>
+      <div class="forged-stats" id="modal-stats"></div>
+      <div style="font-size:0.74rem;color:var(--muted);" id="modal-recipe"></div>
+    </div>
+    <button class="btn" id="btn-modal-close">Collect Sword</button>
+  </div>
+</div>
+
+<!-- Dungeon Clear + Temporary Buff Modal -->
+<div class="modal-backdrop" id="buff-modal">
+  <div class="modal-card">
+    <h2 id="buff-modal-title">Dungeon Cleared!</h2>
+    <div class="modal-inner">
+      <div id="buff-modal-rewards" style="font-size:0.84rem;color:var(--text);line-height:1.5;"></div>
+      <div id="buff-sword-drop" style="display:flex;align-items:center;gap:10px;background:#1a1f28;padding:8px 12px;border-radius:10px;border:1px solid var(--gold);width:100%;justify-content:center;"></div>
+      <div id="buff-picker-wrap" style="width:100%;">
+        <div style="font-size:0.78rem;font-weight:800;color:var(--cyan);margin-bottom:8px;text-transform:uppercase;">Choose 1 Temporary Deck Buff for This Map</div>
+        <div class="buff-choices" id="buff-choices"></div>
+      </div>
+      <button class="btn" id="btn-next-map" style="display:none;">Advance to Next Map!</button>
+    </div>
+  </div>
+</div>
+
+<script src="Resources/sprites/manifest.js"></script>
+<script>
+(() => {
+  const manifest = window.SPRITE_MANIFEST;
+
+  // Tactical Sword Traits (Intransitive Balance + Counter-Play)
+  const TRAITS = {
+    flame: { id: 'flame', label: '🔥 Burn', cls: 'trait-flame', desc: 'Applies Burn DoT (45% ATK over 3s)' },
+    frost: { id: 'frost', label: '❄️ Frost', cls: 'trait-frost', desc: 'Pushes back Boss attack bar 35%' },
+    storm: { id: 'storm', label: '⚡ Chain', cls: 'trait-storm', desc: 'Chains 55% DMG to 2 extra foes' },
+    ward:  { id: 'ward',  label: '🛡️ Ward',  cls: 'trait-ward',  desc: 'Grants +12 Hero Shield & +4 HP' },
+    void:  { id: 'void',  label: '💀 Slayer',cls: 'trait-void',  desc: '+45% DMG vs Mini-Boss & Boss' },
+    steel: { id: 'steel', label: '⚔️ Steel', cls: 'trait-steel', desc: 'Balanced fast physical strike' }
+  };
+  const STARTER_TRAIT_CYCLE = ['steel', 'flame', 'frost', 'storm', 'ward', 'void'];
+
+  // Build full catalogs from extracted sprites
+  const ALL_SWORDS = manifest.swords.map((s, i) => ({
+    ...s,
+    name: `${['Iron','Ember','Frost','Storm','Runic','Void'][i % 6]} ${['Blade','Sword','Saber','Edge','Claymore','Katana'][(i * 3) % 6]} #${i + 1}`,
+    atk: 12 + (i % 14),
+    cd: +(0.95 + (i % 6) * 0.14).toFixed(2),
+    rarity: i % 15 === 0 ? 'Rare' : (i % 5 === 0 ? 'Uncommon' : 'Common'),
+    trait: STARTER_TRAIT_CYCLE[i % 6],
+    element: 'Steel'
+  }));
+  const ALL_BOOKS = manifest.books.map((s, i) => ({
+    ...s,
+    name: `${['Runic','Ancient','Celestial','Ember','Shadow','Titan'][i % 6]} Mantra #${i + 1}`,
+    prefix: ['Runic','Ancient','Celestial','Ember','Shadow','Titan'][i % 6],
+    power: 16 + (i % 16) * 2,
+    price: 45 + (i % 12) * 15
+  }));
+  const ALL_SPELLS = manifest.spells.map((s, i) => ({
+    ...s,
+    name: `${['Flame','Frost','Storm','Aether','Void','Solar'][i % 6]} Spell #${i + 1}`,
+    suffix: ['of Flame','of Frost','of Storms','of Aether','of the Void','of Dawn'][i % 6],
+    power: 28 + (i % 18) * 3,
+    price: 90 + (i % 14) * 25
+  }));
+  const ALL_MONSTERS = manifest.monsters;
+
+  const MAP_NAMES = [
+    'Whispering Crypts', 'Ashen Catacombs', 'Obsidian Citadel', 'Shattered Spire', 'Abyssal Sanctum'
+  ];
+
+  const BUFF_POOL = [
+    { id: 'atk', title: 'Sharpened Edge', desc: '+25% Sword ATK for this map', apply: b => b.atkMult += 0.25 },
+    { id: 'cd', title: 'Quickstep', desc: '-18% Sword Cooldown for this map', apply: b => b.cdMult *= 0.82 },
+    { id: 'crit', title: 'Arcane Resonance', desc: '+20% Critical Hit Chance (2× DMG)', apply: b => b.crit += 0.20 },
+    { id: 'cleave', title: 'Cleave Aura', desc: '+35% Splash DMG to adjacent monster', apply: b => b.cleave += 0.35 },
+    { id: 'hp', title: 'Vitality Surge', desc: 'Heal 45% HP & +35 Max HP', apply: b => { b.maxHpBonus += 35; state.playerMaxHp += 35; state.playerHp = Math.min(state.playerMaxHp, Math.round(state.playerHp + state.playerMaxHp * 0.45)); } },
+    { id: 'boss', title: 'Executioner', desc: '+35% DMG vs Mini-Bosses & Bosses', apply: b => b.bossMult += 0.35 }
+  ];
+
+  function freshBuffs() {
+    return { atkMult: 1, cdMult: 1, crit: 0.08, cleave: 0, maxHpBonus: 0, bossMult: 1, list: [] };
+  }
+
+  // Initial State
+  let state = {
+    view: 'raid',
+    xpLevel: 1,
+    xpProgress: 0,
+    gold: 80,
+    soundOn: true,
+    activeTab: 'swords',
+    shopTab: 'spells',
+    mapLevel: 1,
+    dungeonIndex: 0, // 0..4 (5 dungeons per map)
+    playerMaxHp: 160,
+    playerHp: 160,
+    playerShield: 0,
+    autoSlash: false,
+    buffs: freshBuffs(),
+    swords: ALL_SWORDS.slice(0, 6).map(x => ({ ...x })),
+    deckIds: ALL_SWORDS.slice(0, 6).map(x => x.id),
+    ownedBooks: ALL_BOOKS.slice(0, 3).map(x => ({ ...x })),
+    ownedSpells: ALL_SPELLS.slice(0, 2).map(x => ({ ...x })),
+    forgedSwords: [],
+    shopStockSpells: [],
+    shopStockBooks: [],
+    slots: { sword1: null, sword2: null, book: null, spell: null }
+  };
+
+  // Combat runtime state
+  let combat = {
+    active: false,
+    waves: [],
+    waveIdx: 0,
+    monsters: [],
+    targetId: null,
+    swordCds: {}, // swordId -> remaining sec
+    pendingTimedSpawns: [],
+    spawnTimer: 0,
+    lastTick: 0,
+    rafId: null
+  };
+
+  // Audio
+  let audioCtx = null;
+  function playTone(freq, dur = 0.1, type = 'triangle', gainVal = 0.07) {
+    if (!state.soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return Math.abs(h);
+  }
+
+  function rollShopStock() {
+    const pick = (arr, n) => {
+      const copy = [...arr];
+      const out = [];
+      while (out.length < n && copy.length) {
+        out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+      }
+      return out;
+    };
+    state.shopStockSpells = pick(ALL_SPELLS, 12);
+    state.shopStockBooks = pick(ALL_BOOKS, 12);
+  }
+  rollShopStock();
+
+  // Monster Traits by Grade (Intransitive Counters)
+  const MONSTER_TRAITS = {
+    armored: { id: 'armored', label: '🛡️ Armored', cls: 'm-trait-armored', desc: '-30% direct DMG (weak to Burn/Crit)' },
+    fast:    { id: 'fast',    label: '⚡ Fast',    cls: 'm-trait-fast',    desc: '25% faster attacks (counter with Frost)' },
+    regen:   { id: 'regen',   label: '💚 Regen',   cls: 'm-trait-regen',   desc: 'Heals 4% HP every 2s (counter with Burn)' },
+    swarm:   { id: 'swarm',   label: '🐝 Swarm',   cls: 'm-trait-swarm',   desc: '-20% HP, +Bonus Gold (counter with Chain)' }
+  };
+
+  // ================= MONSTER & WAVE GENERATOR =================
+  let monsterUid = 1;
+  function makeMonster({ level, grade, role = 'normal', hpMult = 1, canAttack = false, atkDmg = 0, atkCd = 2.5, specialName = null, spriteSeed = 0, mTrait = null }) {
+    const mapScale = Math.pow(1.65, state.mapLevel - 1);
+    const baseLv1Hp = Math.round(45 * mapScale);
+    const lvlMult = Math.pow(1.55, level - 1);
+    const gradeMult = 1 + (grade - 1) * 0.22;
+
+    // Auto-assign readable trait for Grade 2+ monsters (or explicit override)
+    let traitId = mTrait;
+    if (!traitId && grade >= 2) {
+      const pool = canAttack ? ['armored', 'fast', 'regen'] : ['armored', 'regen', 'swarm'];
+      traitId = pool[(spriteSeed + monsterUid) % pool.length];
+    }
+    const swarmHpMult = traitId === 'swarm' ? 0.8 : 1;
+    const effAtkCd = traitId === 'fast' ? +(atkCd * 0.75).toFixed(2) : atkCd;
+    const maxHp = Math.round(baseLv1Hp * lvlMult * gradeMult * hpMult * swarmHpMult);
+    const sprite = ALL_MONSTERS[(spriteSeed + monsterUid * 7 + state.mapLevel * 19) % ALL_MONSTERS.length];
+
+    const roleLabel = role === 'mapboss' ? 'MAP BOSS' : (role === 'miniboss' ? 'MINI-BOSS' : `Grade ${grade}`);
+    const namePrefix = role === 'mapboss' ? 'Overlord' : (role === 'miniboss' ? 'Warden' : ['Crypt','Feral','Cursed','Iron','Dread'][grade % 5]);
+
+    return {
+      uid: 'm_' + (monsterUid++),
+      name: `${namePrefix} Fiend`,
+      level,
+      grade,
+      role,
+      roleLabel,
+      mTrait: traitId,
+      maxHp,
+      hp: maxHp,
+      canAttack,
+      atkDmg: Math.round(atkDmg * mapScale),
+      atkCd: effAtkCd,
+      atkTimer: effAtkCd * (0.45 + Math.random() * 0.35),
+      specialName,
+      specialCounter: 0,
+      burnDps: 0,
+      burnTimer: 0,
+      regenAcc: 0,
+      path: sprite.path
+    };
+  }
+
+  function buildDungeonWaves(dungeonIdx) {
+    // Exponential map scaling for Map 2+
+    const exp = Math.pow(1.45, state.mapLevel - 1);
+    const baseMiniDmg = Math.round(10 * exp);
+    const baseMiniCd = Math.max(1.2, 2.4 / Math.pow(1.12, state.mapLevel - 1));
+    const seed = dungeonIdx * 23 + state.mapLevel * 11;
+
+    if (dungeonIdx === 0) {
+      // Dungeon 1: 5 Lv1 monsters, then 1 Mini-Boss with 2x HP of Lv1 monster (no attack)
+      return [
+        {
+          label: 'Wave 1/2 — 5 × Lv.1 Monsters',
+          spawns: Array.from({ length: 5 }, (_, i) => makeMonster({ level: 1, grade: 1, spriteSeed: seed + i }))
+        },
+        {
+          label: 'Wave 2/2 — Mini-Boss (2× Lv.1 HP)',
+          spawns: [makeMonster({ level: 1, grade: 2, role: 'miniboss', hpMult: 2.0, canAttack: false, spriteSeed: seed + 10 })]
+        }
+      ];
+    }
+
+    if (dungeonIdx === 1) {
+      // Dungeon 2: 2 Lv2 + 3 Lv1, then 1 Mini-Boss who attacks back (physical)
+      return [
+        {
+          label: 'Wave 1/2 — 2 × Lv.2 & 3 × Lv.1 Monsters',
+          spawns: [
+            ...Array.from({ length: 2 }, (_, i) => makeMonster({ level: 2, grade: 2, spriteSeed: seed + i })),
+            ...Array.from({ length: 3 }, (_, i) => makeMonster({ level: 1, grade: 1, spriteSeed: seed + 5 + i }))
+          ]
+        },
+        {
+          label: 'Wave 2/2 — Mini-Boss (Physical Counter-Attack)',
+          spawns: [makeMonster({ level: 2, grade: 2, role: 'miniboss', hpMult: 2.3, canAttack: true, atkDmg: baseMiniDmg, atkCd: baseMiniCd, spriteSeed: seed + 12 })]
+        }
+      ];
+    }
+
+    if (dungeonIdx === 2) {
+      // Dungeon 3: 5 Lv2, then 10 Lv1, then 1 Mini-Boss with 1.5x attack speed & 1.5x damage
+      return [
+        {
+          label: 'Wave 1/3 — 5 × Lv.2 Monsters',
+          spawns: Array.from({ length: 5 }, (_, i) => makeMonster({ level: 2, grade: 2, spriteSeed: seed + i }))
+        },
+        {
+          label: 'Wave 2/3 — 10 × Lv.1 Horde',
+          spawns: Array.from({ length: 10 }, (_, i) => makeMonster({ level: 1, grade: 1, spriteSeed: seed + 10 + i }))
+        },
+        {
+          label: 'Wave 3/3 — Enraged Mini-Boss (1.5× Speed & DMG)',
+          spawns: [makeMonster({
+            level: 2, grade: 3, role: 'miniboss', hpMult: 2.8, canAttack: true,
+            atkDmg: Math.round(baseMiniDmg * 1.5), atkCd: +(baseMiniCd / 1.5).toFixed(2), spriteSeed: seed + 25
+          })]
+        }
+      ];
+    }
+
+    if (dungeonIdx === 3) {
+      // Dungeon 4: 10 Lv2, then Mini-Boss (higher HP/DMG/rate + new Special Attack) + reinforcements (Lv1 = 2x Lv2)
+      const reinforcements = [
+        ...Array.from({ length: 6 }, (_, i) => makeMonster({ level: 1, grade: 1, spriteSeed: seed + 40 + i })),
+        ...Array.from({ length: 3 }, (_, i) => makeMonster({ level: 2, grade: 2, spriteSeed: seed + 50 + i }))
+      ];
+      return [
+        {
+          label: 'Wave 1/2 — 10 × Lv.2 Monsters',
+          spawns: Array.from({ length: 10 }, (_, i) => makeMonster({ level: 2, grade: 2, spriteSeed: seed + i }))
+        },
+        {
+          label: 'Wave 2/2 — Mini-Boss (Special Attack) + Rear Reinforcements (2:1 Lv1:Lv2)',
+          spawns: [
+            makeMonster({
+              level: 2, grade: 3, role: 'miniboss', hpMult: 3.4, canAttack: true,
+              atkDmg: Math.round(baseMiniDmg * 1.9), atkCd: +(baseMiniCd / 1.85).toFixed(2),
+              specialName: 'Crushing Slam', spriteSeed: seed + 30
+            })
+          ],
+          timedSpawns: reinforcements,
+          minDelay: 1.1, maxDelay: 2.0
+        }
+      ];
+    }
+
+    // Dungeon 5 (Map Final Boss):
+    // Wave 1: Mostly Lv2 (higher HP) + Lv1 + a few Lv3 of same kind
+    // Wave 2: 2 Mini-Bosses (higher HP, higher DMG, lower cooldown)
+    // Wave 3: Lv1 & Lv2 spawned over time with random delay between two fixed times
+    // Wave 4: Map Final Boss (very big, slow attack speed, very high damage)
+    const sameKindSeed = seed + 77;
+    const timedMix = [
+      makeMonster({ level: 1, grade: 1, spriteSeed: sameKindSeed }),
+      makeMonster({ level: 2, grade: 2, spriteSeed: sameKindSeed + 1 }),
+      makeMonster({ level: 1, grade: 1, spriteSeed: sameKindSeed }),
+      makeMonster({ level: 2, grade: 2, spriteSeed: sameKindSeed + 1 }),
+      makeMonster({ level: 1, grade: 1, spriteSeed: sameKindSeed }),
+      makeMonster({ level: 2, grade: 2, spriteSeed: sameKindSeed + 1 })
+    ];
+    return [
+      {
+        label: 'Wave 1/4 — Mixed Vanguard (Lv.2 Boosted + Lv.1 + Lv.3)',
+        spawns: [
+          ...Array.from({ length: 5 }, () => makeMonster({ level: 2, grade: 2, hpMult: 1.35, spriteSeed: sameKindSeed })),
+          ...Array.from({ length: 3 }, () => makeMonster({ level: 1, grade: 1, spriteSeed: sameKindSeed })),
+          ...Array.from({ length: 2 }, () => makeMonster({ level: 3, grade: 3, spriteSeed: sameKindSeed }))
+        ]
+      },
+      {
+        label: 'Wave 2/4 — Twin Mini-Bosses (Fast Cooldown)',
+        spawns: [
+          makeMonster({ level: 3, grade: 3, role: 'miniboss', hpMult: 3.0, canAttack: true, atkDmg: Math.round(baseMiniDmg * 2.1), atkCd: +(baseMiniCd / 2.0).toFixed(2), specialName: 'Rend', spriteSeed: seed + 80 }),
+          makeMonster({ level: 3, grade: 3, role: 'miniboss', hpMult: 3.0, canAttack: true, atkDmg: Math.round(baseMiniDmg * 2.1), atkCd: +(baseMiniCd / 2.0).toFixed(2), specialName: 'Rend', spriteSeed: seed + 81 })
+        ]
+      },
+      {
+        label: 'Wave 3/4 — Timed Ambush (Random Delay Spawns)',
+        spawns: [makeMonster({ level: 2, grade: 2, spriteSeed: sameKindSeed })],
+        timedSpawns: timedMix,
+        minDelay: 1.0, maxDelay: 2.2
+      },
+      {
+        label: 'Wave 4/4 — MAP FINAL BOSS (Slow, Massive Damage)',
+        spawns: [
+          makeMonster({
+            level: 3 + state.mapLevel, grade: 4, role: 'mapboss', hpMult: 4.8, canAttack: true,
+            atkDmg: Math.round(baseMiniDmg * 3.8), atkCd: 3.9,
+            specialName: 'Cataclysmic Blow', spriteSeed: seed + 99
+          })
+        ]
+      }
+    ];
+  }
+
+  // ================= COMBAT ENGINE =================
+  function getEquippedSwords() {
+    return state.deckIds.map(id => state.swords.find(s => s.id === id)).filter(Boolean);
+  }
+
+  function startDungeon() {
+    const deck = getEquippedSwords();
+    if (deck.length === 0) {
+      setCombatLog('Equip at least 1 Sword in your 6-Sword Deck before raiding!');
+      return;
+    }
+    combat.active = true;
+    combat.waves = buildDungeonWaves(state.dungeonIndex);
+    combat.waveIdx = 0;
+    combat.swordCds = {};
+    deck.forEach(s => combat.swordCds[s.id] = 0);
+    loadWave(0);
+    combat.lastTick = performance.now();
+    if (combat.rafId) cancelAnimationFrame(combat.rafId);
+    combat.rafId = requestAnimationFrame(combatLoop);
+    document.getElementById('btn-start-dungeon').disabled = true;
+    playTone(330, 0.14, 'triangle', 0.08);
+    renderRaidUI();
+  }
+
+  function loadWave(idx) {
+    combat.waveIdx = idx;
+    const w = combat.waves[idx];
+    combat.monsters = w.spawns.map(m => ({ ...m }));
+    combat.pendingTimedSpawns = w.timedSpawns ? w.timedSpawns.map(m => ({ ...m })) : [];
+    combat.spawnMinDelay = w.minDelay || 1.2;
+    combat.spawnMaxDelay = w.maxDelay || 2.4;
+    combat.spawnTimer = combat.pendingTimedSpawns.length ? (combat.spawnMinDelay + Math.random() * (combat.spawnMaxDelay - combat.spawnMinDelay)) : 0;
+    combat.targetId = combat.monsters[0]?.uid || null;
+    setCombatLog(`Entered <strong>${w.label}</strong>!`);
+    renderMonsters();
+  }
+
+  function combatLoop(now) {
+    if (!combat.active) return;
+    const dt = Math.min(0.1, (now - combat.lastTick) / 1000);
+    combat.lastTick = now;
+
+    // Update sword cooldowns
+    const deck = getEquippedSwords();
+    deck.forEach(s => {
+      if ((combat.swordCds[s.id] || 0) > 0) {
+        combat.swordCds[s.id] = Math.max(0, combat.swordCds[s.id] - dt);
+      } else if (state.autoSlash && combat.monsters.length > 0) {
+        useSword(s.id);
+      }
+    });
+
+    // Timed reinforcements
+    if (combat.pendingTimedSpawns.length > 0) {
+      combat.spawnTimer -= dt;
+      if (combat.spawnTimer <= 0) {
+        const nextM = combat.pendingTimedSpawns.shift();
+        combat.monsters.push(nextM);
+        if (!combat.targetId) combat.targetId = nextM.uid;
+        combat.spawnTimer = combat.spawnMinDelay + Math.random() * (combat.spawnMaxDelay - combat.spawnMinDelay);
+        setCombatLog(`Reinforcement spawned: <strong>Lv.${nextM.level} ${nextM.name}</strong>!`);
+        renderMonsters();
+      }
+    }
+
+    // Burn DoT, Regen & Monster attacks
+    for (const m of [...combat.monsters]) {
+      if (m.mTrait === 'regen' && m.hp > 0 && m.hp < m.maxHp) {
+        m.regenAcc = (m.regenAcc || 0) + dt;
+        if (m.regenAcc >= 2.0) {
+          m.regenAcc -= 2.0;
+          const healAmt = Math.max(2, Math.round(m.maxHp * 0.04));
+          m.hp = Math.min(m.maxHp, m.hp + healAmt);
+          spawnFloatStatus(m.uid, `💚 +${healAmt}`, '#86efac');
+        }
+      }
+      if (m.burnTimer > 0) {
+        m.burnTimer = Math.max(0, m.burnTimer - dt);
+        m._burnAcc = (m._burnAcc || 0) + dt;
+        if (m._burnAcc >= 0.6) {
+          m._burnAcc -= 0.6;
+          applyDamage(m, Math.max(2, Math.round(m.burnDps * 0.6)), false, '🔥');
+          checkWaveClear();
+          if (!combat.active) return;
+        }
+      }
+      if (!m.canAttack || m.hp <= 0) continue;
+      m.atkTimer -= dt;
+      if (m.atkTimer <= 0) {
+        m.atkTimer = m.atkCd;
+        m.specialCounter++;
+        const isSpecial = m.specialName && (m.specialCounter % 3 === 0);
+        const rawDmg = isSpecial ? Math.round(m.atkDmg * 1.6) : m.atkDmg;
+        let remDmg = rawDmg;
+        let blocked = 0;
+        if (state.playerShield > 0) {
+          blocked = Math.min(state.playerShield, remDmg);
+          state.playerShield -= blocked;
+          remDmg -= blocked;
+        }
+        state.playerHp = Math.max(0, state.playerHp - remDmg);
+        playTone(isSpecial ? 110 : 150, 0.18, 'sawtooth', 0.09);
+        if (isSpecial) triggerArenaShake();
+        const el = document.querySelector(`.monster-card[data-uid="${m.uid}"]`);
+        if (el) { el.classList.remove('attacking'); void el.offsetWidth; el.classList.add('attacking'); }
+        const shieldNote = blocked > 0 ? ` (🛡️ ${blocked} blocked)` : '';
+        setCombatLog(isSpecial
+          ? `<strong style="color:#fca5a5;">${m.name} unleashed ${m.specialName} for ${rawDmg} DMG${shieldNote}!</strong>`
+          : `${m.name} struck you for <strong style="color:#fca5a5;">${rawDmg} DMG${shieldNote}</strong>!`);
+        if (state.playerHp <= 0) {
+          handleDefeat();
+          return;
+        }
+      }
+    }
+
+    updateCombatBars();
+    combat.rafId = requestAnimationFrame(combatLoop);
+  }
+
+  function triggerArenaShake() {
+    const box = document.querySelector('.arena-box');
+    if (!box) return;
+    box.classList.remove('shake');
+    void box.offsetWidth;
+    box.classList.add('shake');
+  }
+
+  function spawnFloatStatus(uid, text, color = '#67e8f9') {
+    const card = document.querySelector(`.monster-card[data-uid="${uid}"]`);
+    if (!card) return;
+    const fl = document.createElement('div');
+    fl.className = 'float-dmg status-txt';
+    fl.style.color = color;
+    fl.textContent = text;
+    card.appendChild(fl);
+    setTimeout(() => fl.remove(), 650);
+  }
+
+  function useSword(swordId) {
+    if (!combat.active || combat.monsters.length === 0) return;
+    if ((combat.swordCds[swordId] || 0) > 0) return;
+    const sword = state.swords.find(s => s.id === swordId);
+    if (!sword) return;
+
+    let target = combat.monsters.find(m => m.uid === combat.targetId) || combat.monsters[0];
+    if (!target) return;
+    combat.targetId = target.uid;
+
+    const trait = sword.trait || 'steel';
+    const isBoss = target.role === 'miniboss' || target.role === 'mapboss';
+    const isCrit = Math.random() < state.buffs.crit;
+    const voidMult = (trait === 'void' && isBoss) ? 1.45 : 1;
+    let dmg = Math.round(sword.atk * state.buffs.atkMult * (isBoss ? state.buffs.bossMult : 1) * voidMult * (isCrit ? 2 : 1));
+
+    combat.swordCds[swordId] = Math.max(0.28, (sword.cd || 1.1) * state.buffs.cdMult);
+    if (isCrit) triggerArenaShake();
+    applyDamage(target, dmg, isCrit);
+
+    // Tactical Trait Effects
+    if (trait === 'flame' && target.hp > 0) {
+      target.burnDps = Math.max(target.burnDps, Math.round(sword.atk * 0.45));
+      target.burnTimer = 3.0;
+      spawnFloatStatus(target.uid, '🔥 BURN', '#fdba74');
+    } else if (trait === 'frost' && target.hp > 0 && target.canAttack) {
+      const wasSpecial = target.specialName && ((target.specialCounter + 1) % 3 === 0);
+      target.atkTimer = Math.min(target.atkCd, target.atkTimer + target.atkCd * 0.35);
+      spawnFloatStatus(target.uid, wasSpecial ? '❄️ INTERRUPT!' : '❄️ SLOWED', '#67e8f9');
+    } else if (trait === 'storm') {
+      const others = combat.monsters.filter(m => m.uid !== target.uid).slice(0, 2);
+      others.forEach(o => {
+        applyDamage(o, Math.round(dmg * 0.55), false, '⚡');
+        spawnFloatStatus(o.uid, '⚡ CHAIN', '#d8b4fe');
+      });
+    } else if (trait === 'ward') {
+      state.playerShield = Math.min(120, state.playerShield + 12);
+      state.playerHp = Math.min(state.playerMaxHp, state.playerHp + 4);
+    } else if (trait === 'void' && isBoss) {
+      spawnFloatStatus(target.uid, '💀 SLAYER!', '#f0abfc');
+    }
+
+    // Cleave splash buff
+    if (state.buffs.cleave > 0 && combat.monsters.length > 1) {
+      const other = combat.monsters.find(m => m.uid !== target.uid);
+      if (other) applyDamage(other, Math.round(dmg * state.buffs.cleave), false);
+    }
+
+    playTone(isCrit ? 740 : (trait === 'frost' ? 560 : trait === 'storm' ? 660 : 480), 0.08, 'triangle', 0.07);
+    checkWaveClear();
+  }
+
+  function applyDamage(monster, dmg, isCrit, prefix = '') {
+    // Armored monsters reduce non-crit, non-burn direct hits by 30%
+    let finalDmg = dmg;
+    if (monster.mTrait === 'armored' && !isCrit && prefix !== '🔥') {
+      finalDmg = Math.max(1, Math.round(dmg * 0.7));
+    }
+    monster.hp = Math.max(0, monster.hp - finalDmg);
+    const card = document.querySelector(`.monster-card[data-uid="${monster.uid}"]`);
+    if (card) {
+      card.classList.remove('hit-flash'); void card.offsetWidth; card.classList.add('hit-flash');
+      const fl = document.createElement('div');
+      fl.className = 'float-dmg' + (isCrit ? ' crit' : '');
+      fl.textContent = (isCrit ? 'CRIT ' : prefix) + '-' + finalDmg;
+      card.appendChild(fl);
+      setTimeout(() => fl.remove(), 650);
+    }
+    if (monster.hp <= 0) {
+      if (monster.mTrait === 'swarm') {
+        state.gold += 3;
+        renderHud();
+      }
+      combat.monsters = combat.monsters.filter(m => m.uid !== monster.uid);
+      if (combat.targetId === monster.uid) combat.targetId = combat.monsters[0]?.uid || null;
+      renderMonsters();
+    }
+  }
+
+  function checkWaveClear() {
+    if (combat.monsters.length === 0 && combat.pendingTimedSpawns.length === 0) {
+      if (combat.waveIdx + 1 < combat.waves.length) {
+        loadWave(combat.waveIdx + 1);
+      } else {
+        handleDungeonVictory();
+      }
+    }
+  }
+
+  function handleDefeat() {
+    combat.active = false;
+    if (combat.rafId) cancelAnimationFrame(combat.rafId);
+    state.playerHp = state.playerMaxHp;
+    setCombatLog('<strong style="color:#fca5a5;">Defeated!</strong> Forge stronger swords, buy Spells/Books in the Shop, and try again.');
+    document.getElementById('btn-start-dungeon').disabled = false;
+    renderRaidUI();
+  }
+
+  function grantBossSwordDrop() {
+    const ownedIds = new Set(state.swords.map(s => s.id));
+    const pool = ALL_SWORDS.filter(s => !ownedIds.has(s.id));
+    const base = pool.length ? pool[Math.floor(Math.random() * pool.length)] : ALL_SWORDS[Math.floor(Math.random() * ALL_SWORDS.length)];
+    const bonusAtk = Math.round(state.mapLevel * 6 + state.dungeonIndex * 4);
+    const drop = {
+      ...base,
+      id: 'drop_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+      atk: base.atk + bonusAtk,
+      rarity: state.dungeonIndex === 4 ? 'Epic' : (state.dungeonIndex >= 2 ? 'Rare' : 'Uncommon')
+    };
+    state.swords.unshift(drop);
+    if (state.deckIds.length < 6) state.deckIds.push(drop.id);
+    return drop;
+  }
+
+  function handleDungeonVictory() {
+    combat.active = false;
+    if (combat.rafId) cancelAnimationFrame(combat.rafId);
+    const isFinalBoss = state.dungeonIndex === 4;
+    const goldReward = Math.round((40 + state.dungeonIndex * 28) * Math.pow(1.45, state.mapLevel - 1));
+    const xpReward = 35 + state.dungeonIndex * 15;
+    state.gold += goldReward;
+    state.xpProgress += xpReward;
+    while (state.xpProgress >= 100) { state.xpProgress -= 100; state.xpLevel++; }
+
+    const droppedSword = grantBossSwordDrop();
+    playTone(523, 0.12, 'sine', 0.09);
+    setTimeout(() => playTone(659, 0.14, 'sine', 0.09), 110);
+    setTimeout(() => playTone(784, 0.25, 'sine', 0.1), 220);
+
+    document.getElementById('buff-modal-title').textContent = isFinalBoss
+      ? `Map ${state.mapLevel} Completed!`
+      : `Dungeon ${state.dungeonIndex + 1} Cleared!`;
+    document.getElementById('buff-modal-rewards').innerHTML =
+      `Earned <strong style="color:var(--gold)">+${goldReward} Gold Coins</strong> &amp; <strong>+${xpReward} XP</strong>!`;
+    document.getElementById('buff-sword-drop').innerHTML = `
+      <img src="${droppedSword.path}" width="46" height="46" style="object-fit:contain;" />
+      <div style="text-align:left;">
+        <div style="font-size:0.68rem;color:var(--gold);font-weight:900;">BOSS SWORD DROP!</div>
+        <div style="font-size:0.84rem;font-weight:800;">${droppedSword.name}</div>
+        <div style="font-size:0.72rem;color:var(--muted);">ATK <strong>${droppedSword.atk}</strong> • ${droppedSword.rarity}</div>
+      </div>
+    `;
+
+    const pickerWrap = document.getElementById('buff-picker-wrap');
+    const nextMapBtn = document.getElementById('btn-next-map');
+
+    if (isFinalBoss) {
+      pickerWrap.style.display = 'none';
+      nextMapBtn.style.display = 'inline-flex';
+      nextMapBtn.textContent = `Advance to Map ${state.mapLevel + 1}`;
+    } else {
+      pickerWrap.style.display = 'block';
+      nextMapBtn.style.display = 'none';
+      const choicesEl = document.getElementById('buff-choices');
+      choicesEl.innerHTML = '';
+      const shuffled = [...BUFF_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+      shuffled.forEach(b => {
+        const card = document.createElement('div');
+        card.className = 'buff-option';
+        card.innerHTML = `<h4>${b.title}</h4><p>${b.desc}</p>`;
+        card.onclick = () => {
+          b.apply(state.buffs);
+          state.buffs.list.push(b.title);
+          state.dungeonIndex++;
+          document.getElementById('buff-modal').classList.remove('open');
+          document.getElementById('btn-start-dungeon').disabled = false;
+          renderAll();
+        };
+        choicesEl.appendChild(card);
+      });
+    }
+
+    document.getElementById('buff-modal').classList.add('open');
+    renderAll();
+  }
+
+  document.getElementById('btn-next-map').addEventListener('click', () => {
+    state.mapLevel++;
+    state.dungeonIndex = 0;
+    state.buffs = freshBuffs();
+    state.playerMaxHp = 160 + (state.mapLevel - 1) * 45;
+    state.playerHp = state.playerMaxHp;
+    document.getElementById('buff-modal').classList.remove('open');
+    document.getElementById('btn-start-dungeon').disabled = false;
+    renderAll();
+  });
+
+  function setCombatLog(html) {
+    document.getElementById('combat-log').innerHTML = html;
+  }
+
+  function updateCombatBars() {
+    const hpPct = Math.max(0, (state.playerHp / state.playerMaxHp) * 100);
+    const fill = document.getElementById('player-hp-fill');
+    fill.style.width = hpPct + '%';
+    fill.classList.toggle('low', hpPct < 30);
+    document.getElementById('player-hp-text').textContent = `${state.playerHp} / ${state.playerMaxHp}`;
+    document.getElementById('player-shield-pill').textContent = `🛡️ ${state.playerShield}`;
+
+    // Monster HP & Attack bars
+    combat.monsters.forEach(m => {
+      const card = document.querySelector(`.monster-card[data-uid="${m.uid}"]`);
+      if (!card) return;
+      const hpBar = card.querySelector('.m-hp-fill');
+      const hpTxt = card.querySelector('.m-hp-txt');
+      if (hpBar) hpBar.style.width = `${(m.hp / m.maxHp) * 100}%`;
+      if (hpTxt) hpTxt.textContent = `${m.hp}/${m.maxHp}`;
+      const statusEl = card.querySelector('.m-status-row');
+      if (statusEl) {
+        const mt = m.mTrait ? MONSTER_TRAITS[m.mTrait] : null;
+        statusEl.innerHTML = (mt ? `<span class="m-trait-pill ${mt.cls}" title="${mt.desc}">${mt.label}</span>` : '')
+          + (m.burnTimer > 0 ? `<span class="m-status-pill">🔥 BURN</span>` : '');
+      }
+      if (m.canAttack) {
+        const atkWrap = card.querySelector('.m-atk-bar');
+        const atkBar = card.querySelector('.m-atk-fill');
+        const nextIsSpecial = m.specialName && ((m.specialCounter + 1) % 3 === 0);
+        if (atkWrap) atkWrap.classList.toggle('special-charging', !!nextIsSpecial);
+        if (atkBar) atkBar.style.width = `${Math.max(0, Math.min(100, (1 - m.atkTimer / m.atkCd) * 100))}%`;
+      }
+    });
+
+    // Sword CD overlays
+    getEquippedSwords().forEach(s => {
+      const btn = document.querySelector(`.deck-sword-btn[data-sword-id="${s.id}"]`);
+      if (!btn) return;
+      const rem = combat.swordCds[s.id] || 0;
+      const maxCd = Math.max(0.28, (s.cd || 1.1) * state.buffs.cdMult);
+      const pct = Math.min(100, (rem / maxCd) * 100);
+      btn.classList.toggle('on-cd', rem > 0);
+      const mask = btn.querySelector('.deck-cd-mask');
+      if (mask) mask.style.height = pct + '%';
+    });
+  }
+
+  function renderMonsters() {
+    const stage = document.getElementById('monsters-stage');
+    stage.innerHTML = '';
+    if (!combat.active) {
+      stage.innerHTML = `<div style="color:var(--muted);font-size:0.86rem;text-align:center;padding:30px;">
+        Ready for <strong>Map ${state.mapLevel} — Dungeon ${state.dungeonIndex + 1}</strong>. Press <strong>Enter Dungeon ${state.dungeonIndex + 1}</strong> to begin!
+      </div>`;
+      return;
+    }
+    const w = combat.waves[combat.waveIdx];
+    document.getElementById('wave-info').innerHTML = `Dungeon ${state.dungeonIndex + 1} — <span>${w.label}</span>`;
+    document.getElementById('wave-sub').textContent = combat.pendingTimedSpawns.length
+      ? `${combat.monsters.length} active • ${combat.pendingTimedSpawns.length} incoming reinforcements`
+      : `${combat.monsters.length} monster(s) remaining in wave`;
+
+    combat.monsters.forEach(m => {
+      const card = document.createElement('div');
+      card.className = `monster-card ${m.role === 'miniboss' ? 'miniboss' : ''} ${m.role === 'mapboss' ? 'mapboss' : ''} ${m.uid === combat.targetId ? 'targeted' : ''}`;
+      card.dataset.uid = m.uid;
+      card.innerHTML = `
+        <div class="m-badges">
+          <span class="m-lvl">Lv.${m.level}</span>
+          <span class="m-grade ${m.role !== 'normal' ? 'g-boss' : 'g-' + m.grade}">${m.roleLabel}</span>
+        </div>
+        <div class="m-art"><img src="${m.path}" alt="${m.name}" /></div>
+        <div class="m-name">${m.name}</div>
+        <div class="m-status-row">${m.mTrait ? `<span class="m-trait-pill ${MONSTER_TRAITS[m.mTrait].cls}" title="${MONSTER_TRAITS[m.mTrait].desc}">${MONSTER_TRAITS[m.mTrait].label}</span>` : ''}${m.burnTimer > 0 ? '<span class="m-status-pill">🔥 BURN</span>' : ''}</div>
+        <div class="m-hp-bar">
+          <div class="m-hp-fill" style="width:${(m.hp / m.maxHp) * 100}%"></div>
+          <div class="m-hp-txt">${m.hp}/${m.maxHp}</div>
+        </div>
+        ${m.canAttack ? `<div class="m-atk-bar"><div class="m-atk-fill"></div></div><div class="m-atk-tag">ATK ${m.atkDmg}${m.specialName ? ' • ★ ' + m.specialName : ''}</div>` : `<div class="m-atk-tag" style="color:var(--muted);">Passive</div>`}
+      `;
+      card.onclick = () => { combat.targetId = m.uid; renderMonsters(); };
+      stage.appendChild(card);
+    });
+  }
+
+  function renderRaidUI() {
+    const mapName = MAP_NAMES[(state.mapLevel - 1) % MAP_NAMES.length];
+    document.getElementById('map-title').textContent = `Map ${state.mapLevel} — ${mapName}`;
+    document.getElementById('btn-start-dungeon').textContent = `Enter Dungeon ${state.dungeonIndex + 1}`;
+    document.getElementById('btn-start-dungeon').disabled = combat.active;
+
+    // Stepper
+    const stepper = document.getElementById('dungeon-stepper');
+    stepper.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const node = document.createElement('div');
+      node.className = `dungeon-node ${i === 4 ? 'boss-node' : ''} ${i < state.dungeonIndex ? 'cleared' : (i === state.dungeonIndex ? 'current' : '')}`;
+      node.textContent = i === 4 ? 'D5 ★ BOSS' : `D${i + 1}`;
+      stepper.appendChild(node);
+    }
+
+    // Active buffs
+    const buffsBar = document.getElementById('buffs-bar');
+    buffsBar.innerHTML = state.buffs.list.length
+      ? state.buffs.list.map(t => `<span class="buff-chip">✦ ${t}</span>`).join('')
+      : `<span style="font-size:0.72rem;color:var(--muted);">No temporary map buffs active yet — clear Dungeon 1 to earn your first buff!</span>`;
+
+    // 6-Sword Combat Deck
+    const deck = getEquippedSwords();
+    const grid = document.getElementById('raid-deck-grid');
+    grid.innerHTML = '';
+    let totalAtk = 0;
+    for (let i = 0; i < 6; i++) {
+      const s = deck[i];
+      const btn = document.createElement('div');
+      if (s) {
+        const effAtk = Math.round(s.atk * state.buffs.atkMult);
+        const tr = TRAITS[s.trait || 'steel'];
+        totalAtk += effAtk;
+        btn.className = 'deck-sword-btn';
+        btn.dataset.swordId = s.id;
+        btn.title = `${s.name} — ${tr.desc}`;
+        btn.innerHTML = `
+          <span class="deck-key">${i + 1}</span>
+          <img src="${s.path}" alt="${s.name}" />
+          <div class="deck-sword-name">${s.name}</div>
+          <div class="deck-sword-atk">ATK ${effAtk}</div>
+          <span class="trait-pill ${tr.cls}">${tr.label}</span>
+          <div class="deck-cd-mask" style="height:0%"></div>
+        `;
+        btn.onclick = () => useSword(s.id);
+      } else {
+        btn.className = 'deck-sword-btn empty-slot';
+        btn.innerHTML = `<span class="deck-key">${i + 1}</span><div style="font-size:0.7rem;color:var(--muted);padding:18px 0;">Empty Slot</div>`;
+      }
+      grid.appendChild(btn);
+    }
+    document.getElementById('deck-power-summary').textContent = `Total Deck ATK: ${totalAtk}`;
+    renderMonsters();
+    updateCombatBars();
+  }
+
+  // ================= 6-SWORD DECK BUILDER =================
+  function renderDeckBuilder() {
+    const slotsEl = document.getElementById('deck-builder-slots');
+    slotsEl.innerHTML = '';
+    for (let i = 0; i < 6; i++) {
+      const id = state.deckIds[i];
+      const s = state.swords.find(x => x.id === id);
+      const el = document.createElement('div');
+      if (s) {
+        el.className = 'deck-sword-btn';
+        el.innerHTML = `
+          <span class="deck-key">${i + 1}</span>
+          <img src="${s.path}" alt="${s.name}" />
+          <div class="deck-sword-name">${s.name}</div>
+          <div class="deck-sword-atk">ATK ${s.atk}</div>
+        `;
+        el.onclick = () => {
+          state.deckIds = state.deckIds.filter(x => x !== s.id);
+          playTone(220, 0.06);
+          renderAll();
+        };
+      } else {
+        el.className = 'deck-sword-btn empty-slot';
+        el.innerHTML = `<span class="deck-key">${i + 1}</span><div style="font-size:0.7rem;color:var(--muted);padding:18px 0;">Empty</div>`;
+      }
+      slotsEl.appendChild(el);
+    }
+
+    const grid = document.getElementById('deck-arsenal-grid');
+    grid.innerHTML = '';
+    const equippedSet = new Set(state.deckIds);
+    state.swords.forEach(s => {
+      const isEq = equippedSet.has(s.id);
+      const card = document.createElement('div');
+      card.className = `game-card type-sword ${s.forged ? 'forged-card' : ''} ${isEq ? 'in-deck' : ''}`;
+      card.innerHTML = `
+        ${isEq ? '<span class="tag-equipped">IN DECK</span>' : ''}
+        <span class="card-tag ${s.forged ? 'tag-forged' : ''}">${s.rarity || 'Sword'}</span>
+        <div class="card-art"><img src="${s.path}" alt="${s.name}" /></div>
+        <div class="card-name">${s.name}</div>
+        <div class="card-stat">ATK <strong>${s.atk}</strong></div>
+      `;
+      card.onclick = () => {
+        if (isEq) {
+          state.deckIds = state.deckIds.filter(x => x !== s.id);
+        } else if (state.deckIds.length < 6) {
+          state.deckIds.push(s.id);
+          playTone(460, 0.07);
+        }
+        renderAll();
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  // ================= FORGE SYSTEM (True Converter + Drain) =================
+  function getFilledCount() { return Object.values(state.slots).filter(Boolean).length; }
+  function getForgeCost() {
+    const { sword2, book, spell } = state.slots;
+    return 15 + (sword2 ? 10 : 0) + (book ? 10 : 0) + (spell ? 15 : 0);
+  }
+  function canForge() { return getFilledCount() >= 2 && state.gold >= getForgeCost(); }
+  function resolveForgedTrait(slots) {
+    if (slots.spell) {
+      const suf = slots.spell.suffix || '';
+      if (suf.includes('Flame') || suf.includes('Dawn')) return 'flame';
+      if (suf.includes('Frost')) return 'frost';
+      if (suf.includes('Storm')) return 'storm';
+      if (suf.includes('Aether')) return 'ward';
+      if (suf.includes('Void')) return 'void';
+    }
+    if (slots.book) {
+      const pre = slots.book.prefix || '';
+      if (pre === 'Ember') return 'flame';
+      if (pre === 'Runic' || pre === 'Celestial') return 'ward';
+      if (pre === 'Shadow' || pre === 'Titan') return 'void';
+    }
+    return slots.sword1?.trait || 'steel';
+  }
+  function computeRarity(slots, lvl) {
+    let score = lvl * 6;
+    if (slots.spell) score += 42;
+    if (slots.book) score += 24;
+    if (slots.sword1) score += 10 + (slots.sword1.forged ? 12 : 0);
+    if (slots.sword2) score += 10 + (slots.sword2.forged ? 12 : 0);
+    if (score >= 95) return 'Relic';
+    if (score >= 76) return 'Mythic';
+    if (score >= 56) return 'Epic';
+    if (score >= 38) return 'Rare';
+    if (score >= 24) return 'Uncommon';
+    return 'Common';
+  }
+
+  function forgeSword() {
+    if (!canForge()) return;
+    const { sword1, sword2, book, spell } = state.slots;
+    const cost = getForgeCost();
+    const lvl = state.xpLevel;
+    const parts = [sword1, sword2, book, spell].filter(Boolean).map(x => x.name);
+    const hash = hashString(parts.join('|') + '|L' + lvl + '|' + state.forgedSwords.length);
+    const art = ALL_SWORDS[hash % ALL_SWORDS.length];
+    const baseNoun = ['Blade','Edge','Reaver','Claymore','Katana','Saber','Greatsword','Runeblade'][hash % 8];
+    const prefix = book ? book.prefix : (sword2 ? sword2.name.split(' ')[0] : 'Forged');
+    const suffix = spell ? spell.suffix : 'of Might';
+    const baseAtk = (sword1 ? sword1.atk : 10) + (sword2 ? Math.round(sword2.atk * 0.7) : 0);
+    const mantraBonus = book ? Math.round(book.power * 1.35) : 0;
+    const spellBonus = spell ? Math.round(spell.power * 1.85) : 0;
+    const totalAtk = Math.round((baseAtk + mantraBonus + spellBonus) * (1 + (lvl - 1) * 0.15));
+    const rarity = computeRarity(state.slots, lvl);
+    const trait = resolveForgedTrait(state.slots);
+
+    // Apply Economy Drains: deduct Gold, consume Book, Spell, and optional Sword 2
+    state.gold -= cost;
+    if (book) {
+      const idx = state.ownedBooks.findIndex(x => x.id === book.id);
+      if (idx !== -1) state.ownedBooks.splice(idx, 1);
+    }
+    if (spell) {
+      const idx = state.ownedSpells.findIndex(x => x.id === spell.id);
+      if (idx !== -1) state.ownedSpells.splice(idx, 1);
+    }
+    if (sword2) {
+      state.swords = state.swords.filter(x => x.id !== sword2.id);
+      state.deckIds = state.deckIds.filter(id => id !== sword2.id);
+    }
+
+    const newSword = {
+      id: 'forged_' + (state.forgedSwords.length + 1) + '_' + (hash % 9999),
+      name: `${prefix} ${baseNoun} ${suffix}`,
+      path: art.path,
+      atk: totalAtk,
+      cd: +(0.88 + (hash % 5) * 0.1).toFixed(2),
+      mantraPower: mantraBonus,
+      spellPower: spellBonus,
+      rarity,
+      trait,
+      forged: true,
+      forgedAtLevel: lvl,
+      recipe: parts.join(' + ') + ` (XP LVL ${lvl})`
+    };
+
+    state.forgedSwords.unshift(newSword);
+    state.swords.unshift(newSword);
+    if (state.deckIds.length < 6) state.deckIds.push(newSword.id);
+    state.xpProgress += 35 + (spell ? 25 : 0) + (book ? 15 : 0);
+    while (state.xpProgress >= 100) { state.xpProgress -= 100; state.xpLevel++; }
+
+    const flash = document.getElementById('forge-flash');
+    flash.classList.add('active'); setTimeout(() => flash.classList.remove('active'), 360);
+    playTone(440, 0.2, 'triangle', 0.1);
+    setTimeout(() => playTone(660, 0.25, 'sine', 0.1), 100);
+
+    state.slots = { sword1: null, sword2: null, book: null, spell: null };
+    renderAll();
+
+    const tr = TRAITS[trait];
+    document.getElementById('modal-rarity').textContent = newSword.rarity;
+    document.getElementById('modal-rarity').className = 'rarity-badge rarity-' + newSword.rarity;
+    document.getElementById('modal-name').textContent = newSword.name;
+    document.getElementById('modal-stats').innerHTML = `
+      <div class="stat-chip">ATK <strong>${newSword.atk}</strong></div>
+      <div class="stat-chip">TRAIT <strong>${tr.label}</strong></div>
+      <div class="stat-chip">MANTRA <strong>+${newSword.mantraPower}</strong></div>
+      <div class="stat-chip">SPELL <strong>+${newSword.spellPower}</strong></div>
+    `;
+    document.getElementById('modal-recipe').textContent = `${tr.desc} • Forged from: ${newSword.recipe}`;
+    document.getElementById('modal-canvas').src = newSword.path;
+    document.getElementById('modal-backdrop').classList.add('open');
+  }
+
+  function renderForge() {
+    const container = document.getElementById('forge-slots');
+    container.innerHTML = '';
+    const slotDefs = [
+      { key: 'sword1', label: 'Sword 1', cls: 'slot-sword', hint: 'Any Sword card', kind: 'sword' },
+      { key: 'sword2', label: 'Sword 2 (Opt)', cls: 'slot-sword', hint: 'Optional 2nd Sword', kind: 'sword' },
+      { key: 'book', label: 'Book / Mantra', cls: 'slot-book', hint: '2nd Premium (Buy in Shop)', kind: 'book' },
+      { key: 'spell', label: 'Spell ★', cls: 'slot-spell', hint: '1st Premium (Buy in Shop)', kind: 'spell' }
+    ];
+    slotDefs.forEach(def => {
+      const item = state.slots[def.key];
+      const el = document.createElement('div');
+      el.className = `slot ${def.cls} ${item ? 'filled' : ''}`;
+      el.innerHTML = `<span class="slot-badge">${def.label}</span>`;
+      if (item) {
+        el.innerHTML += `<span class="slot-remove">×</span><div class="card-art"><img src="${item.path}" alt="${item.name}"/></div><div class="card-name" style="margin-top:4px;">${item.name}</div>`;
+        el.onclick = () => { state.slots[def.key] = null; renderForge(); renderForgeDeck(); };
+      } else {
+        el.innerHTML += `<div class="slot-empty-title">+ ${def.label}</div><div class="slot-empty-sub">${def.hint}</div>`;
+        el.onclick = () => { state.activeTab = def.kind === 'sword' ? 'swords' : (def.kind === 'book' ? 'books' : 'spells'); renderForgeDeck(); };
+      }
+      container.appendChild(el);
+    });
+    const ready = canForge();
+    const cost = getForgeCost();
+    const hasEnoughCards = getFilledCount() >= 2;
+    document.getElementById('btn-forge').disabled = !ready;
+    const parts = Object.values(state.slots).filter(Boolean).map(x => x.name);
+    if (!hasEnoughCards) {
+      document.getElementById('forge-formula').textContent = 'Select at least 2 cards below to forge';
+      document.getElementById('forge-sub').textContent = 'Forging consumes the Book, Spell, and optional 2nd Sword + a Gold fee.';
+    } else if (state.gold < cost) {
+      document.getElementById('forge-formula').textContent = `Need ${cost} Gold to forge (You have ${state.gold}g)`;
+      document.getElementById('forge-sub').textContent = 'Clear Dungeons to earn Gold Coins!';
+    } else {
+      const tr = TRAITS[resolveForgedTrait(state.slots)];
+      document.getElementById('forge-formula').textContent = `${parts.join(' + ')} • Cost: ${cost} Gold`;
+      document.getElementById('forge-sub').textContent = `Tier: ${computeRarity(state.slots, state.xpLevel)} • Trait: ${tr.label} (${tr.desc}) • Consumes Book/Spell/Sword 2`;
+    }
+  }
+
+  function renderForgeDeck() {
+    document.querySelectorAll('#view-forge .tab-group .btn').forEach(b => {
+      const act = b.dataset.tab === state.activeTab;
+      b.classList.toggle('active-tab', act); b.classList.toggle('secondary', !act);
+    });
+    const grid = document.getElementById('card-grid');
+    grid.innerHTML = '';
+    const map = { swords: [state.swords, 'sword'], books: [state.ownedBooks, 'book'], spells: [state.ownedSpells, 'spell'], forged: [state.forgedSwords, 'sword'] };
+    const [list, kind] = map[state.activeTab];
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:24px;font-size:0.84rem;">No cards here yet.</div>`;
+      return;
+    }
+    const activeIds = new Set(Object.values(state.slots).filter(Boolean).map(x => x.id));
+    list.forEach(item => {
+      const card = document.createElement('div');
+      card.className = `game-card type-${kind} ${item.forged ? 'forged-card' : ''} ${activeIds.has(item.id) ? 'selected' : ''}`;
+      card.innerHTML = `
+        <span class="card-tag ${item.forged ? 'tag-forged' : kind === 'spell' ? 'tag-spell' : kind === 'book' ? 'tag-book' : ''}">${item.forged ? item.rarity : kind}</span>
+        <div class="card-art"><img src="${item.path}" alt="${item.name}" /></div>
+        <div class="card-name">${item.name}</div>
+        <div class="card-stat">${kind === 'sword' ? 'ATK' : (kind === 'book' ? 'MANTRA +' : 'SPELL +')} <strong>${kind === 'sword' ? item.atk : item.power}</strong></div>
+      `;
+      card.onclick = () => {
+        if (kind === 'spell') state.slots.spell = item;
+        else if (kind === 'book') state.slots.book = item;
+        else if (!state.slots.sword1) state.slots.sword1 = item;
+        else if (!state.slots.sword2 && state.slots.sword1.id !== item.id) state.slots.sword2 = item;
+        else state.slots.sword1 = item;
+        playTone(420, 0.06);
+        renderForge(); renderForgeDeck();
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  // ================= SHOP =================
+  function renderShop() {
+    document.querySelectorAll('[data-shop-tab]').forEach(b => {
+      const act = b.dataset.shopTab === state.shopTab;
+      b.classList.toggle('active-tab', act); b.classList.toggle('secondary', !act);
+    });
+    const grid = document.getElementById('shop-grid');
+    grid.innerHTML = '';
+    const isSpell = state.shopTab === 'spells';
+    const stock = isSpell ? state.shopStockSpells : state.shopStockBooks;
+    const ownedSet = new Set((isSpell ? state.ownedSpells : state.ownedBooks).map(x => x.id));
+
+    stock.forEach(item => {
+      const owned = ownedSet.has(item.id);
+      const canAfford = state.gold >= item.price;
+      const card = document.createElement('div');
+      card.className = `game-card type-${isSpell ? 'spell' : 'book'}`;
+      card.innerHTML = `
+        <span class="card-tag ${isSpell ? 'tag-spell' : 'tag-book'}">${isSpell ? '★ Spell' : 'Mantra'}</span>
+        <div class="card-art"><img src="${item.path}" alt="${item.name}" /></div>
+        <div class="card-name">${item.name}</div>
+        <div class="card-stat">${isSpell ? 'SPELL' : 'MANTRA'} <strong>+${item.power}</strong></div>
+        <div class="shop-price ${owned ? 'owned' : (!canAfford ? 'cant-afford' : '')}">${owned ? 'OWNED' : item.price + ' GOLD'}</div>
+      `;
+      card.onclick = () => {
+        if (owned || !canAfford) return;
+        state.gold -= item.price;
+        if (isSpell) state.ownedSpells.unshift({ ...item });
+        else state.ownedBooks.unshift({ ...item });
+        playTone(620, 0.1, 'sine', 0.08);
+        renderAll();
+      };
+      grid.appendChild(card);
+    });
+  }
+
+  // ================= MASTER RENDER =================
+  function renderHud() {
+    document.getElementById('hud-lvl').textContent = state.xpLevel;
+    document.getElementById('hud-gold').textContent = state.gold;
+    document.getElementById('hud-map').textContent = state.mapLevel;
+    document.getElementById('hud-arsenal').textContent = state.swords.length;
+    document.getElementById('nav-deck-cnt').textContent = state.deckIds.length;
+    document.getElementById('cnt-swords').textContent = state.swords.length;
+    document.getElementById('cnt-books').textContent = state.ownedBooks.length;
+    document.getElementById('cnt-spells').textContent = state.ownedSpells.length;
+    document.getElementById('cnt-forged').textContent = state.forgedSwords.length;
+    document.getElementById('xp-bar-fill').style.width = `${Math.min(100, state.xpProgress)}%`;
+  }
+
+  function renderAll() {
+    renderHud();
+    renderRaidUI();
+    renderDeckBuilder();
+    renderForge();
+    renderForgeDeck();
+    renderShop();
+  }
+
+  // ================= EVENTS =================
+  document.querySelectorAll('.mode-tabs .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.view = btn.dataset.view;
+      document.querySelectorAll('.mode-tabs .btn').forEach(b => {
+        const act = b.dataset.view === state.view;
+        b.classList.toggle('active-tab', act); b.classList.toggle('secondary', !act);
+      });
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.toggle('active', sec.id === 'view-' + state.view));
+      renderAll();
+    });
+  });
+
+  document.getElementById('btn-start-dungeon').addEventListener('click', startDungeon);
+  document.getElementById('btn-auto-slash').addEventListener('click', (e) => {
+    state.autoSlash = !state.autoSlash;
+    e.target.textContent = `Auto-Slash: ${state.autoSlash ? 'ON' : 'OFF'}`;
+    e.target.classList.toggle('active-tab', state.autoSlash);
+    e.target.classList.toggle('secondary', !state.autoSlash);
+  });
+
+  document.getElementById('btn-auto-best-deck').addEventListener('click', () => {
+    state.deckIds = [...state.swords].sort((a, b) => b.atk - a.atk).slice(0, 6).map(s => s.id);
+    playTone(540, 0.08);
+    renderAll();
+  });
+
+  document.querySelectorAll('#view-forge .tab-group .btn').forEach(b => {
+    b.addEventListener('click', () => { state.activeTab = b.dataset.tab; renderForgeDeck(); });
+  });
+  document.querySelectorAll('[data-shop-tab]').forEach(b => {
+    b.addEventListener('click', () => { state.shopTab = b.dataset.shopTab; renderShop(); });
+  });
+  document.getElementById('btn-refresh-shop').addEventListener('click', () => {
+    if (state.gold < 25) return;
+    state.gold -= 25; rollShopStock(); playTone(440, 0.08); renderAll();
+  });
+
+  document.getElementById('btn-forge').addEventListener('click', forgeSword);
+  document.getElementById('btn-clear').addEventListener('click', () => { state.slots = { sword1: null, sword2: null, book: null, spell: null }; renderForge(); renderForgeDeck(); });
+  document.getElementById('btn-lvl-up').addEventListener('click', () => { state.xpLevel = Math.min(99, state.xpLevel + 1); renderAll(); });
+  document.getElementById('btn-lvl-down').addEventListener('click', () => { state.xpLevel = Math.max(1, state.xpLevel - 1); renderAll(); });
+  document.getElementById('btn-sound').addEventListener('click', () => { state.soundOn = !state.soundOn; document.getElementById('btn-sound').style.opacity = state.soundOn ? '1' : '0.4'; });
+  document.getElementById('btn-reset').addEventListener('click', () => { location.reload(); });
+  document.getElementById('btn-modal-close').addEventListener('click', () => document.getElementById('modal-backdrop').classList.remove('open'));
+
+  window.addEventListener('keydown', (e) => {
+    if (state.view === 'raid' && combat.active && e.key >= '1' && e.key <= '6') {
+      const s = getEquippedSwords()[Number(e.key) - 1];
+      if (s) useSword(s.id);
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

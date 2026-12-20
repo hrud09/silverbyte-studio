@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sequence Urn — Isometric Desert Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="pill level-pill">
+        <span class="label">LVL</span>
+        <span id="level-num">1</span>
+      </div>
+
+      <div class="pill stars-pill" title="Stars collected">
+        <span class="star-icon" id="hud-star-1">★</span>
+        <span class="star-icon" id="hud-star-2">★</span>
+        <span class="star-icon" id="hud-star-3">★</span>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-undo" class="icon-btn" title="Undo (Z)" aria-label="Undo">↩</button>
+        <button id="btn-restart" class="icon-btn" title="Restart (R)" aria-label="Restart">↻</button>
+        <button id="btn-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Level Title & Hint -->
+    <div class="level-banner">
+      <div id="level-title">Sunlit Steps</div>
+      <div id="level-hint">Hop on tiles 1 → 4 in order, then reach the Gold Socket!</div>
+    </div>
+
+    <!-- Main Isometric Canvas -->
+    <main class="canvas-wrap">
+      <canvas id="game-canvas"></canvas>
+    </main>
+
+    <!-- Bottom HUD: Sequence Progress & Moves -->
+    <footer class="hud-bottom">
+      <div class="sequence-bar" id="sequence-bar"></div>
+      <div class="bottom-meta">
+        <div class="pill small-pill">
+          <span class="label">MOVES</span>
+          <span id="moves-count">0</span>
+        </div>
+        <div class="pill small-pill gift-pill" id="gift-pill">
+          <span>🎁</span>
+          <span id="gift-status">0/1</span>
+        </div>
+        <div class="controls-hint">Tap adjacent tile or use WASD / Arrows</div>
+      </div>
+    </footer>
+
+    <!-- Victory Modal -->
+    <div id="victory-overlay" class="overlay hidden">
+      <div class="modal-card">
+        <div class="modal-badge">LEVEL CLEAR!</div>
+        <h2 id="victory-title">Sunlit Steps</h2>
+        <div class="victory-stars" id="victory-stars">
+          <span>★</span><span>★</span><span>★</span>
+        </div>
+        <p id="victory-stats">Completed in 8 moves</p>
+        <div id="victory-gift" class="victory-gift hidden">🎁 Bonus Gift Box Found!</div>
+        <div class="modal-buttons">
+          <button id="btn-replay" class="btn secondary">Replay</button>
+          <button id="btn-next" class="btn primary">Next Level ➜</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>

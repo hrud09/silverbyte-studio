@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revenge of The Pawn</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 25% 35%,#29243e,transparent 65%),#12111d;color:#faf5eb;font:15px system-ui;min-height:100vh}
+main{max-width:990px;margin:auto;padding:20px;--gold:#ffd277}
+header,.line,footer{display:flex;align-items:center;justify-content:space-between;gap:9px}
+h1,h2{font:normal 34px Georgia;margin:0}h1 i,b,#cash{color:var(--gold)}h2{font-size:23px}
+button{font:inherit;color:inherit;background:#2a273e;border:1px solid #46415c;border-radius:10px;cursor:pointer;padding:9px 13px;touch-action:manipulation}
+button:hover:enabled{border-color:#c1acef;background:#393451}
+small,footer{font-size:13px;color:#c0bace}header{margin-bottom:18px}header span{font-variant-numeric:tabular-nums}
+section{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px}
+#board{position:relative;display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;container-type:inline-size;border-radius:10px;overflow:hidden;box-shadow:0 10px 35px #08071077,0 0 0 5px #47405e}
+.tile{border:0;padding:0;position:relative;border-radius:0;background:#d7cce6;color:#716282}
+.tile.dark{background:#8e7dad;color:#e6dcf6}
+.tile:hover:enabled{background:#b4a1cf}
+.tile.sel{background:#f5c875}
+.tile.hit:after,.tile.step:after{content:"";position:absolute;inset:6%;border:0.6cqw solid #ffda76;border-radius:50%;box-shadow:0 0 0 1px #6a472a88}
+.tile.step:after{inset:39%;background:#4d395b88;border:none;box-shadow:none}
+em{position:absolute;top:3%;left:5%;font:600 1.85cqw system-ui}
+em.file{top:auto;left:auto;bottom:2%;right:5%}
+.piece{position:absolute;width:12.5%;height:12.5%;pointer-events:none;transition:top .19s,left .19s;display:grid;place-items:center}
+svg{width:82%;filter:drop-shadow(0 3px 1px #22122f50)}
+.auto:after{content:"✦";position:absolute;top:1%;right:5%;font-size:3cqw;color:#ffe392;text-shadow:0 1px 3px black}
+.cool{opacity:.66}
+.pop{position:absolute;pointer-events:none;animation:rise .85s forwards;z-index:3;color:#ffeb9f;text-shadow:0 2px 3px #241735,0 0 5px #241735;font:bold 3.6cqw system-ui}
+@keyframes rise{to{transform:translateY(-95%);opacity:0}}
+aside{display:flex;flex-direction:column;gap:9px}
+.bank{padding:13px 17px;border:1px solid #544962;border-radius:13px;background:linear-gradient(115deg,#393048,#242235)}
+#cash{font:bold 33px Georgia}
+meter{width:100%;height:12px;accent-color:#ffd277}meter::-webkit-meter-optimum-value{background:#ffd277}
+h2{margin:6px 0 3px}
+.buy{text-align:left;display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:6px;padding:10px;background:#232136}
+.buy strong{font-weight:600}.buy small{display:block;margin-top:3px;font-size:12px}
+.buy i{font:26px Georgia;color:#c7b1fd;text-align:center}
+.buy:enabled{border-color:#d3ab65;background:#3a3040}
+.buy:disabled{cursor:default}.buy:disabled b{color:#bcb3cb}
+#hint{margin:16px 0 8px;color:#fce1a9;min-height:22px}
+footer{flex-wrap:wrap}#veil{position:absolute;inset:0;background:#171326dc;display:grid;place-content:center;z-index:5;text-align:center;font-size:18px;padding:15px}
+[hidden]{display:none!important}
+@media(max-width:780px){section{grid-template-columns:1fr;gap:14px}main{padding:13px;max-width:560px}h1{font-size:23px}button{padding:7px}header{gap:5px}header span{font-size:13px}.bank{padding:8px 12px}}
+.danger .tile:nth-of-type(-n+32):not(.sel){background:#eac2bf}
+.danger .tile.dark:nth-of-type(-n+32):not(.sel){background:#ae717e}
+.danger:after{content:"";position:absolute;top:50%;width:100%;border-top:3px dashed #61273d;pointer-events:none}
+.tile.target{box-shadow:inset 0 0 0 .8cqw #cc133a}
+.target:before{content:attr(data-timer);position:absolute;right:0;top:0;background:#b50a30;color:white;font:bold 2.7cqw system-ui;padding:0 .7cqw;border-radius:5px;z-index:3}
+.arrow{pointer-events:none;position:absolute;z-index:2;transform-origin:left center;color:#ce0033;font:bold 7cqw/1 system-ui;text-shadow:0 0 3px white}
+#status{color:#ffbdb3;font-size:14px;margin-top:12px}
+#policy{width:100%;margin-top:10px}
+#veil p{max-width:360px;line-height:1.5}
+.guarded:before{content:"!";position:absolute;right:4%;bottom:5%;width:4cqw;height:4.6cqw;background:#183f68;color:white;font:bold 3cqw system-ui;clip-path:polygon(50% 0,100% 15%,95% 65%,78% 85%,50% 100%,22% 85%,5% 65%,0 15%);z-index:2}
+.link{position:absolute;pointer-events:none;height:.7cqw;width:10cqw;background:#214a78;box-shadow:0 0 0 .22cqw #c0eaff;border-radius:1cqw;transform-origin:center}
+dialog{background:#242137;color:#fff4e7;border:1px solid #88779f;border-radius:16px;width:min(380px,92vw);padding:22px;line-height:1.5}
+dialog::backdrop{background:#100b215e}
+#trade{background:#913347}
+.guarded:before{content:attr(data-guards)}
+.piece[data-mark]:before{content:attr(data-mark);position:absolute;bottom:4%;left:5%;background:var(--badge);color:#19162b;font:bold 2.4cqw/3.5cqw system-ui;width:3.5cqw;text-align:center;border-radius:50%;border:1px solid #241e35;z-index:2}
+#groups{margin-top:12px;font-size:14px}
+#groups .line{background:#282339;padding:6px 10px;margin-top:4px;border-radius:7px;border-left:4px solid var(--badge)}
+#groups strong{color:var(--badge)}
+#groups small{display:block;margin-top:4px}
+@media(max-width:520px){header{flex-wrap:wrap}header h1{font-size:22px}header .line{margin-left:auto}}</style>
+<dialog id="warning" aria-labelledby="warningTitle"><h2 id="warningTitle">Immediate retaliation</h2><p id="cost"></p><div class="line"><button autofocus id="cancel">Cancel</button><button id="trade">Sacrifice</button></div></dialog>
+<main>
+<header><h1>Revenge <i>of</i> The Pawn</h1><div class="line"><span id="clock">0:00</span><button id="pause">Pause</button><button id="reset">Restart</button></div></header>
+<section><div>
+<div id="board"><div id="veil" hidden></div></div>
+<div id="groups" hidden></div>
+<div id="status"></div>
+<div id="hint" aria-live="polite"></div>
+<footer><span id="wave"></span><span id="stats"></span><button id="recall">Recall pawn</button></footer>
+<button id="policy" hidden>Auto pawns · Stay safe</button>
+</div>
+<aside><div class="bank"><div class="line"><div><small>GOLD</small><div id="cash">0</div></div><small id="rate"></small></div>
+<meter id="progress" min="0" max="75" value="0"></meter><small id="goal"></small></div>
+<h2>Armory</h2><div id="shop" style="display:contents"></div>
+<small>Reach rank 8 for <b>+15 gold</b> and return to base. After your first crossing, captures on ranks 5–8 pay <b>3×</b>. Move, counterattack or recall before the red timer expires.</small>
+</aside></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), board=$('board'), tiles=[],units=[],historyGold=[];
+let gold=0,time=0,kills=0,trips=0,started=false,paused=false,selected,value=1,forward=false,speed=2,dense=false,nextWave=3,nextSpawn=2,opening=true,notice='',until=0,finished=false;
+let advance=false,losses=0;
+const at=(x,y)=>units.find(p=>!p.back&&p.x===x&&p.y===y),friends=()=>units.filter(p=>!p.enemy),pawns=()=>friends().filter(p=>!p.knight),pick=a=>a[Math.floor(Math.random()*a.length)],files=[0,1,2,3,4,5,6,7];
+const pawn='<path d="M25 44Q34 36 33 29A14 14 0 1 1 47 29Q46 36 55 44L51 49H29Z"/><path d="M30 49Q30 57 19 63H61Q50 57 50 49Z"/><rect x="16" y="62" width="48" height="9" rx="4"/><path d="M29 45H51"/>';
+const horse='<path d="M17 62Q19 48 41 35L30 36L19 43L11 34L30 12L29 4L41 11Q65 14 62 62Z"/><circle cx="33" cy="23" r="2" fill="#262137"/><path d="M46 18Q57 26 55 48" fill="none"/><rect x="14" y="62" width="52" height="9" rx="4"/>';
+function add(x,y,enemy=false,knight=false){
+ const el=document.createElement('div'),p={x,y,enemy,knight,el,ready:0,auto:false};
+ el.innerHTML='<svg viewBox="0 0 80 80" stroke-linejoin="round" stroke-width="3.2" stroke="#201b31" fill="'+(enemy?'#39334f':'#fff6df')+'">'+(knight?horse:pawn)+'<path d="M23 66H56" stroke="'+(enemy?'#86799b':'#d6aa62')+'" stroke-linecap="round"/></svg>';
+ board.append(el);units.push(p);return p
+}
+const patterns=[
+ {name:'Pair',rows:[[0],[1]],bonus:3},
+ {name:'Spearhead',rows:[[0],[-1,1]],bonus:8},
+ {name:'Fork',rows:[[-1,1],[0]],bonus:8}
+];
+const groups=[],colors=['#71edce','#ffc176','#bcb3ff','#fc9dca'];
+let upcoming=Infinity,serial=0,spawnDebt=0,clears=0,bonusGold=0,result='',resultUntil=0;
+function planned(){return patterns[serial%patterns.length]}
+function reserved(){return groups.flatMap(g=>g.pending.flat())}
+function formationTick(){
+ // Reserve both rows up front. A blocked entry waits for the next march.
+ const size=planned().rows.flat().length;
+ if(time>=upcoming&&groups.length<colors.length&&!reserved().length&&
+    units.filter(p=>p.enemy).length+size<=(dense?20:12)){
+   const pattern=planned(),sign=pick([-1,1]);
+   const lanes=files.map(x=>pattern.rows.map(row=>row.map(dx=>x+sign*dx)))
+     .filter(rows=>rows.flat().every(x=>x>=0&&x<8&&!at(x,0)));
+   if(lanes.length){
+     const color=colors.find(c=>!groups.some(g=>g.color===c));
+     groups.push({...pattern,color,id:++serial,pending:pick(lanes),size,taken:0,double:true});
+     spawnDebt+=size;
+     upcoming=time+(serial===1?21:serial<4?15:12);
+   }
+ }
+ for(const g of groups){
+   const row=g.pending[0];
+   if(!row||row.some(x=>at(x,0)))continue;
+   for(const x of row){
+     const p=add(x,0,true);
+     p.group=g;p.el.dataset.mark=g.id;p.el.style.setProperty('--badge',g.color)
+   }
+   g.pending.shift()
+ }
+}
+function remove(p,captured=false){
+ units.splice(units.indexOf(p),1);p.el.remove();
+ const g=p.group;
+ if(!g||g.failed)return;
+ if(captured){
+   g.taken++;
+   if(p.y>=4)g.double=false;
+   if(g.taken<g.size)return;
+   const reward=g.bonus*(g.double?2:1);
+   clears++;bonusGold+=reward;earn(reward,p.x,p.y===0?1:p.y-1);
+   result=g.name+' #'+g.id+' cleared · +'+reward+' gold'+(g.double?' (double!)':'');
+ }else{
+   g.failed=true;
+   for(const u of units)if(u.group===g)delete u.el.dataset.mark;
+   result=g.name+' #'+g.id+' escaped · Bonus lost';
+ }
+ resultUntil=time+3;
+ groups.splice(groups.indexOf(g),1)
+}
+function showGroups(){
+ $('groups').hidden=opening;
+ if(opening)return;
+ const rows=groups.map(g=>'<div class="line" style="--badge:'+g.color+'"><strong>#'+g.id+' '+g.name+'</strong><span>'+g.taken+'/'+g.size+' taken</span><b>+'+g.bonus*(g.double?2:1)+' G'+(g.double?' (2×)':'')+'</b></div>').join('');
+ const incoming=groups.find(g=>g.pending.length);
+ const preview=incoming?incoming.name+' rear guard → '+incoming.pending[0].map(x=>'abcdefgh'[x]+'8').join(', '):'Next · '+planned().name+' '+(time<upcoming?Math.ceil(upcoming-time)+'s':'waiting for space');
+ $('groups').innerHTML=rows+'<small>'+preview+' · '+clears+' cleared · +'+bonusGold+' G</small>'+(time<resultUntil?'<b>'+result+'</b>':'')
+}
+function home(x){return [6,7].flatMap(y=>[x,...files].map(a=>[a,y])).find(([a,b])=>!at(a,b))}
+function defenders(q){
+ if(opening||!q?.enemy||q.y>=4)return [];
+ return [at(q.x-1,q.y-1),at(q.x+1,q.y-1)].filter(d=>d?.enemy)
+}
+function captureFriendly(e,p){
+ p.back=time+(p.knight?5:3);
+ p.el.hidden=true;losses++;
+ e.x=p.x;e.y=p.y;e.attack=null;e.rest=time+3;
+ if(selected===p)selected=friends().find(u=>!u.back)||p;
+}
+const square=p=>'abcdefgh'[p.x]+(8-p.y);
+function warn(p,q,d){
+ const type=p.knight?'knight':'pawn';
+ $('cost').textContent='Take '+square(q)+' for '+(3*value)+' gold? The defender on '+square(d)+' will immediately capture your '+type+' from '+square(p)+'. It returns in '+(p.knight?5:3)+' seconds.';
+ $('trade').textContent='Sacrifice '+type;
+ $('trade').onclick=()=>{
+   $('warning').close();
+   selected=p;move(p,q.x,q.y);draw()
+ };
+ $('warning').showModal()
+}
+$('cancel').onclick=()=>$('warning').close();
+// A warning belongs to one attacker, one victim and one destination.
+function threats(resolve=false){
+ if(opening)return;
+ for(const e of units.filter(u=>u.enemy)){
+   const a=e.attack;
+   if(a&&at(a.x,a.y)!==a.target)e.attack=null;
+   if(resolve&&e.attack&&time>=a.due){
+     captureFriendly(e,a.target);
+     continue;
+   }
+   if(e.attack||e.y>=3||e.rest>time)continue;
+   const target=[at(e.x-1,e.y+1),at(e.x+1,e.y+1)].find(u=>u&&!u.enemy);
+   if(target)e.attack={target,x:target.x,y:target.y,due:time+3};
+ }
+}
+function legal(p,x,y){
+ if((opening&&!at(x,y))||!p||p.back||x<0||y<0||x>7||y>7)return false;
+ const q=at(x,y),dx=Math.abs(p.x-x),dy=p.y-y;
+ if(q&&!q.enemy)return false;
+ return p.knight?dx*Math.abs(dy)===2:dy===1&&(q?dx===1||forward&&dx===0:dx===0)
+}
+function actor(x,y){return [selected,...friends()].find(p=>p&&p.ready<=time&&legal(p,x,y))}
+function say(s){notice=s;until=time+2}
+function earn(n,x,y){
+ gold+=n;historyGold.push([time,n]);
+ const f=document.createElement('div');f.className='pop';f.textContent='+'+n;f.style.left=(x*12.5+3)+'%';f.style.top=(y*12.5+5)+'%';board.append(f);setTimeout(()=>f.remove(),900)
+}
+function recall(p){let h=home(p.x);if(!h){const enemy=units.find(q=>q.enemy&&q.y>=6);if(enemy){remove(enemy);h=home(p.x)}}if(h){[p.x,p.y]=h;p.ready=time+.5}}
+function move(p,x,y){
+ const q=at(x,y),[defender]=defenders(q);
+ if(q){remove(q,true);kills++;earn(value*(!opening&&y<4?3:1),x,y)}
+ p.x=x;p.y=y;p.ready=time+.5;p.next=time+speed;
+ if(defender){
+   captureFriendly(defender,p);
+   say('Counterattack! You earned '+(3*value)+' gold.');
+   return
+ }
+ if(opening&&q){
+ if(kills===1){add(2,4,true);add(4,4,true)}
+ else if(y>0){const a=pick([x-1,x+1].filter(a=>a>=0&&a<8&&!at(a,y-1)));if(a!==undefined)add(a,y-1,true)}
+ }
+ if(!p.knight&&y===0){
+ trips++;earn(15,x,y);recall(p);say('Promotion! +15 gold. Your pawn returns to base.');
+ if(opening){
+   opening=false;board.classList.add('danger');pauseGame(false,true);
+   nextWave=time+6;nextSpawn=time+2;upcoming=nextWave;
+   const side=x<4?1:-1;
+   for(const [a,b] of [[x+side,5],[x+2*side,4],[x+side,3],[x,2],[1,1],[6,3],[2,3]])
+     if(!at(a,b))add(a,b,true)
+ }
+ }
+}
+function clickSquare(x,y){
+ if(paused)return;
+ const q=at(x,y);
+ if(q&&!q.enemy)selected=q;
+ else{
+ const p=q?actor(x,y):selected;
+ if(!p||p.ready>time||!legal(p,x,y))return;
+ const [d]=defenders(q);
+ if(d)return warn(p,q,d);
+ started=true;selected=p;move(p,x,y)
+ }draw()
+}
+for(let y=0;y<8;y++)for(let x=0;x<8;x++){
+ const t=document.createElement('button');t.innerHTML=(!x?'<em>'+(8-y)+'</em>':'')+(y===7?'<em class="file">'+'abcdefgh'[x]+'</em>':'');
+ t.onclick=()=>clickSquare(x,y);tiles.push(t);board.append(t)
+}
+selected=add(4,6);add(3,5,true);
+const offers=[
+ ['♙','Recruit pawn','Add a pawn to your army',()=>pawns().length<6?10*2**(pawns().length-1):null,()=>selected=add(...home(6))],
+ ['◆','Capture value','+1 gold per capture',()=>value<5?10*3**(value-1):null,()=>value++],
+ ['↑','Forward attack','Capture straight ahead too',()=>forward?null:15,()=>forward=true],
+ ['✦','Auto move','Automate one pawn',()=>pawns().some(p=>!p.auto)?25:null,()=>{let p=!selected.knight&&!selected.auto?selected:pawns().find(p=>!p.auto);p.auto=true;p.next=time+speed}],
+ ['»','Quick march','Automated pawns move every 1s',()=>speed===1?null:35,()=>speed=1],
+ ['♟','Reinforcements','Double enemy spawn rate',()=>dense?null:30,()=>dense=true],
+ ['♞','Recruit knight','Jump in an L, even backward',()=>friends().some(p=>p.knight)?null:75,()=>selected=add(...home(3),false,true)]
+];
+offers.forEach(([icon,name,desc,cost,buy],i)=>{
+ const btn=document.createElement('button');btn.className='buy';btn.innerHTML='<i>'+icon+'</i><div><strong>'+name+'</strong><small>'+desc+'</small></div><b></b>';
+ btn.onclick=()=>{if(btn.disabled)return;gold-=cost();buy();say(name+' unlocked');draw()};$('shop').append(btn)
+});
+function draw(){
+ showGroups();
+ threats();
+ const attacks=units.filter(u=>u.attack);
+ board.querySelectorAll('.arrow,.link').forEach(el=>el.remove());
+ for(const q of units)for(const d of defenders(q)){
+   const line=document.createElement('div');
+   line.className='link';
+   line.style.left=((q.x+d.x+1)*6.25-5)+'%';
+   line.style.top=(q.y*12.5-.35)+'%';
+   line.style.transform='rotate('+(q.x>d.x?45:-45)+'deg)';
+   board.append(line)
+ }
+ for(const e of attacks){
+   const arrow=document.createElement('div');
+   arrow.className='arrow';arrow.textContent='➜';
+   const right=e.attack.x>e.x;
+   arrow.style.left=((e.x+.5)*12.5+(right?3.9:-3.9))+'%';
+   arrow.style.top=(e.y*12.5+6.65)+'%';
+   arrow.style.transform='rotate('+(right?45:135)+'deg)';
+   board.append(arrow)
+ }
+ const waiting=friends().filter(p=>p.back);
+ $('status').textContent=opening?'First crossing · No attacks':[
+ 'Ranks 5–8 · 3× gold  /  Ranks 1–4 · Safe  /  Blue shield · Instant retaliation',
+ ...waiting.map(p=>(p.knight?'Knight':'Pawn')+' returns in '+Math.ceil(p.back-time)+'s')
+ ].join('   •   ');
+ $('policy').hidden=!pawns().some(p=>p.auto);
+ $('policy').disabled=paused;
+ $('policy').textContent='Auto pawns · '+(advance?'Advance into danger':'Stay safe at rank 4')+' ⇄';
+ let hits=0,steps=0;
+ tiles.forEach((t,i)=>{
+ const x=i%8,y=i>>3,q=at(x,y),hit=q?.enemy&&actor(x,y),step=!q&&selected.ready<=time&&legal(selected,x,y);
+ if(hit)hits++;if(step)steps++;
+ t.className='tile'+((x+y)%2?' dark':'')+(q===selected?' sel':hit?' hit':step?' step':'');
+ const guards=defenders(q);
+ if(guards.length){t.classList.add('guarded');t.dataset.guards=guards.length}
+ t.title=guards.length?'Protected by '+guards.map(square).join(' and ')+'. Instant retaliation.':'';
+ const threat=attacks.find(e=>e.attack.target===q);
+ if(threat){
+   t.classList.add('target');
+   t.dataset.timer=Math.ceil(Math.min(...attacks.filter(e=>e.attack.target===q).map(e=>e.attack.due-time)))+'s';
+ }
+ t.setAttribute('aria-label','abcdefgh'[x]+(8-y)+(q?.enemy?' enemy pawn':q?.knight?' knight':q?' pawn':'')+(hit?' capture':''))
+ });
+ for(const p of units){p.el.className='piece'+(p.auto?' auto':'')+(p.ready>time?' cool':'');p.el.style.left=p.x*12.5+'%';p.el.style.top=p.y*12.5+'%'}
+ $('cash').textContent=gold;$('clock').textContent=Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0');
+ $('progress').value=Math.min(75,gold);$('progress').hidden=offers[6][3]()===null;
+ $('goal').textContent=$('progress').hidden?'Knight recruited · Keep building your army':Math.max(0,75-gold)+' more gold to recruit a knight';
+ $('stats').textContent=kills+' captures · '+trips+' promotions';
+ $('wave').textContent=opening?'First crossing':'Enemy move in '+Math.ceil(nextWave-time)+'s';
+ $('rate').textContent='+'+(historyGold.reduce((s,e)=>s+e[1],0)/10).toFixed(1)+' gold/s · last 10s';
+ $('recall').disabled=paused||opening||!!selected.back||selected.knight||selected.ready>time;
+ $('hint').textContent=attacks.length?'Under attack! Move, capture the attacker or recall your pawn.':selected.back?'Your army is regrouping…':until>time?notice:!started?'Click the gold-ringed pawn to capture it.':hits?'Click a gold ring to capture. Dots show empty moves.':selected.ready>time?'Moving…':steps?'Click a dot to move, or select another piece.':'Blocked? Recall your pawn or select another piece.';
+ offers.forEach((o,i)=>{const c=o[3](),b=$('shop').children[i];b.disabled=paused||c===null||gold<c||([0,6].includes(i)&&!home(3));b.lastChild.textContent=c===null?(i===3?'All auto':'✓'):c+' G'});
+}
+function tick(dt){
+ if(!started||paused||$('warning').open)return;time+=dt;
+ while(historyGold.length&&historyGold[0][0]<=time-10)historyGold.shift();
+ for(const p of friends().filter(u=>u.back&&u.back<=time)){
+   p.back=0;recall(p);p.el.hidden=false;p.next=time+speed;
+   if(selected.back)selected=p;
+ }
+ threats(true);
+ if(!opening&&time>=nextWave){
+ nextWave+=3;
+ for(const p of units.filter(p=>p.enemy).sort((a,b)=>b.y-a.y)){
+ if(p.attack||p.rest>time)continue;
+ if(p.y===7)remove(p);else if(!at(p.x,p.y+1))p.y++
+ }
+ formationTick()
+ }
+ if(!opening&&time>=nextSpawn){
+ nextSpawn+=dense?1:2;
+ const free=files.filter(x=>!at(x,0)),near=free.filter(x=>pawns().some(p=>!p.back&&Math.abs(p.x-x)===1));
+ if(spawnDebt)spawnDebt--;
+ else if(free.length&&!reserved().length&&units.filter(p=>p.enemy).length<(dense?20:12))add(pick(near.length&&Math.random()<.7?near:free),0,true)
+ }
+ for(const p of pawns().filter(p=>p.auto&&!p.back&&p.next<=time&&p.ready<=time)){
+ if(!advance&&p.y<=4){recall(p);p.next=time+speed;continue}
+ const x=[p.x-1,p.x+1,p.x].find(a=>legal(p,a,p.y-1)&&!defenders(at(a,p.y-1)).length);
+ if(x===undefined){recall(p);p.next=time+speed}else move(p,x,p.y-1)
+ }
+ if(time>=300&&!finished){finished=true;pauseGame(true)}
+ draw()
+}
+function pauseGame(summary=false,intro=false){
+ paused=!paused;$('pause').textContent=paused?'Resume':'Pause';$('veil').hidden=!paused;
+ $('veil').innerHTML=intro?'<h2>Enemy territory unlocked</h2><p>Rose squares pay triple gold. Red arrows give you 3 seconds to escape.</p><p><b>Blue shields mean instant retaliation.</b> Follow the line to find the defender.</p><p>Capture every pawn with the same number before one escapes. Take them all on rose squares for double the bonus.</p>':summary?'<h2>Five minutes played</h2><p>'+kills+' captures · '+trips+' promotions · '+losses+' losses<br>'+clears+' formations cleared · +'+bonusGold+' bonus gold<br>'+friends().length+' pieces · '+gold+' gold</p>':'<h2>Paused</h2>';
+ if(paused){const b=document.createElement('button');b.textContent='Continue';b.onclick=()=>pauseGame();$('veil').append(b)}draw()
+}
+$('policy').onclick=()=>{advance=!advance;draw()};
+$('pause').onclick=()=>pauseGame();$('reset').onclick=()=>{if(!started||confirm('Restart from one pawn and zero gold?'))location.reload()};
+$('recall').onclick=()=>{recall(selected);draw()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused)pauseGame()});
+draw();let last=performance.now();setInterval(()=>{let now=performance.now();tick(Math.min(.3,(now-last)/1000));last=now},100)
+</script></html>
+
+
+

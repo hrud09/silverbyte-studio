@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tide &amp; Towel — Cozy Beach Puzzle</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Left / Main Stage: Top Chrome + Beach Canvas -->
+    <main id="stage-area">
+      <div id="top-chrome">
+        <header id="top-hud">
+          <div class="hud-pill">
+            <span id="level-badge">9:00 AM</span>
+            <span class="divider">•</span>
+            <span id="level-title">Morning Cove</span>
+          </div>
+          <div class="hud-controls">
+            <button id="btn-sound" class="icon-btn" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+            <button id="btn-reset" class="icon-btn" title="Reset Level (R)" aria-label="Reset Level">↺</button>
+          </div>
+        </header>
+
+        <!-- Sun Angle / Tide Preview Bar -->
+        <div id="sun-bar">
+          <span class="sun-label" title="Drag or use ← / → to shift sun &amp; shadows">☀️</span>
+          <input id="sun-slider" type="range" min="-55" max="55" value="-30" aria-label="Sun Angle" />
+          <span id="happy-counter">0 / 3</span>
+        </div>
+      </div>
+
+      <!-- Main Beach Canvas -->
+      <div id="canvas-wrap">
+        <canvas id="game-canvas"></canvas>
+        <div id="hint-toast">Drag items from the tray onto the beach!</div>
+      </div>
+    </main>
+
+    <!-- Bottom Tray (Mobile) / Right Sidebar (Tablet & Desktop) -->
+    <aside id="tray-dock" aria-label="Beach Bag Tray">
+      <div class="sidebar-header">
+        <div class="sidebar-title-row">
+          <span class="sidebar-kicker">Beach Bag</span>
+          <span id="tray-count-pill" class="tray-count-pill">4 left</span>
+        </div>
+        <p id="sidebar-hint" class="sidebar-hint">Drag items onto the beach!</p>
+      </div>
+
+      <div id="tray-items"></div>
+
+      <div class="sidebar-footer">
+        <div class="legend-grid">
+          <span class="legend-item">☀️ Sun</span>
+          <span class="legend-item">⛱️ Shade</span>
+          <span class="legend-item">🌊 Water</span>
+          <span class="legend-item">🏖️ Wet Sand</span>
+        </div>
+        <div class="shortcut-hint">Keys: <kbd>←</kbd> <kbd>→</kbd> Sun • <kbd>R</kbd> Reset • <kbd>M</kbd> Mute</div>
+      </div>
+    </aside>
+
+    <!-- Level Complete Polaroid Modal -->
+    <div id="win-modal" class="modal hidden">
+      <div class="polaroid">
+        <div class="polaroid-photo">
+          <img id="polaroid-img" alt="Beach Snapshot" />
+        </div>
+        <div class="polaroid-caption">
+          <h2 id="win-title">Morning Bliss!</h2>
+          <p id="win-sub">Everyone found their perfect spot.</p>
+          <button id="btn-next" class="primary-btn">Next Hour →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
