@@ -66,14 +66,8 @@ const cleanUrl = (url) => {
 // Where a product links when it has no details page yet: its store link, else nowhere.
 const hrefOf = (p) => (p.page ? cleanUrl(p.page) : p.link?.url || '#');
 
-// Which audience a page is for: the homepage is the consumer (B2C) space, business.html the B2B space.
-// Other pages (product details, legal) show everything.
-const PAGE_AUDIENCE = { 'index.html': 'b2c', 'business.html': 'b2b' };
-const audiencesOf = (p) => (p.audience || 'b2c').split(/\s+/);
-const forPage = (p, file) => !PAGE_AUDIENCE[file] || audiencesOf(p).includes(PAGE_AUDIENCE[file]);
-
-const visible = (data, where, file = '') => (data.products || [])
-    .filter(p => p.published !== false && p.show?.[where] !== false && p.name && forPage(p, file));
+const visible = (data, where) => (data.products || [])
+    .filter(p => p.published !== false && p.show?.[where] !== false && p.name);
 
 /* ---------- Fragments ---------- */
 
@@ -104,10 +98,9 @@ function renderNavGames(data, file) {
 
 function renderNavApps(data, file) {
     const nav = visible(data, 'nav', file);
-    const label = PAGE_AUDIENCE[file] === 'b2c' ? 'Desktop' : PAGE_AUDIENCE[file] === 'b2b' ? 'Business & Desktop' : 'Desktop & Business';
     return [
         navGroup('Mobile apps', nav.filter(p => p.category === 'app'), file),
-        navGroup(label, nav.filter(p => p.category === 'desktop' || p.category === 'business'), file),
+        navGroup('Desktop & Business', nav.filter(p => p.category === 'desktop' || p.category === 'business'), file),
     ].filter(Boolean).join('\n');
 }
 
@@ -117,29 +110,12 @@ function renderFooterProducts(data, file) {
         .join('\n');
 }
 
-function renderDefaultSpace(data) {
-    const space = data.settings?.defaultSpace === 'business' ? 'business' : 'customers';
-    if (space !== 'business') return '';
-    // Visitors arriving from outside the site land on the default space. Links between
-    // the two spaces (same-origin referrer), #anchors and ?space=customers are respected.
-    return `<script>(function(){var d=${JSON.stringify(space)};if(d!=="business")return;if(location.hash||/[?&]space=customers/.test(location.search))return;try{if(document.referrer&&new URL(document.referrer).origin===location.origin)return;}catch(e){}location.replace("business");})();</script>`;
-}
-
 function renderHeroSection(data, file) {
     const show = data.hero?.show !== false;
     return `<section class="hero hero-split" id="hero"${show ? '' : ' hidden'}>`;
 }
 
-function renderHeroIntro(data, file) {
-    if (file === 'business.html') {
-        const b = data.sections?.business || {};
-        return `<p class="eyebrow">
-    <span class="eyebrow-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-    Business Solutions
-</p>
-<h1>${esc(b.title ? 'Software Built for Businesses' : 'Software Built for Businesses')}</h1>
-<p class="lead">${esc(b.subtitle || 'Custom platforms, management systems and operational software for companies and growing teams.')}</p>`;
-    }
+function renderHeroIntro(data) {
     const h = data.hero || {};
     return `<p class="eyebrow">
     <span class="eyebrow-dots" aria-hidden="true"><span></span><span></span><span></span></span>
@@ -369,7 +345,6 @@ function renderFooterLegal(data, file) {
 /* ---------- Region table ---------- */
 
 export const REGIONS = {
-    'default-space': renderDefaultSpace,
     'hero-section': renderHeroSection,
     'nav-games': renderNavGames,
     'nav-apps': renderNavApps,

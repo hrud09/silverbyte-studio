@@ -289,20 +289,8 @@ export default function AdminPortfolioPage() {
             <section className={styles.card}>
               <div className={styles.cardHead}>
                 <h2 className={styles.cardTitle}>Homepage</h2>
-                <p className={styles.muted}>General settings for the landing page.</p>
+                <p className={styles.muted}>Consumer apps, games, desktop tools, and business (B2B) solutions are all displayed on the unified landing page.</p>
               </div>
-              <label className={styles.field}>
-                <span className={styles.label}>Default audience</span>
-                <select
-                  className={styles.select}
-                  value={data.settings?.defaultSpace || 'customers'}
-                  onChange={(e) => update((p) => ({ ...p, settings: { ...p.settings, defaultSpace: e.target.value } }))}
-                >
-                  <option value="customers">For Customers</option>
-                  <option value="business">For Business</option>
-                </select>
-                <span className={styles.hint}>Which tab visitors see first when they open the homepage.</span>
-              </label>
             </section>
           )}
 

@@ -5,7 +5,6 @@ export const dynamic = 'force-dynamic';
 
 const ALLOWED_SLUGS = new Set([
   'index',
-  'business',
   'play',
   'audiox',
   'bariwala',
@@ -29,7 +28,7 @@ export async function GET(request, { params }) {
   }
 
   // Product pages only serve while their product exists and is published.
-  if (cleanSlug !== 'index' && cleanSlug !== 'business' && cleanSlug !== 'play') {
+  if (cleanSlug !== 'index' && cleanSlug !== 'play') {
     const data = await getPortfolioData();
     const live = (data.products || []).some(
       (p) => p.page === `${cleanSlug}.html` && p.published !== false

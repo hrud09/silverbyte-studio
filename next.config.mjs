@@ -1,6 +1,5 @@
 /** @type {import('next').NextConfig} */
 const PORTFOLIO_HTML_PAGES = [
-  'business',
   'play',
   'audiox',
   'bariwala',
@@ -63,6 +62,16 @@ const nextConfig = {
         { source: `/admin/${section}`, destination: `/admin/store/${section}`, permanent: true },
         { source: `/admin/${section}/:path*`, destination: `/admin/store/${section}/:path*`, permanent: true },
       ]),
+      {
+        source: '/business',
+        destination: '/#business-space',
+        permanent: true,
+      },
+      {
+        source: '/business.html',
+        destination: '/#business-space',
+        permanent: true,
+      },
       {
         source: '/portfolio-admin',
         destination: '/admin/portfolio',
