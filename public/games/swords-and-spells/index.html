@@ -1076,7 +1076,8 @@
     border-radius: 14px;
   }
   /* Portrait Sword & Item Cards (70% Icon Coverage + Drop Shadows) */
-  #view-raid .raid-deck-grid {
+  #view-raid .raid-deck-grid,
+  #view-deck .raid-deck-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 140px));
     justify-content: center;
@@ -1088,17 +1089,20 @@
   .deck-sword-btn, .card, .raid-sword-slot, .item-card {
     background: url('Resources/sprites/ui/card-wood.png') center / 100% 100% no-repeat;
     border: none;
-    padding: 12px 10px 10px;
+    padding: 18px 20px 18px;
     aspect-ratio: 3 / 4;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: space-between;
     filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+    overflow: hidden;
   }
   .deck-sword-btn {
-    height: 176px;
+    height: 186px;
     width: 100%;
+    max-width: 140px;
+    aspect-ratio: 3 / 4;
   }
   .deck-sword-btn img, .card img, .forge-slot img, #modal-canvas {
     width: 76%;
@@ -1132,27 +1136,54 @@
     text-shadow: 0 2px 3px #1a0d05;
   }
   .forge-footer {
-    background: url('Resources/sprites/ui/panel-scroll-strip.png') center / 100% 100% no-repeat;
-    border: none;
-    border-radius: 10px;
-    padding: 14px 18px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    background: linear-gradient(180deg, rgba(46, 27, 15, 0.96), rgba(27, 15, 9, 0.98));
+    border: 2px solid #633e22;
+    border-radius: 12px;
+    padding: 14px 16px;
+    box-shadow: inset 0 1px 0 rgba(255, 211, 78, 0.18), 0 6px 14px rgba(0, 0, 0, 0.45);
+  }
+  #view-forge .forge-footer {
+    gap: 12px;
   }
   .forge-formula {
     font-family: 'Cinzel', Georgia, serif;
+    font-size: 0.86rem;
+    line-height: 1.25;
+    margin-bottom: 4px;
     color: #ffd34e;
     text-shadow: 0 1px 2px #1a0d05;
   }
   .forge-sub {
-    color: #f0d9b5;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: #e2c9a6;
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+  }
+  #view-forge .forge-actions {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    gap: 10px;
+    align-items: stretch;
+  }
+  #view-forge .forge-actions .btn {
+    min-height: 40px;
+    height: 40px;
+    padding: 8px 14px;
+    font-size: 0.8rem;
+  }
+  #view-forge .forge-actions #btn-forge:disabled {
+    opacity: 0.62;
+    filter: grayscale(0.75) brightness(0.85);
   }
 
   /* Forge Workbench Slots (Empty Stone/Iron Socket -> Filled Wood/Arcane Card) */
-  .slot {
+  .slot,
+  #view-forge .slot {
     background: url('Resources/sprites/ui/slot-forge-empty.png') center / 100% 100% no-repeat;
     border: none;
     border-radius: 12px;
+    padding: 32px 22px 20px;
+    overflow: hidden;
     filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.55));
     transition: transform 0.14s ease, filter 0.16s ease;
   }
@@ -1188,12 +1219,12 @@
     color: #f3d6a4;
     font-family: 'Cinzel', Georgia, serif;
     letter-spacing: 0.03em;
-    top: 10px;
-    left: 11px;
+    top: 15px;
+    left: 18px;
   }
   .slot-remove {
-    top: 9px;
-    right: 10px;
+    top: 14px;
+    right: 18px;
     width: 22px;
     height: 22px;
     background: linear-gradient(180deg, #c0392b, #7b1e16);
@@ -1210,19 +1241,161 @@
     color: #d6bc93;
   }
 
-  /* Shop & Deck Banners (Parchment-on-Wood Strip) */
+  /* ==================== FORGE DRAG & DROP + SELECTION + VFX ==================== */
+  #forge-vfx-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 25;
+    border-radius: 12px;
+  }
+  #view-forge .game-card {
+    cursor: grab;
+    user-select: none;
+    -webkit-user-drag: element;
+  }
+  #view-forge .game-card:active {
+    cursor: grabbing;
+  }
+  #view-forge .game-card.dragging {
+    opacity: 0.45;
+    transform: scale(0.94) rotate(-2deg);
+    filter: drop-shadow(0 0 14px rgba(255, 211, 78, 0.75));
+  }
+  #view-forge .slot {
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.18s ease, box-shadow 0.18s ease, opacity 0.16s ease;
+  }
+  #view-forge .slot.slot-selected {
+    transform: translateY(-3px) scale(1.03);
+    box-shadow: 0 0 0 2.5px #ffd34e, 0 0 22px rgba(255, 211, 78, 0.75), inset 0 0 18px rgba(255, 211, 78, 0.25);
+    filter: drop-shadow(0 0 16px rgba(255, 211, 78, 0.85));
+    animation: slotSelectedPulse 1.35s ease-in-out infinite;
+    z-index: 3;
+  }
+  #view-forge .slot.slot-book.slot-selected {
+    box-shadow: 0 0 0 2.5px #60a5fa, 0 0 22px rgba(96, 165, 250, 0.8), inset 0 0 18px rgba(96, 165, 250, 0.25);
+    filter: drop-shadow(0 0 16px rgba(96, 165, 250, 0.85));
+  }
+  #view-forge .slot.slot-spell.slot-selected {
+    box-shadow: 0 0 0 2.5px #c084fc, 0 0 24px rgba(192, 132, 252, 0.85), inset 0 0 18px rgba(192, 132, 252, 0.28);
+    filter: drop-shadow(0 0 16px rgba(192, 132, 252, 0.9));
+  }
+  .slot-selected-pill {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.58rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ffd34e, #d97706);
+    color: #1c0f06;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+    z-index: 4;
+    white-space: nowrap;
+  }
+  .slot.slot-book .slot-selected-pill {
+    background: linear-gradient(180deg, #93c5fd, #2563eb);
+    color: #0b1629;
+  }
+  .slot.slot-spell .slot-selected-pill {
+    background: linear-gradient(180deg, #e9d5ff, #9333ea);
+    color: #1e0836;
+  }
+  @keyframes slotSelectedPulse {
+    0%, 100% { transform: translateY(-3px) scale(1.03); }
+    50% { transform: translateY(-5px) scale(1.05); }
+  }
+  #view-forge .slot.drop-valid {
+    box-shadow: 0 0 0 2px rgba(255, 211, 78, 0.7), 0 0 18px rgba(255, 211, 78, 0.45);
+    animation: slotDropInvite 0.9s ease-in-out infinite;
+  }
+  #view-forge .slot.slot-book.drop-valid {
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.8), 0 0 18px rgba(96, 165, 250, 0.5);
+  }
+  #view-forge .slot.slot-spell.drop-valid {
+    box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.85), 0 0 20px rgba(192, 132, 252, 0.55);
+  }
+  @keyframes slotDropInvite {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+  #view-forge .slot.drop-hover {
+    transform: scale(1.07) translateY(-4px) !important;
+    box-shadow: 0 0 0 3px #fff3c4, 0 0 30px rgba(255, 211, 78, 0.95) !important;
+    filter: brightness(1.18) drop-shadow(0 0 18px rgba(255, 211, 78, 0.95)) !important;
+    animation: none;
+    z-index: 5;
+  }
+  #view-forge .slot.drop-invalid {
+    opacity: 0.42;
+    filter: grayscale(0.6) brightness(0.8);
+  }
+  #view-forge .slot.just-dropped {
+    animation: slotSnapPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes slotSnapPop {
+    0% { transform: scale(0.88); filter: brightness(1.6) drop-shadow(0 0 22px #ffd34e); }
+    55% { transform: scale(1.08); filter: brightness(1.25) drop-shadow(0 0 18px #ffd34e); }
+    100% { transform: scale(1); }
+  }
+  #view-forge .slot.forging-pull {
+    animation: forgeSlotTremble 0.12s linear infinite;
+    filter: brightness(1.35) drop-shadow(0 0 20px rgba(255, 196, 54, 0.95)) !important;
+  }
+  @keyframes forgeSlotTremble {
+    0% { transform: translate(0, 0) scale(1.02); }
+    25% { transform: translate(-2.5px, 2px) scale(1.04); }
+    50% { transform: translate(2.5px, -2px) scale(1.01); }
+    75% { transform: translate(-2px, -2px) scale(1.03); }
+    100% { transform: translate(2px, 1.5px) scale(1.02); }
+  }
+  .forge-area.forge-shake {
+    animation: forgeAreaShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+  @keyframes forgeAreaShake {
+    0%, 100% { transform: translate(0, 0); }
+    15% { transform: translate(-7px, -4px) rotate(-0.6deg); }
+    30% { transform: translate(7px, 5px) rotate(0.6deg); }
+    45% { transform: translate(-6px, 3px) rotate(-0.4deg); }
+    60% { transform: translate(5px, -4px) rotate(0.4deg); }
+    75% { transform: translate(-3px, 2px); }
+  }
+  .modal-backdrop.open .modal-card {
+    animation: modalRevealPop 0.42s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+  @keyframes modalRevealPop {
+    0% { opacity: 0; transform: scale(0.72) translateY(18px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .modal-backdrop.open .forged-art-wrap {
+    animation: forgedArtGlow 2.2s ease-in-out infinite;
+  }
+  @keyframes forgedArtGlow {
+    0%, 100% { box-shadow: 0 0 18px rgba(255, 211, 78, 0.45), inset 0 0 14px rgba(255, 211, 78, 0.2); }
+    50% { box-shadow: 0 0 34px rgba(255, 211, 78, 0.85), inset 0 0 22px rgba(255, 211, 78, 0.4); }
+  }
+
+  /* Shop & Deck Banners (Recessed Dark Wood Tray) */
   .shop-banner {
-    background: url('Resources/sprites/ui/panel-scroll-strip.png') center / 100% 100% no-repeat;
-    border: none;
-    padding: 14px 20px;
-    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5);
+    background: linear-gradient(180deg, rgba(46, 27, 15, 0.96), rgba(27, 15, 9, 0.98));
+    border: 2px solid #633e22;
+    border-radius: 12px;
+    padding: 14px 18px;
+    box-shadow: inset 0 1px 0 rgba(255, 211, 78, 0.18), 0 5px 14px rgba(0, 0, 0, 0.5);
   }
 
   /* Unified Medieval Portrait Cards (.game-card in Forge, Deck Arsenal & Shop) — Matching Raid 3:4 Card Size */
   #view-forge .card-grid,
   #view-deck .card-grid,
   #view-shop .card-grid {
-    grid-template-columns: repeat(auto-fill, 140px);
+    grid-template-columns: repeat(auto-fill, 152px);
     justify-content: start;
     align-content: start;
     align-items: start;
@@ -1235,12 +1408,13 @@
     background: url('Resources/sprites/ui/card-wood.png') center / 100% 100% no-repeat;
     border: none;
     border-radius: 10px;
-    width: 140px;
-    height: 186px;
-    min-height: 186px;
+    width: 152px;
+    height: 202px;
+    min-height: 202px;
     aspect-ratio: 3 / 4;
-    padding: 24px 10px 10px;
+    padding: 28px 22px 20px;
     justify-content: space-between;
+    overflow: hidden;
     filter: drop-shadow(0 5px 8px rgba(0, 0, 0, 0.5));
     transition: transform 0.14s ease, filter 0.16s ease;
   }
@@ -1267,9 +1441,15 @@
   .game-card.in-deck {
     filter: drop-shadow(0 0 12px rgba(120, 224, 143, 0.75));
   }
-  .game-card .card-art {
+  .card-art,
+  .game-card .card-art,
+  .slot .card-art {
     width: 100%;
     height: 76px;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1282,28 +1462,44 @@
     filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.85)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
     transition: transform 0.14s ease;
   }
-  .game-card .card-name {
-    font-size: 0.72rem;
+  .game-card .card-name,
+  .slot .card-name {
+    width: 100%;
+    font-size: 0.68rem;
     line-height: 1.15;
     text-align: center;
+    overflow-wrap: break-word;
+    word-break: break-word;
   }
-  .game-card .card-stat {
-    font-size: 0.66rem;
+  .game-card .card-stat,
+  .slot .card-stat {
+    width: 100%;
+    font-size: 0.62rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   #view-shop .game-card .card-art {
-    height: 62px;
+    height: 58px;
   }
   .game-card:hover .card-art img {
     transform: scale(1.07);
   }
   .game-card .card-tag {
-    top: 10px;
-    right: 11px;
+    top: 15px;
+    right: 18px;
     background: rgba(26, 14, 7, 0.85);
     border: 1px solid rgba(255, 202, 44, 0.35);
     color: #f3d6a4;
     font-family: 'Cinzel', Georgia, serif;
-    font-size: 0.58rem;
+    font-size: 0.54rem;
+  }
+  .game-card .tag-equipped {
+    top: 15px;
+    left: 18px;
+    font-size: 0.52rem;
   }
   .game-card .card-tag.tag-forged {
     background: rgba(92, 48, 8, 0.92);
@@ -1338,10 +1534,11 @@
     background: url('Resources/sprites/ui/pill-wood.png') center / 100% 100% no-repeat;
     border: none;
     color: #4a2811;
+    font-size: 0.68rem;
     font-weight: 900;
-    padding: 4px 12px;
-    margin-top: 4px;
-    min-width: 84px;
+    padding: 3px 10px;
+    margin-top: 2px;
+    min-width: 72px;
     text-align: center;
     text-shadow: none;
   }
@@ -1381,15 +1578,51 @@
     background: url('Resources/sprites/ui/panel-parchment.png') center / 100% 100% no-repeat;
     border: none;
     color: #2c1608;
-    padding: 24px 22px;
+    padding: 44px 54px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
   }
-  .modal-inner #modal-name { color: #2c1608; }
-  .modal-inner #modal-recipe { color: #5c381d !important; }
+  .modal-inner .forged-art-wrap {
+    margin: 2px auto;
+  }
+  .modal-inner #modal-canvas {
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+  }
+  .modal-inner #modal-name {
+    color: #2c1608;
+    line-height: 1.2;
+    max-width: 100%;
+    padding: 0 4px;
+  }
+  .modal-inner .forged-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    max-width: 100%;
+    margin: 2px 0;
+  }
+  .modal-inner #modal-recipe {
+    color: #5c381d !important;
+    max-width: 100%;
+    line-height: 1.4;
+    font-size: 0.73rem !important;
+    padding: 0 6px;
+    word-wrap: break-word;
+  }
   .modal-inner #buff-modal-rewards { color: #2c1608 !important; font-weight: 700; }
   .stat-chip {
     background: rgba(74, 40, 17, 0.14);
     border: 1px solid #8a5a32;
     color: #4a2811;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
   }
   .stat-chip strong { color: #241105; }
   .buff-option {
@@ -1517,10 +1750,11 @@
   <section class="view-section active" id="view-forge">
     <div class="forge-area">
       <div class="forge-flash" id="forge-flash"></div>
+      <canvas id="forge-vfx-canvas"></canvas>
       <div class="forge-header">
         <div>
           <div class="forge-header-title">Forge Workbench</div>
-          <div class="forge-header-sub">Place 2+ elements from your collection to forge a new sword.</div>
+          <div class="forge-header-sub">Drag &amp; drop or click 2+ elements into slots to forge a new sword.</div>
         </div>
       </div>
       <div class="forge-slots" id="forge-slots"></div>
@@ -1622,57 +1856,53 @@
   };
   const STARTER_TRAIT_CYCLE = ['steel', 'flame', 'frost', 'storm', 'ward', 'void'];
 
-  // Curated v2 Dark-Fantasy Sprite Catalog (18 Swords, 12 Books/Mantras, 12 Spell Bottles)
+  // Curated v3 Dark-Fantasy Sprite Catalog (10 Swords × 10 Books × 5 Spells = 500 Combinations + 10 Masterwork Resonances)
   const ALL_SWORDS = [
-    { id: 'sw_iron_shortsword',        name: 'Iron Shortsword',            path: 'Resources/sprites/swords_v2/iron_shortsword.png',            width: 256, height: 256, atk: 14, cd: 1.00, rarity: 'Common',   trait: 'steel', element: 'Steel' },
-    { id: 'sw_cinderblade',            name: 'Cinderblade',                path: 'Resources/sprites/swords_v2/cinderblade.png',                width: 256, height: 256, atk: 16, cd: 1.10, rarity: 'Uncommon', trait: 'flame', element: 'Flame' },
-    { id: 'sw_rimefang_scimitar',      name: 'Rimefang Scimitar',          path: 'Resources/sprites/swords_v2/rimefang_scimitar.png',          width: 256, height: 256, atk: 15, cd: 0.98, rarity: 'Uncommon', trait: 'frost', element: 'Frost' },
-    { id: 'sw_tempest_cleaver',        name: 'Tempest Cleaver',            path: 'Resources/sprites/swords_v2/tempest_cleaver.png',            width: 256, height: 256, atk: 17, cd: 1.15, rarity: 'Uncommon', trait: 'storm', element: 'Storm' },
-    { id: 'sw_sanctuary_archblade',    name: 'Sanctuary Archblade',        path: 'Resources/sprites/swords_v2/sanctuary_archblade.png',        width: 256, height: 256, atk: 16, cd: 1.12, rarity: 'Rare',     trait: 'ward',  element: 'Aether' },
-    { id: 'sw_abyssal_eclipse',        name: 'Abyssal Eclipse Greatsword', path: 'Resources/sprites/swords_v2/abyssal_eclipse_greatsword.png', width: 256, height: 256, atk: 21, cd: 1.35, rarity: 'Rare',     trait: 'void',  element: 'Void' },
-    { id: 'sw_dwarven_broadsword',     name: 'Dwarven Broadsword',         path: 'Resources/sprites/swords_v2/dwarven_broadsword.png',         width: 256, height: 256, atk: 18, cd: 1.25, rarity: 'Common',   trait: 'steel', element: 'Steel' },
-    { id: 'sw_twin_fang_rapier',       name: 'Twin-Fang Rapier',           path: 'Resources/sprites/swords_v2/twin_fang_rapier.png',           width: 256, height: 256, atk: 13, cd: 0.85, rarity: 'Common',   trait: 'steel', element: 'Steel' },
-    { id: 'sw_jagged_cleaver',         name: 'Jagged Cleaver',             path: 'Resources/sprites/swords_v2/jagged_cleaver.png',             width: 256, height: 256, atk: 19, cd: 1.28, rarity: 'Common',   trait: 'steel', element: 'Steel' },
-    { id: 'sw_crescent_scimitar',      name: 'Crescent Scimitar',          path: 'Resources/sprites/swords_v2/crescent_scimitar.png',          width: 256, height: 256, atk: 15, cd: 0.92, rarity: 'Common',   trait: 'steel', element: 'Steel' },
-    { id: 'sw_runeblade_claymore',     name: 'Runeblade Claymore',         path: 'Resources/sprites/swords_v2/runeblade_claymore.png',         width: 256, height: 256, atk: 20, cd: 1.30, rarity: 'Uncommon', trait: 'ward',  element: 'Aether' },
-    { id: 'sw_titan_steel_claymore',   name: 'Titan Steel Claymore',       path: 'Resources/sprites/swords_v2/titan_steel_claymore.png',       width: 256, height: 256, atk: 24, cd: 1.42, rarity: 'Rare',     trait: 'steel', element: 'Steel' },
-    { id: 'sw_inferno_greatsword',     name: 'Inferno Greatsword',         path: 'Resources/sprites/swords_v2/inferno_greatsword.png',         width: 256, height: 256, atk: 22, cd: 1.32, rarity: 'Rare',     trait: 'flame', element: 'Flame' },
-    { id: 'sw_permafrost_claymore',    name: 'Permafrost Claymore',        path: 'Resources/sprites/swords_v2/permafrost_claymore.png',        width: 256, height: 256, atk: 20, cd: 1.24, rarity: 'Rare',     trait: 'frost', element: 'Frost' },
-    { id: 'sw_voltstrike_rapier',      name: 'Voltstrike Rapier',          path: 'Resources/sprites/swords_v2/voltstrike_rapier.png',          width: 256, height: 256, atk: 16, cd: 0.88, rarity: 'Uncommon', trait: 'storm', element: 'Storm' },
-    { id: 'sw_dawnward_broadsword',    name: 'Dawnward Broadsword',        path: 'Resources/sprites/swords_v2/dawnward_broadsword.png',        width: 256, height: 256, atk: 18, cd: 1.15, rarity: 'Uncommon', trait: 'ward',  element: 'Aether' },
-    { id: 'sw_shadow_fang_shortsword', name: 'Shadow Fang Shortsword',     path: 'Resources/sprites/swords_v2/shadow_fang_shortsword.png',     width: 256, height: 256, atk: 17, cd: 0.96, rarity: 'Uncommon', trait: 'void',  element: 'Void' },
-    { id: 'sw_solaris_relic_blade',    name: 'Solaris Relic Blade',        path: 'Resources/sprites/swords_v2/solaris_relic_blade.png',        width: 256, height: 256, atk: 26, cd: 1.10, rarity: 'Rare',     trait: 'flame', element: 'Flame' }
+    { id: 'sw_shortsword', name: 'Shortsword', path: 'Resources/sprites/swords_v3/shortsword.png', width: 256, height: 256, atk: 22, cd: 0.67, crit: 0.10, proc: 0.70, rarity: 'Common',   trait: 'steel', element: 'Steel', archetype: 'Fast balanced strikes; low stamina cost' },
+    { id: 'sw_longsword',  name: 'Longsword',  path: 'Resources/sprites/swords_v3/longsword.png',  width: 256, height: 256, atk: 30, cd: 0.87, crit: 0.10, proc: 0.90, rarity: 'Common',   trait: 'steel', element: 'Steel', archetype: 'Versatile medium speed and reach' },
+    { id: 'sw_greatsword', name: 'Greatsword', path: 'Resources/sprites/swords_v3/greatsword.png', width: 256, height: 256, atk: 52, cd: 1.43, crit: 0.12, proc: 1.40, rarity: 'Rare',     trait: 'steel', element: 'Steel', archetype: 'Slow heavy cleaves; high stagger' },
+    { id: 'sw_rapier',     name: 'Rapier',     path: 'Resources/sprites/swords_v3/rapier.png',     width: 256, height: 256, atk: 20, cd: 0.61, crit: 0.25, proc: 0.65, rarity: 'Uncommon', trait: 'steel', element: 'Steel', archetype: 'Ultra-fast linear thrusts; high crit' },
+    { id: 'sw_scimitar',   name: 'Scimitar',   path: 'Resources/sprites/swords_v3/scimitar.png',   width: 256, height: 256, atk: 26, cd: 0.74, crit: 0.12, proc: 0.80, rarity: 'Common',   trait: 'steel', element: 'Steel', archetype: 'Curved slashes; bonus dmg on dash' },
+    { id: 'sw_katana',     name: 'Katana',     path: 'Resources/sprites/swords_v3/katana.png',     width: 256, height: 256, atk: 34, cd: 0.91, crit: 0.20, proc: 0.95, rarity: 'Uncommon', trait: 'steel', element: 'Steel', archetype: 'Precise draw-slashes; high burst' },
+    { id: 'sw_broadsword', name: 'Broadsword', path: 'Resources/sprites/swords_v3/broadsword.png', width: 256, height: 256, atk: 32, cd: 0.95, crit: 0.08, proc: 0.95, rarity: 'Common',   trait: 'ward',  element: 'Steel', archetype: 'Sturdy wide blade; enhanced parry' },
+    { id: 'sw_twinblade',  name: 'Twinblade',  path: 'Resources/sprites/swords_v3/twinblade.png',  width: 256, height: 256, atk: 15, cd: 0.48, crit: 0.10, proc: 0.45, rarity: 'Uncommon', trait: 'steel', element: 'Steel', archetype: 'Rapid multi-hit combos' },
+    { id: 'sw_claymore',   name: 'Claymore',   path: 'Resources/sprites/swords_v3/claymore.png',   width: 256, height: 256, atk: 44, cd: 1.22, crit: 0.10, proc: 1.20, rarity: 'Rare',     trait: 'steel', element: 'Steel', archetype: 'Long-reach sweeping arcs; zoning' },
+    { id: 'sw_falchion',   name: 'Falchion',   path: 'Resources/sprites/swords_v3/falchion.png',   width: 256, height: 256, atk: 36, cd: 1.00, crit: 0.15, proc: 1.00, rarity: 'Uncommon', trait: 'void',  element: 'Steel', archetype: 'Heavy choppy cuts; execute bonus' }
   ];
 
   const ALL_BOOKS = [
-    { id: 'bk_blazing_edge',  name: 'Mantra of the Blazing Edge', path: 'Resources/sprites/books_v2/mantra_blazing_edge.png',  width: 256, height: 256, prefix: 'Ember',     power: 22, price: 60 },
-    { id: 'bk_still_water',   name: 'Mantra of Still Water',      path: 'Resources/sprites/books_v2/mantra_still_water.png',   width: 256, height: 256, prefix: 'Frost',     power: 22, price: 60 },
-    { id: 'bk_split_bolt',    name: 'Mantra of the Split Bolt',   path: 'Resources/sprites/books_v2/mantra_split_bolt.png',    width: 256, height: 256, prefix: 'Storm',     power: 24, price: 70 },
-    { id: 'bk_iron_vow',      name: 'Mantra of the Iron Vow',     path: 'Resources/sprites/books_v2/mantra_iron_vow.png',      width: 256, height: 256, prefix: 'Runic',     power: 24, price: 70 },
-    { id: 'bk_giant_slayer',  name: 'Mantra of the Giant-Slayer', path: 'Resources/sprites/books_v2/mantra_giant_slayer.png',  width: 256, height: 256, prefix: 'Shadow',    power: 28, price: 85 },
-    { id: 'bk_titan_steel',   name: 'Mantra of Titan Steel',      path: 'Resources/sprites/books_v2/mantra_titan_steel.png',   width: 256, height: 256, prefix: 'Titan',     power: 30, price: 95 },
-    { id: 'bk_swiftness',     name: 'Mantra of Swiftness',        path: 'Resources/sprites/books_v2/mantra_swiftness.png',     width: 256, height: 256, prefix: 'Swift',     power: 20, price: 55 },
-    { id: 'bk_keen_eye',      name: 'Mantra of the Keen Eye',     path: 'Resources/sprites/books_v2/mantra_keen_eye.png',      width: 256, height: 256, prefix: 'Keen',      power: 24, price: 65 },
-    { id: 'bk_twin_blades',   name: 'Mantra of Twin Blades',      path: 'Resources/sprites/books_v2/mantra_twin_blades.png',   width: 256, height: 256, prefix: 'Twin',      power: 28, price: 90 },
-    { id: 'bk_blood_moon',    name: 'Mantra of the Blood Moon',   path: 'Resources/sprites/books_v2/mantra_blood_moon.png',    width: 256, height: 256, prefix: 'Crimson',   power: 32, price: 110 },
-    { id: 'bk_ancient_runes', name: 'Mantra of Ancient Runes',    path: 'Resources/sprites/books_v2/mantra_ancient_runes.png', width: 256, height: 256, prefix: 'Ancient',   power: 34, price: 120 },
-    { id: 'bk_grand_codex',   name: 'Grand Codex of Forging',     path: 'Resources/sprites/books_v2/grand_codex_forging.png',  width: 256, height: 256, prefix: 'Celestial', power: 40, price: 150 }
+    { id: 'bk_swiftness', name: 'Tome of Swiftness',      path: 'Resources/sprites/books_v3/tome_of_swiftness.png',      width: 256, height: 256, prefix: 'Swift',     dmgMult: 0.85, cdMult: 0.77, critAdd: 0.00, power: 18, price: 60,  desc: '+30% swing speed, -15% base dmg' },
+    { id: 'bk_weight',    name: 'Codex of Weight',        path: 'Resources/sprites/books_v3/codex_of_weight.png',        width: 256, height: 256, prefix: 'Heavy',     dmgMult: 1.40, cdMult: 1.33, critAdd: 0.00, power: 28, price: 85,  desc: '+40% base dmg & stagger, -25% speed' },
+    { id: 'bk_reach',     name: 'Manual of Reach',        path: 'Resources/sprites/books_v3/manual_of_reach.png',        width: 256, height: 256, prefix: 'Long',      dmgMult: 1.00, cdMult: 1.05, critAdd: 0.00, power: 20, price: 65,  desc: '+35% blade range, narrower arc' },
+    { id: 'bk_cleave',    name: 'Grimoire of Cleave',     path: 'Resources/sprites/books_v3/grimoire_of_cleave.png',     width: 256, height: 256, prefix: 'Cleaving',  dmgMult: 0.90, cdMult: 1.05, critAdd: 0.00, power: 22, price: 70,  desc: 'Wide 180° arc, -10% single-target dmg' },
+    { id: 'bk_precision', name: 'Treatise on Precision',  path: 'Resources/sprites/books_v3/treatise_on_precision.png',  width: 256, height: 256, prefix: 'Keen',      dmgMult: 0.80, cdMult: 1.00, critAdd: 0.25, power: 24, price: 75,  desc: '+25% crit chance, -20% non-crit dmg' },
+    { id: 'bk_twin_edge', name: 'Scroll of the Twin Edge',path: 'Resources/sprites/books_v3/scroll_of_the_twin_edge.png',width: 256, height: 256, prefix: 'Twin',      dmgMult: 1.15, cdMult: 1.00, critAdd: 0.00, power: 26, price: 85,  desc: 'Every 3rd strike hits twice' },
+    { id: 'bk_momentum',  name: 'Ledger of Momentum',     path: 'Resources/sprites/books_v3/ledger_of_momentum.png',     width: 256, height: 256, prefix: 'Surging',   dmgMult: 1.20, cdMult: 1.00, critAdd: 0.00, power: 26, price: 90,  desc: '+10% dmg per hit (max 5×)' },
+    { id: 'bk_parrying',  name: 'Compendium of Parrying', path: 'Resources/sprites/books_v3/compendium_of_parrying.png', width: 256, height: 256, prefix: 'Warding',   dmgMult: 1.10, cdMult: 1.00, critAdd: 0.05, power: 24, price: 80,  desc: 'Parry empowers next strike +60%' },
+    { id: 'bk_blood',     name: 'Almanac of Blood',       path: 'Resources/sprites/books_v3/almanac_of_blood.png',       width: 256, height: 256, prefix: 'Crimson',   dmgMult: 1.25, cdMult: 0.95, critAdd: 0.05, power: 32, price: 110, desc: '+25% sword dmg, costs 3% HP/swing' },
+    { id: 'bk_echoes',    name: 'Chronicle of Echoes',    path: 'Resources/sprites/books_v3/chronicle_of_echoes.png',    width: 256, height: 256, prefix: 'Phantom',   dmgMult: 1.35, cdMult: 1.11, critAdd: 0.00, power: 34, price: 120, desc: 'Delayed phantom slash for +35% dmg' }
   ];
 
   const ALL_SPELLS = [
-    { id: 'sp_ember_spark',      name: 'Ember Spark',      path: 'Resources/sprites/spells_v2/ember_spark.png',      width: 256, height: 256, suffix: 'of Flame',    power: 30, price: 90 },
-    { id: 'sp_frostbite_shard',  name: 'Frostbite Shard',  path: 'Resources/sprites/spells_v2/frostbite_shard.png',  width: 256, height: 256, suffix: 'of Frost',    power: 30, price: 90 },
-    { id: 'sp_volt_arc',         name: 'Volt Arc',         path: 'Resources/sprites/spells_v2/volt_arc.png',         width: 256, height: 256, suffix: 'of Storms',   power: 32, price: 100 },
-    { id: 'sp_aegis_sigil',      name: 'Aegis Sigil',      path: 'Resources/sprites/spells_v2/aegis_sigil.png',      width: 256, height: 256, suffix: 'of Aether',   power: 32, price: 100 },
-    { id: 'sp_shadow_fang',      name: 'Shadow Fang',      path: 'Resources/sprites/spells_v2/shadow_fang.png',      width: 256, height: 256, suffix: 'of the Void', power: 36, price: 115 },
-    { id: 'sp_quickstep_wind',   name: 'Quickstep Wind',   path: 'Resources/sprites/spells_v2/quickstep_wind.png',   width: 256, height: 256, suffix: 'of Dawn',     power: 34, price: 110 },
-    { id: 'sp_inferno_nova',     name: 'Inferno Nova',     path: 'Resources/sprites/spells_v2/inferno_nova.png',     width: 256, height: 256, suffix: 'of Flame',    power: 46, price: 165 },
-    { id: 'sp_glacial_shatter',  name: 'Glacial Shatter',  path: 'Resources/sprites/spells_v2/glacial_shatter.png',  width: 256, height: 256, suffix: 'of Frost',    power: 46, price: 165 },
-    { id: 'sp_tempest_conduit',  name: 'Tempest Conduit',  path: 'Resources/sprites/spells_v2/tempest_conduit.png',  width: 256, height: 256, suffix: 'of Storms',   power: 48, price: 175 },
-    { id: 'sp_sanctuary_halo',   name: 'Sanctuary Halo',   path: 'Resources/sprites/spells_v2/sanctuary_halo.png',   width: 256, height: 256, suffix: 'of Aether',   power: 48, price: 175 },
-    { id: 'sp_abyssal_eclipse',  name: 'Abyssal Eclipse',  path: 'Resources/sprites/spells_v2/abyssal_eclipse.png',  width: 256, height: 256, suffix: 'of the Void', power: 54, price: 200 },
-    { id: 'sp_arcane_resonance', name: 'Arcane Resonance', path: 'Resources/sprites/spells_v2/arcane_resonance.png', width: 256, height: 256, suffix: 'of Dawn',     power: 52, price: 190 }
+    { id: 'sp_ember_strike', name: 'Ember Strike', path: 'Resources/sprites/spells_v3/ember_strike.png', width: 256, height: 256, suffix: 'of Flame',     trait: 'flame', bonusDmg: 12, power: 30, price: 90,  desc: 'Ignites targets for burn DoT' },
+    { id: 'sp_frostbite',    name: 'Frostbite',    path: 'Resources/sprites/spells_v3/frostbite.png',    width: 256, height: 256, suffix: 'of Frost',     trait: 'frost', bonusDmg: 8,  power: 28, price: 90,  desc: 'Applies Chill/Slow & pushes attack bar' },
+    { id: 'sp_arc_surge',    name: 'Arc Surge',    path: 'Resources/sprites/spells_v3/arc_surge.png',    width: 256, height: 256, suffix: 'of Storms',    trait: 'storm', bonusDmg: 10, power: 32, price: 100, desc: 'Chains lightning to nearby foes' },
+    { id: 'sp_venom_coat',   name: 'Venom Coat',   path: 'Resources/sprites/spells_v3/venom_coat.png',   width: 256, height: 256, suffix: 'of Venom',     trait: 'void',  bonusDmg: 9,  power: 32, price: 105, desc: 'Stacks armor-shredding poison' },
+    { id: 'sp_soul_siphon',  name: 'Soul Siphon',  path: 'Resources/sprites/spells_v3/soul_siphon.png',  width: 256, height: 256, suffix: 'of the Soul',  trait: 'ward',  bonusDmg: 7,  power: 30, price: 100, desc: 'Restores HP & grants Shield on hit' }
   ];
+
+  const MASTERWORK_RESONANCES = {
+    'Twinblade|Tome of Swiftness|Venom Coat':       { name: 'Viper Fang',       bonus: 'Poison detonates at 5 stacks for burst true damage', atkMult: 1.25 },
+    'Broadsword|Compendium of Parrying|Frostbite':  { name: 'Glacial Fortress', bonus: 'Parry freezes attacker solid for 1.5s',              atkMult: 1.25 },
+    'Greatsword|Almanac of Blood|Soul Siphon':      { name: 'Bloodletter',      bonus: 'Overhealing converts into a blood shield',           atkMult: 1.30 },
+    'Claymore|Grimoire of Cleave|Arc Surge':        { name: 'Thunderclap',      bonus: 'Wide sweeps pull shocked enemies inward',            atkMult: 1.25 },
+    'Rapier|Treatise on Precision|Ember Strike':    { name: 'Cinder Needle',    bonus: 'Crits refresh and double burn DoT',                  atkMult: 1.25 },
+    'Katana|Chronicle of Echoes|Arc Surge':         { name: 'Phantom Tempest',  bonus: 'Delayed phantom slash chains lightning twice',       atkMult: 1.30 },
+    'Falchion|Codex of Weight|Ember Strike':        { name: 'Cremator',         bonus: 'Executing a burning foe triggers a fiery blast',     atkMult: 1.25 },
+    'Scimitar|Ledger of Momentum|Frostbite':        { name: 'Winter Gale',      bonus: 'At 5× momentum, dashes leave a trail of frost',      atkMult: 1.25 },
+    'Longsword|Manual of Reach|Soul Siphon':        { name: 'Warden of Ash',    bonus: 'Tip-of-blade hits restore double HP/Shield',         atkMult: 1.25 },
+    'Shortsword|Scroll of the Twin Edge|Venom Coat':{ name: 'Twin Adder',       bonus: 'Double-hits apply 2 poison stacks instantly',        atkMult: 1.25 }
+  };
   const ALL_MONSTERS = manifest.monsters;
 
   const MAP_NAMES = [
@@ -1715,7 +1945,9 @@
     forgedSwords: [],
     shopStockSpells: [],
     shopStockBooks: [],
-    slots: { sword1: null, sword2: null, book: null, spell: null }
+    slots: { sword1: null, sword2: null, book: null, spell: null },
+    selectedSlot: null,
+    isForging: false
   };
 
   // Combat runtime state
@@ -2481,6 +2713,251 @@
     });
   }
 
+  // ================= FORGE VFX & DRAG-DROP ENGINE =================
+  let forgeDrag = null;
+  let lastDroppedSlot = null;
+
+  const TRAIT_VFX_COLORS = {
+    flame: ['#ffedd5', '#fb923c', '#f97316', '#facc15'],
+    frost: ['#e0f2fe', '#38bdf8', '#7dd3fc', '#ffffff'],
+    storm: ['#fef9c3', '#facc15', '#60a5fa', '#ffffff'],
+    void: ['#f3e8ff', '#c084fc', '#9333ea', '#f472b6'],
+    ward: ['#dcfce7', '#4ade80', '#facc15', '#ffffff'],
+    steel: ['#fef3c7', '#ffd34e', '#f59e0b', '#ffffff']
+  };
+
+  const forgeVfx = {
+    particles: [],
+    rings: [],
+    orb: null,
+    rafId: null,
+    ensureCanvas() {
+      const canvas = document.getElementById('forge-vfx-canvas');
+      if (!canvas) return null;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(rect.width));
+      const h = Math.max(1, Math.round(rect.height));
+      if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { canvas, ctx, w, h, rect };
+    },
+    startLoop() {
+      if (this.rafId) return;
+      const tick = () => {
+        const info = this.ensureCanvas();
+        if (!info) { this.rafId = null; return; }
+        const { ctx, w, h } = info;
+        ctx.clearRect(0, 0, w, h);
+
+        // Draw converging orb if active
+        if (this.orb) {
+          this.orb.t += 0.016;
+          const p = Math.min(1, this.orb.t / this.orb.dur);
+          const r = 10 + p * 34 + Math.sin(this.orb.t * 36) * 4;
+          const grad = ctx.createRadialGradient(this.orb.x, this.orb.y, 2, this.orb.x, this.orb.y, r * 1.8);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.35, this.orb.color);
+          grad.addColorStop(1, 'rgba(255, 200, 60, 0)');
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(this.orb.x, this.orb.y, r * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+          if (p >= 1) this.orb = null;
+        }
+
+        // Draw shockwave rings
+        for (let i = this.rings.length - 1; i >= 0; i--) {
+          const ring = this.rings[i];
+          ring.life -= 0.032;
+          if (ring.life <= 0) { this.rings.splice(i, 1); continue; }
+          ring.r += ring.speed;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.strokeStyle = ring.color;
+          ctx.globalAlpha = Math.max(0, ring.life);
+          ctx.lineWidth = Math.max(1.5, ring.width * ring.life);
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw particles
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.life -= pt.decay;
+          if (pt.life <= 0) { this.particles.splice(i, 1); continue; }
+          if (pt.targetX != null) {
+            // Pull toward center with swirl
+            const dx = pt.targetX - pt.x;
+            const dy = pt.targetY - pt.y;
+            pt.vx = pt.vx * 0.88 + dx * 0.08 - dy * 0.035;
+            pt.vy = pt.vy * 0.88 + dy * 0.08 + dx * 0.035;
+          } else {
+            pt.vx *= pt.drag;
+            pt.vy = pt.vy * pt.drag + pt.gravity;
+          }
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha = Math.max(0, Math.min(1, pt.life));
+          ctx.fillStyle = pt.color;
+          ctx.shadowColor = pt.color;
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size * (0.4 + 0.6 * pt.life), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        if (this.particles.length || this.rings.length || this.orb) {
+          this.rafId = requestAnimationFrame(tick);
+        } else {
+          ctx.clearRect(0, 0, w, h);
+          this.rafId = null;
+        }
+      };
+      this.rafId = requestAnimationFrame(tick);
+    },
+    burstAtElement(el, colors, count = 18) {
+      const info = this.ensureCanvas();
+      if (!info || !el) return;
+      const er = el.getBoundingClientRect();
+      const cx = er.left - info.rect.left + er.width / 2;
+      const cy = er.top - info.rect.top + er.height / 2;
+      this.rings.push({ x: cx, y: cy, r: 14, speed: 4.5, width: 4, life: 0.75, color: colors[0] });
+      for (let i = 0; i < count; i++) {
+        const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const spd = 2.2 + Math.random() * 4.5;
+        this.particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 0.8,
+          size: 2.2 + Math.random() * 2.8,
+          color: colors[i % colors.length],
+          life: 0.8 + Math.random() * 0.35,
+          decay: 0.032 + Math.random() * 0.018,
+          drag: 0.93, gravity: 0.1
+        });
+      }
+      this.startLoop();
+    },
+    playForgeSequence(trait, onImpact) {
+      const info = this.ensureCanvas();
+      if (!info) { onImpact(); return; }
+      const slotsContainer = document.getElementById('forge-slots');
+      const sr = slotsContainer.getBoundingClientRect();
+      const cx = sr.left - info.rect.left + sr.width / 2;
+      const cy = sr.top - info.rect.top + sr.height / 2;
+      const colors = TRAIT_VFX_COLORS[trait] || TRAIT_VFX_COLORS.steel;
+
+      // Stage 1: Energy streams from each filled slot into central orb
+      this.orb = { x: cx, y: cy, t: 0, dur: 0.56, color: colors[1] };
+      const filledEls = Array.from(slotsContainer.querySelectorAll('.slot.filled'));
+      filledEls.forEach(el => {
+        el.classList.add('forging-pull');
+        const er = el.getBoundingClientRect();
+        const sx = er.left - info.rect.left + er.width / 2;
+        const sy = er.top - info.rect.top + er.height / 2;
+        const slotColor = el.classList.contains('slot-spell') ? '#c084fc' : (el.classList.contains('slot-book') ? '#60a5fa' : '#ffd34e');
+        for (let i = 0; i < 14; i++) {
+          setTimeout(() => {
+            this.particles.push({
+              x: sx + (Math.random() - 0.5) * 34,
+              y: sy + (Math.random() - 0.5) * 34,
+              vx: (Math.random() - 0.5) * 3,
+              vy: (Math.random() - 0.5) * 3,
+              targetX: cx, targetY: cy,
+              size: 2.8 + Math.random() * 2.6,
+              color: i % 3 === 0 ? '#ffffff' : slotColor,
+              life: 0.85,
+              decay: 0.028,
+              drag: 0.95, gravity: 0
+            });
+            this.startLoop();
+          }, i * 32);
+        }
+      });
+      this.startLoop();
+
+      // Rising charge tone
+      playTone(220, 0.18, 'triangle', 0.07);
+      setTimeout(() => playTone(330, 0.18, 'triangle', 0.08), 160);
+      setTimeout(() => playTone(495, 0.22, 'sine', 0.09), 340);
+
+      // Stage 2: Hammer Impact & Radial Explosion
+      setTimeout(() => {
+        const forgeArea = document.querySelector('#view-forge .forge-area');
+        forgeArea.classList.remove('forge-shake');
+        void forgeArea.offsetWidth;
+        forgeArea.classList.add('forge-shake');
+        setTimeout(() => forgeArea.classList.remove('forge-shake'), 450);
+
+        const flash = document.getElementById('forge-flash');
+        flash.classList.add('active');
+        setTimeout(() => flash.classList.remove('active'), 420);
+
+        // Dual shockwave rings + 56 sparks
+        this.rings.push({ x: cx, y: cy, r: 12, speed: 9.5, width: 7, life: 1.0, color: '#ffffff' });
+        this.rings.push({ x: cx, y: cy, r: 6, speed: 6.2, width: 5, life: 1.0, color: colors[1] });
+        for (let i = 0; i < 56; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 3.2 + Math.random() * 9.5;
+          this.particles.push({
+            x: cx, y: cy,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 1.5,
+            size: 2.5 + Math.random() * 4.2,
+            color: colors[i % colors.length],
+            life: 1.0 + Math.random() * 0.4,
+            decay: 0.02 + Math.random() * 0.015,
+            drag: 0.94,
+            gravity: 0.14
+          });
+        }
+        this.startLoop();
+
+        // Anvil impact + harmonic chord
+        playTone(130, 0.25, 'sawtooth', 0.12);
+        playTone(523.25, 0.35, 'triangle', 0.11);
+        setTimeout(() => playTone(659.25, 0.35, 'sine', 0.1), 70);
+        setTimeout(() => playTone(783.99, 0.45, 'sine', 0.11), 140);
+
+        onImpact();
+      }, 560);
+    }
+  };
+
+  function placeCardInSlot(slotKey, item, kind) {
+    if (state.isForging) return;
+    // Prevent duplicate sword in both sword slots
+    if (kind === 'sword') {
+      const otherKey = slotKey === 'sword1' ? 'sword2' : 'sword1';
+      if (state.slots[otherKey] && state.slots[otherKey].id === item.id) {
+        state.slots[otherKey] = null;
+      }
+    }
+    state.slots[slotKey] = item;
+    state.selectedSlot = null;
+    lastDroppedSlot = slotKey;
+    playTone(kind === 'spell' ? 560 : (kind === 'book' ? 480 : 420), 0.08, 'triangle', 0.08);
+    renderForge();
+    renderForgeDeck();
+    const droppedEl = document.querySelector(`#forge-slots .slot[data-slot-key="${slotKey}"]`);
+    if (droppedEl) {
+      const colors = kind === 'spell' ? TRAIT_VFX_COLORS.void : (kind === 'book' ? TRAIT_VFX_COLORS.frost : TRAIT_VFX_COLORS.steel);
+      forgeVfx.burstAtElement(droppedEl, colors, 14);
+    }
+  }
+
   // ================= FORGE SYSTEM (True Converter + Drain) =================
   function getFilledCount() { return Object.values(state.slots).filter(Boolean).length; }
   function getForgeCost() {
@@ -2520,106 +2997,174 @@
   }
 
   function forgeSword() {
-    if (!canForge()) return;
+    if (!canForge() || state.isForging) return;
+    state.isForging = true;
+    state.selectedSlot = null;
+    document.getElementById('btn-forge').disabled = true;
+    document.getElementById('btn-clear').disabled = true;
+
     const { sword1, sword2, book, spell } = state.slots;
     const cost = getForgeCost();
     const lvl = state.xpLevel;
     const parts = [sword1, sword2, book, spell].filter(Boolean).map(x => x.name);
     const hash = hashString(parts.join('|') + '|L' + lvl + '|' + state.forgedSwords.length);
-    const art = ALL_SWORDS[hash % ALL_SWORDS.length];
-    const baseNoun = ['Blade','Edge','Reaver','Claymore','Katana','Saber','Greatsword','Runeblade'][hash % 8];
+    const art = sword1 || ALL_SWORDS[hash % ALL_SWORDS.length];
+    const baseName = sword1 ? sword1.name : art.name;
     const prefix = book ? book.prefix : (sword2 ? sword2.name.split(' ')[0] : 'Forged');
     const suffix = spell ? spell.suffix : 'of Might';
-    const baseAtk = (sword1 ? sword1.atk : 10) + (sword2 ? Math.round(sword2.atk * 0.7) : 0);
-    const mantraBonus = book ? Math.round(book.power * 1.35) : 0;
-    const spellBonus = spell ? Math.round(spell.power * 1.85) : 0;
-    const totalAtk = Math.round((baseAtk + mantraBonus + spellBonus) * (1 + (lvl - 1) * 0.15));
-    const rarity = computeRarity(state.slots, lvl);
-    const trait = resolveForgedTrait(state.slots);
+    const resKey = (sword1 && book && spell) ? `${sword1.name}|${book.name}|${spell.name}` : '';
+    const resonance = MASTERWORK_RESONANCES[resKey] || null;
 
-    // Apply Economy Drains: deduct Gold, consume Book, Spell, and optional Sword 2
-    state.gold -= cost;
-    if (book) {
-      const idx = state.ownedBooks.findIndex(x => x.id === book.id);
-      if (idx !== -1) state.ownedBooks.splice(idx, 1);
-    }
-    if (spell) {
-      const idx = state.ownedSpells.findIndex(x => x.id === spell.id);
-      if (idx !== -1) state.ownedSpells.splice(idx, 1);
-    }
-    if (sword2) {
-      state.swords = state.swords.filter(x => x.id !== sword2.id);
-      state.deckIds = state.deckIds.filter(id => id !== sword2.id);
-    }
+    // Book modifies ONLY the Sword (damage multiplier + cooldown multiplier); Spell scales by Sword proc coefficient
+    const rawSwordAtk = (sword1 ? sword1.atk : 20) + (sword2 ? Math.round(sword2.atk * 0.5) : 0);
+    const modifiedSwordAtk = Math.round(rawSwordAtk * (book ? book.dmgMult : 1));
+    const procCoeff = sword1?.proc ?? 1.0;
+    const mantraBonus = book ? Math.round(modifiedSwordAtk - rawSwordAtk + book.power * 0.6) : 0;
+    const spellBonus = spell ? Math.round((spell.bonusDmg * procCoeff) + spell.power * 0.9) : 0;
+    const resMult = resonance ? resonance.atkMult : 1;
+    const totalAtk = Math.round((modifiedSwordAtk + spellBonus) * resMult * (1 + (lvl - 1) * 0.15));
+    const forgedCd = +Math.max(0.35, (sword1 ? sword1.cd : 0.9) * (book ? book.cdMult : 1)).toFixed(2);
+    const rarity = resonance ? 'Relic' : computeRarity(state.slots, lvl);
+    const trait = spell?.trait || resolveForgedTrait(state.slots);
 
-    const newSword = {
-      id: 'forged_' + (state.forgedSwords.length + 1) + '_' + (hash % 9999),
-      name: `${prefix} ${baseNoun} ${suffix}`,
-      path: art.path,
-      atk: totalAtk,
-      cd: +(0.88 + (hash % 5) * 0.1).toFixed(2),
-      mantraPower: mantraBonus,
-      spellPower: spellBonus,
-      rarity,
-      trait,
-      forged: true,
-      forgedAtLevel: lvl,
-      recipe: parts.join(' + ') + ` (XP LVL ${lvl})`
-    };
+    forgeVfx.playForgeSequence(trait, () => {
+      // Apply Economy Drains: deduct Gold, consume Book, Spell, and optional Sword 2
+      state.gold -= cost;
+      if (book) {
+        const idx = state.ownedBooks.findIndex(x => x.id === book.id);
+        if (idx !== -1) state.ownedBooks.splice(idx, 1);
+      }
+      if (spell) {
+        const idx = state.ownedSpells.findIndex(x => x.id === spell.id);
+        if (idx !== -1) state.ownedSpells.splice(idx, 1);
+      }
+      if (sword2) {
+        state.swords = state.swords.filter(x => x.id !== sword2.id);
+        state.deckIds = state.deckIds.filter(id => id !== sword2.id);
+      }
 
-    state.forgedSwords.unshift(newSword);
-    state.swords.unshift(newSword);
-    if (state.deckIds.length < 6) state.deckIds.push(newSword.id);
-    state.xpProgress += 35 + (spell ? 25 : 0) + (book ? 15 : 0);
-    while (state.xpProgress >= 100) { state.xpProgress -= 100; state.xpLevel++; }
+      const newSword = {
+        id: 'forged_' + (state.forgedSwords.length + 1) + '_' + (hash % 9999),
+        name: resonance ? `★ ${resonance.name}` : `${prefix} ${baseName} ${suffix}`,
+        path: art.path,
+        atk: totalAtk,
+        cd: forgedCd,
+        mantraPower: mantraBonus,
+        spellPower: spellBonus,
+        rarity,
+        trait,
+        resonance: resonance ? resonance.name : null,
+        resonanceBonus: resonance ? resonance.bonus : null,
+        forged: true,
+        forgedAtLevel: lvl,
+        recipe: parts.join(' + ') + ` (XP LVL ${lvl})`
+      };
 
-    const flash = document.getElementById('forge-flash');
-    flash.classList.add('active'); setTimeout(() => flash.classList.remove('active'), 360);
-    playTone(440, 0.2, 'triangle', 0.1);
-    setTimeout(() => playTone(660, 0.25, 'sine', 0.1), 100);
+      state.forgedSwords.unshift(newSword);
+      state.swords.unshift(newSword);
+      if (state.deckIds.length < 6) state.deckIds.push(newSword.id);
+      state.xpProgress += 35 + (spell ? 25 : 0) + (book ? 15 : 0);
+      while (state.xpProgress >= 100) { state.xpProgress -= 100; state.xpLevel++; }
 
-    state.slots = { sword1: null, sword2: null, book: null, spell: null };
-    renderAll();
+      state.slots = { sword1: null, sword2: null, book: null, spell: null };
+      state.isForging = false;
+      document.getElementById('btn-clear').disabled = false;
+      renderAll();
 
-    const tr = TRAITS[trait];
-    document.getElementById('modal-rarity').textContent = newSword.rarity;
-    document.getElementById('modal-rarity').className = 'rarity-badge rarity-' + newSword.rarity;
-    document.getElementById('modal-name').textContent = newSword.name;
-    document.getElementById('modal-stats').innerHTML = `
-      <div class="stat-chip">ATK <strong>${newSword.atk}</strong></div>
-      <div class="stat-chip">TRAIT <strong>${tr.label}</strong></div>
-      <div class="stat-chip">MANTRA <strong>+${newSword.mantraPower}</strong></div>
-      <div class="stat-chip">SPELL <strong>+${newSword.spellPower}</strong></div>
-    `;
-    document.getElementById('modal-recipe').textContent = `${tr.desc} • Forged from: ${newSword.recipe}`;
-    document.getElementById('modal-canvas').src = newSword.path;
-    document.getElementById('modal-backdrop').classList.add('open');
+      setTimeout(() => {
+        const tr = TRAITS[trait];
+        document.getElementById('modal-rarity').textContent = newSword.rarity;
+        document.getElementById('modal-rarity').className = 'rarity-badge rarity-' + newSword.rarity;
+        document.getElementById('modal-name').textContent = newSword.name;
+        document.getElementById('modal-stats').innerHTML = `
+          <div class="stat-chip">ATK <strong>${newSword.atk}</strong></div>
+          <div class="stat-chip">TRAIT <strong>${tr.label}</strong></div>
+          <div class="stat-chip">MANTRA <strong>+${newSword.mantraPower}</strong></div>
+          <div class="stat-chip">SPELL <strong>+${newSword.spellPower}</strong></div>
+        `;
+        const resLine = newSword.resonanceBonus ? `<div style="font-weight:800;color:#7c2d12;margin-bottom:2px;">★ Resonance: ${newSword.resonanceBonus}</div>` : '';
+        document.getElementById('modal-recipe').innerHTML = `${resLine}<div>${tr.desc}</div><div style="opacity:0.85;margin-top:2px;">Forged from: ${newSword.recipe}</div>`;
+        document.getElementById('modal-canvas').src = newSword.path;
+        document.getElementById('modal-backdrop').classList.add('open');
+      }, 340);
+    });
   }
 
   function renderForge() {
     const container = document.getElementById('forge-slots');
     container.innerHTML = '';
     const slotDefs = [
-      { key: 'sword1', label: 'Sword 1', cls: 'slot-sword', hint: 'Any Sword card', kind: 'sword' },
+      { key: 'sword1', label: 'Sword 1', cls: 'slot-sword', hint: 'Drop or pick a Sword', kind: 'sword' },
       { key: 'sword2', label: 'Sword 2 (Opt)', cls: 'slot-sword', hint: 'Optional 2nd Sword', kind: 'sword' },
-      { key: 'book', label: 'Book / Mantra', cls: 'slot-book', hint: '2nd Premium (Buy in Shop)', kind: 'book' },
-      { key: 'spell', label: 'Spell ★', cls: 'slot-spell', hint: '1st Premium (Buy in Shop)', kind: 'spell' }
+      { key: 'book', label: 'Book / Mantra', cls: 'slot-book', hint: 'Drop or pick a Book', kind: 'book' },
+      { key: 'spell', label: 'Spell ★', cls: 'slot-spell', hint: 'Drop or pick a Spell', kind: 'spell' }
     ];
     slotDefs.forEach(def => {
       const item = state.slots[def.key];
+      const isSelected = state.selectedSlot === def.key;
+      const justDropped = lastDroppedSlot === def.key;
       const el = document.createElement('div');
-      el.className = `slot ${def.cls} ${item ? 'filled' : ''}`;
+      el.className = `slot ${def.cls} ${item ? 'filled' : ''} ${isSelected ? 'slot-selected' : ''} ${justDropped ? 'just-dropped' : ''}`;
+      el.dataset.slotKey = def.key;
+      el.dataset.slotKind = def.kind;
       el.innerHTML = `<span class="slot-badge">${def.label}</span>`;
       if (item) {
-        el.innerHTML += `<span class="slot-remove">×</span><div class="card-art"><img src="${item.path}" alt="${item.name}"/></div><div class="card-name" style="margin-top:4px;">${item.name}</div>`;
-        el.onclick = () => { state.slots[def.key] = null; renderForge(); renderForgeDeck(); };
+        el.innerHTML += `<span class="slot-remove" title="Remove">×</span><div class="card-art"><img src="${item.path}" alt="${item.name}"/></div><div class="card-name" style="margin-top:4px;">${item.name}</div>`;
+        el.querySelector('.slot-remove').onclick = (e) => {
+          e.stopPropagation();
+          if (state.isForging) return;
+          state.slots[def.key] = null;
+          if (state.selectedSlot === def.key) state.selectedSlot = null;
+          playTone(280, 0.05);
+          renderForge(); renderForgeDeck();
+        };
+        el.onclick = () => {
+          if (state.isForging) return;
+          state.selectedSlot = state.selectedSlot === def.key ? null : def.key;
+          if (state.selectedSlot) {
+            state.activeTab = def.kind === 'sword' ? 'swords' : (def.kind === 'book' ? 'books' : 'spells');
+          }
+          playTone(380, 0.04);
+          renderForge(); renderForgeDeck();
+        };
       } else {
         el.innerHTML += `<div class="slot-empty-title">+ ${def.label}</div><div class="slot-empty-sub">${def.hint}</div>`;
-        el.onclick = () => { state.activeTab = def.kind === 'sword' ? 'swords' : (def.kind === 'book' ? 'books' : 'spells'); renderForgeDeck(); };
+        el.onclick = () => {
+          if (state.isForging) return;
+          state.selectedSlot = state.selectedSlot === def.key ? null : def.key;
+          if (state.selectedSlot) {
+            state.activeTab = def.kind === 'sword' ? 'swords' : (def.kind === 'book' ? 'books' : 'spells');
+          }
+          playTone(380, 0.04);
+          renderForge(); renderForgeDeck();
+        };
       }
+      if (isSelected) {
+        el.innerHTML += `<span class="slot-selected-pill">Selected</span>`;
+      }
+
+      // Drag & Drop handlers on slot
+      el.addEventListener('dragover', (e) => {
+        if (!forgeDrag || forgeDrag.kind !== def.kind || state.isForging) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        el.classList.add('drop-hover');
+      });
+      el.addEventListener('dragleave', () => {
+        el.classList.remove('drop-hover');
+      });
+      el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drop-hover');
+        if (!forgeDrag || forgeDrag.kind !== def.kind || state.isForging) return;
+        placeCardInSlot(def.key, forgeDrag.item, forgeDrag.kind);
+      });
+
       container.appendChild(el);
     });
-    const ready = canForge();
+    lastDroppedSlot = null;
+
+    const ready = canForge() && !state.isForging;
     const cost = getForgeCost();
     const hasEnoughCards = getFilledCount() >= 2;
     document.getElementById('btn-forge').disabled = !ready;
@@ -2654,20 +3199,43 @@
     list.forEach(item => {
       const card = document.createElement('div');
       card.className = `game-card type-${kind} ${item.forged ? 'forged-card' : ''} ${activeIds.has(item.id) ? 'selected' : ''}`;
+      card.draggable = true;
       card.innerHTML = `
         <span class="card-tag ${item.forged ? 'tag-forged' : kind === 'spell' ? 'tag-spell' : kind === 'book' ? 'tag-book' : ''}">${item.forged ? item.rarity : kind}</span>
-        <div class="card-art"><img src="${item.path}" alt="${item.name}" /></div>
+        <div class="card-art"><img src="${item.path}" alt="${item.name}" draggable="false" /></div>
         <div class="card-name">${item.name}</div>
         <div class="card-stat">${kind === 'sword' ? 'ATK' : (kind === 'book' ? 'MANTRA +' : 'SPELL +')} <strong>${kind === 'sword' ? item.atk : item.power}</strong></div>
       `;
+      card.addEventListener('dragstart', (e) => {
+        if (state.isForging) { e.preventDefault(); return; }
+        forgeDrag = { item, kind };
+        e.dataTransfer.effectAllowed = 'copy';
+        e.dataTransfer.setData('text/plain', item.id);
+        card.classList.add('dragging');
+        document.querySelectorAll('#forge-slots .slot').forEach(slotEl => {
+          if (slotEl.dataset.slotKind === kind) slotEl.classList.add('drop-valid');
+          else slotEl.classList.add('drop-invalid');
+        });
+      });
+      card.addEventListener('dragend', () => {
+        forgeDrag = null;
+        card.classList.remove('dragging');
+        document.querySelectorAll('#forge-slots .slot').forEach(slotEl => {
+          slotEl.classList.remove('drop-valid', 'drop-invalid', 'drop-hover');
+        });
+      });
       card.onclick = () => {
-        if (kind === 'spell') state.slots.spell = item;
-        else if (kind === 'book') state.slots.book = item;
-        else if (!state.slots.sword1) state.slots.sword1 = item;
-        else if (!state.slots.sword2 && state.slots.sword1.id !== item.id) state.slots.sword2 = item;
-        else state.slots.sword1 = item;
-        playTone(420, 0.06);
-        renderForge(); renderForgeDeck();
+        if (state.isForging) return;
+        let targetKey = null;
+        const sel = state.selectedSlot;
+        if (sel && ((kind === 'sword' && (sel === 'sword1' || sel === 'sword2')) || (kind === 'book' && sel === 'book') || (kind === 'spell' && sel === 'spell'))) {
+          targetKey = sel;
+        } else if (kind === 'spell') targetKey = 'spell';
+        else if (kind === 'book') targetKey = 'book';
+        else if (!state.slots.sword1) targetKey = 'sword1';
+        else if (!state.slots.sword2 && state.slots.sword1.id !== item.id) targetKey = 'sword2';
+        else targetKey = 'sword1';
+        placeCardInSlot(targetKey, item, kind);
       };
       grid.appendChild(card);
     });
