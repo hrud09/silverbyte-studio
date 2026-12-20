@@ -269,6 +269,40 @@ function renderGrid(data, category, file) {
         .join('\n\n');
 }
 
+function renderBusinessProof(data) {
+    const products = (data.products || []).filter(p => p.published !== false && p.name);
+    const stats = `<ul class="b2b-proof" aria-label="Track record">
+    <li><strong>${products.length}</strong><span>products built &amp; shipped in-house</span></li>
+    <li><strong>4</strong><span>platforms: Android, iOS, Windows, Web</span></li>
+    <li><strong>Open</strong><span>source code on GitHub you can inspect today</span></li>
+    <li><strong>0</strong><span>middlemen: you work with the people who build it</span></li>
+</ul>`;
+    if (!products.length) return stats;
+    const icons = products
+        .filter(p => p.icon)
+        .map(p => `<li><a href="${esc(hrefOf(p))}" title="${esc(p.name)}"><img src="${esc(rootAbs(p.icon))}" alt="${esc(p.name)}" width="40" height="40" loading="lazy"></a></li>`)
+        .join('\n');
+    if (!icons) return stats;
+    return `${stats}
+<div class="b2b-proof-shelf">
+    <p class="b2b-proof-shelf-label">Built &amp; shipped by us</p>
+    <ul class="b2b-proof-icons">
+${indent(icons, 8)}
+    </ul>
+</div>`;
+}
+
+function renderBusinessGrid(data, file) {
+    const cards = visible(data, 'grid', file)
+        .filter(p => p.category === 'business')
+        .map(portalCard)
+        .join('\n\n');
+    if (!cards) return '';
+    return `<div class="portal-grid" id="business-products">
+${indent(cards, 4)}
+</div>`;
+}
+
 /** Opening <section> tag for a product grid; hidden when the grid has no products. */
 function renderGridSection(category, attrs) {
     return (data, file) => {
@@ -347,6 +381,8 @@ export const REGIONS = {
     'showcase-count': renderShowcaseCount,
     'shipped': renderShipped,
     'business-heading': (d) => renderHeading(d.sections?.business, { eyebrow: false }),
+    'business-proof': renderBusinessProof,
+    'business-grid': renderBusinessGrid,
     'games-heading': (d) => renderHeading(d.sections?.games, { eyebrow: false }),
     'games-section': renderGridSection('game', 'id="games" class="section"'),
     'apps-section': renderGridSection('app', 'id="apps" class="section section-alt"'),
