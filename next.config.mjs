@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const PORTFOLIO_HTML_PAGES = [
   'play',
+  'assets-store',
   'audiox',
   'bariwala',
   'clipr',

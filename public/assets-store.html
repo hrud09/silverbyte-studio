@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assets Store - Silverbyte Studio</title>
+    <meta name="description" content="Free and premium game development assets by Silverbyte Studio: 2D, 3D, UI, Plugins, AI Agent Skills, and Game Templates.">
+    <meta name="author" content="Silverbyte Studio">
+    <meta name="robots" content="index, follow">
+
+    <!-- Canonical & Favicon -->
+    <link rel="canonical" href="https://silverbytestudio.com/assets-store">
+    <link rel="icon" type="image/png" href="/assets/images/favicon.png">
+    <link rel="shortcut icon" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/images/studio-logo.png">
+
+    <!-- Stylesheets -->
+    <!-- Fonts: Lilita One + Fredoka + Nunito (Workshop Game UI) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Nunito:wght@500;600;700;800;900&display=swap">
+    <link rel="stylesheet" href="/assets/css/style.css?v=2.10">
+    <link rel="stylesheet" href="/assets/css/assets-store.css?v=1.0">
+</head>
+<body>
+
+    <!-- Site Header & Navigation -->
+    <header class="site-header">
+        <div class="container">
+            <nav class="site-nav" aria-label="Main">
+                <a href="/" class="brand-link" aria-label="Silverbyte Studio home">
+                    <img src="/assets/images/studio-logo.png" alt="" class="brand-logo" width="32" height="32">
+                    <span class="brand-title">Silverbyte Studio</span>
+                </a>
+
+                <button type="button" class="nav-toggle" aria-controls="site-menu" aria-expanded="false" aria-label="Open menu">
+                    <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+                </button>
+
+                <div class="nav-menu" id="site-menu">
+                    <ul class="nav-list">
+                        <li class="nav-item">
+                        <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="nav-panel-games">
+                            <span>Games</span><svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                            <div class="nav-panel" id="nav-panel-games">
+                                <div class="nav-panel-body">
+                                    <!-- cms:nav-games -->
+                                    <div class="nav-group">
+                                        <p class="nav-group-label">Mobile games</p>
+                                        <a href="/triple-tiles" class="nav-card">
+                                            <img src="/assets/images/triple-tiles-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Triple Tiles</span>
+                                                <span class="nav-card-desc">Face-matching tile puzzle</span>
+                                            </span>
+                                        </a>
+                                        <a href="/fallinko" class="nav-card">
+                                            <img src="/assets/images/fallinko-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Fallinko <span class="nav-pill">Soon</span></span>
+                                                <span class="nav-card-desc">Physics drop &amp; score arcade</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                    <!-- /cms:nav-games -->
+                                </div>
+                                <a href="/#games" class="nav-panel-footer">See all games <span aria-hidden="true">&rarr;</span></a>
+                            </div>
+                        </li>
+                        <li class="nav-item">
+                        <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="nav-panel-apps">
+                            <span>Apps</span><svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                            <div class="nav-panel nav-panel-wide" id="nav-panel-apps">
+                                <div class="nav-panel-body">
+                                    <!-- cms:nav-apps -->
+                                    <div class="nav-group">
+                                        <p class="nav-group-label">Mobile apps</p>
+                                        <a href="/loaney" class="nav-card">
+                                            <img src="/assets/images/loaney-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Loaney</span>
+                                                <span class="nav-card-desc">Track loans &amp; debts</span>
+                                            </span>
+                                        </a>
+                                        <a href="/gif-maker" class="nav-card">
+                                            <img src="/assets/images/gif-maker-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">GIF Maker</span>
+                                                <span class="nav-card-desc">Turn videos into GIFs</span>
+                                            </span>
+                                        </a>
+                                        <a href="/linko" class="nav-card">
+                                            <img src="/assets/images/linko-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Linko</span>
+                                                <span class="nav-card-desc">Save &amp; organize links</span>
+                                            </span>
+                                        </a>
+                                        <a href="/clipr" class="nav-card">
+                                            <img src="/assets/images/clipr-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Clipr</span>
+                                                <span class="nav-card-desc">Quick video editing tools</span>
+                                            </span>
+                                        </a>
+                                        <a href="/prompter" class="nav-card">
+                                            <img src="/assets/images/prompter-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Prompter</span>
+                                                <span class="nav-card-desc">Organize your AI prompts</span>
+                                            </span>
+                                        </a>
+                                        <a href="/audiox" class="nav-card">
+                                            <img src="/assets/images/audiox-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">AudioX</span>
+                                                <span class="nav-card-desc">Extract audio from video</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                    <div class="nav-group">
+                                        <p class="nav-group-label">Desktop &amp; Business</p>
+                                        <a href="/realigator" class="nav-card">
+                                            <img src="/assets/images/realigator-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Realigator <span class="nav-pill">B2B</span></span>
+                                                <span class="nav-card-desc">Real estate &amp; lease management</span>
+                                            </span>
+                                        </a>
+                                        <a href="/bariwala" class="nav-card">
+                                            <img src="/assets/images/bariwala-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Bariwala <span class="nav-pill">B2B</span></span>
+                                                <span class="nav-card-desc">Smart property &amp; rental ledger</span>
+                                            </span>
+                                        </a>
+                                        <a href="/video-downloader" class="nav-card">
+                                            <img src="/assets/images/video-downloader-icon.png" alt="" width="36" height="36" loading="lazy">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Video Downloader</span>
+                                                <span class="nav-card-desc">Save videos &amp; audio on Windows</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                    <!-- /cms:nav-apps -->
+                                </div>
+                                <a href="/#apps" class="nav-panel-footer">See all apps <span aria-hidden="true">&rarr;</span></a>
+                            </div>
+                        </li>
+                        <li class="nav-item">
+                            <a href="/#about" class="nav-trigger">About</a>
+                        </li>
+                        <li class="nav-item">
+                        <button type="button" class="nav-trigger" aria-expanded="false" aria-controls="nav-panel-support">
+                            <span>Support</span><svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                        </button>
+                            <div class="nav-panel nav-panel-end nav-panel-support" id="nav-panel-support">
+                                <div class="nav-panel-body nav-panel-body--support">
+                                    <!-- cms:nav-support -->
+                                    <div class="nav-group">
+                                        <p class="nav-group-label">Get help</p>
+                                        <a href="/#support" class="nav-card nav-card-plain">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Contact support</span>
+                                                <span class="nav-card-desc">Questions, bugs or feedback on any app or game</span>
+                                            </span>
+                                        </a>
+                                        <a href="mailto:silverbytestudio@gmail.com?subject=%5BReport%5D" class="nav-card nav-card-plain">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Report a problem</span>
+                                                <span class="nav-card-desc">Harmful content, copyright or store abuse</span>
+                                            </span>
+                                        </a>
+                                        <a href="/legal#data-deletion" class="nav-card nav-card-plain">
+                                            <span class="nav-card-text">
+                                                <span class="nav-card-title">Delete my data</span>
+                                                <span class="nav-card-desc">Remove your data from any app or game</span>
+                                            </span>
+                                        </a>
+                                    </div>
+                                    <div class="nav-group">
+                                        <p class="nav-group-label">Legal &amp; policies</p>
+                                        <ul class="nav-text-list">
+                                            <li><a href="/legal" class="nav-text-link nav-text-link--strong">Legal Center</a></li>
+                                            <li><a href="/legal/terms" class="nav-text-link">Terms of Service</a></li>
+                                            <li><a href="/store-terms" class="nav-text-link">Store Terms</a></li>
+                                            <li><a href="/legal/store/content-policy" class="nav-text-link">Store Content Policy</a></li>
+                                            <li><a href="/legal/cookies" class="nav-text-link">Cookie Notice</a></li>
+                                        </ul>
+                                        <a href="/legal" class="nav-group-more">Browse all policies <span aria-hidden="true">&rarr;</span></a>
+                                    </div>
+                                    <!-- /cms:nav-support -->
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                    <div class="nav-cta-group">
+                        <a href="/appstore" class="nav-cta nav-cta--store" aria-label="Open Silver Red App Store">
+                            <span>App Store</span>
+                            <svg class="nav-cta-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+                        </a>
+                        <a href="/play" class="nav-cta nav-cta--play" aria-label="Play Games">
+                            <span>Play Games</span>
+                            <svg class="nav-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>
+                        </a>
+                        <a href="/assets-store" class="nav-cta nav-cta--assets" aria-label="Open Assets Store" aria-current="page">
+                            <span>Assets Store</span>
+                            <svg class="nav-cta-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+                        </a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <main id="assets-store-root"></main>
+
+    <!-- Scripts -->
+    <script src="/assets/js/main.js?v=2.3"></script>
+    <script src="/assets/js/assets-store.js?v=1.0"></script>
+</body>
+</html>

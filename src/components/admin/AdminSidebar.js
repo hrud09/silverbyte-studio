@@ -7,6 +7,7 @@ import { signOut, useSession } from 'next-auth/react';
 import {
   LayoutDashboard,
   Store,
+  Package,
   User,
   Globe,
   ChevronLeft,
@@ -31,6 +32,7 @@ export default function AdminSidebar({
     { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
     { label: 'Studio Portfolio', href: '/admin/portfolio', icon: Globe },
     { label: 'Silver Red Store', href: '/admin/store', icon: Store },
+    { label: 'Assets Store', href: '/admin/assets', icon: Package },
   ];
   const accountItems = [{ label: 'Profile', href: '/admin/profile', icon: User }];
 

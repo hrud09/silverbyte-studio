@@ -146,3 +146,29 @@ model AdminSignInLink {
   userId    String
   expiresAt DateTime
 }
+
+/// Game development assets shared on /assets-store (2D, 3D, UI, Plugins, AI Agent Skills, Game Templates, etc.).
+/// Free assets can be uploaded directly to Cloudflare R2; paid assets link out to itch.io or external URLs.
+model GameAsset {
+  id           String   @id @default(uuid())
+  slug         String   @unique
+  title        String
+  category     String   @default("2D") // 2D, 3D, UI, Plugins, AI Agent Skills, Game Templates, Other
+  pricing      String   @default("FREE") // FREE, PAID
+  priceLabel   String   @default("Free") // e.g., "Free", "$9", "$14.99"
+  summary      String   @default("")
+  details      String   @default("")
+  tags         String   @default("") // comma-separated
+  version      String   @default("1.0")
+  license      String   @default("")
+  thumbnailUrl String   @default("")
+  deliveryType String   @default("R2_UPLOAD") // R2_UPLOAD, EXTERNAL_URL
+  filePath     String?  // R2 object key or URL when uploaded
+  fileName     String?
+  fileSize     Int      @default(0) // bytes
+  externalUrl  String?  // itch.io or custom external/R2 URL
+  status       String   @default("PUBLISHED") // PUBLISHED, DRAFT
+  downloads    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

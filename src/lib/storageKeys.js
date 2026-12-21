@@ -3,7 +3,17 @@
  * whichever backend receives it.
  */
 
-export const ALLOWED_FOLDERS = new Set(['builds', 'icon', 'feature', 'screenshot', 'promo', 'uploads', 'shares']);
+export const ALLOWED_FOLDERS = new Set([
+  'builds',
+  'icon',
+  'feature',
+  'screenshot',
+  'promo',
+  'uploads',
+  'shares',
+  'assets-store',
+  'assets-thumbnails',
+]);
 
 /**
  * Decide the stored object name.
