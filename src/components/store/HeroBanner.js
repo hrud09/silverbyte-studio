@@ -103,42 +103,44 @@ export default function HeroBanner({ featuredApps = [] }) {
             </div>
           </div>
 
-          {/* Navigation Controls */}
+          {/* Dots indicator */}
           {featuredApps.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={prevSlide}
-                className={`${styles.navBtn} ${styles.prevBtn}`}
-                aria-label="Previous featured app"
-              >
-                <ChevronLeft size={22} />
-              </button>
-              <button
-                type="button"
-                onClick={nextSlide}
-                className={`${styles.navBtn} ${styles.nextBtn}`}
-                aria-label="Next featured app"
-              >
-                <ChevronRight size={22} />
-              </button>
-
-              {/* Dots indicator */}
-              <div className={styles.dotsContainer}>
-                {featuredApps.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setCurrentIndex(idx)}
-                    className={`${styles.dot} ${idx === currentIndex ? styles.activeDot : ''}`}
-                    aria-label={`Slide ${idx + 1}`}
-                    aria-current={idx === currentIndex ? 'true' : undefined}
-                  />
-                ))}
-              </div>
-            </>
+            <div className={styles.dotsContainer}>
+              {featuredApps.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setCurrentIndex(idx)}
+                  className={`${styles.dot} ${idx === currentIndex ? styles.activeDot : ''}`}
+                  aria-label={`Slide ${idx + 1}`}
+                  aria-current={idx === currentIndex ? 'true' : undefined}
+                />
+              ))}
+            </div>
           )}
         </div>
+
+        {/* Navigation Controls — positioned outside bannerCard so they don't cover artwork or icon */}
+        {featuredApps.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={prevSlide}
+              className={`${styles.navBtn} ${styles.prevBtn}`}
+              aria-label="Previous featured app"
+            >
+              <ChevronLeft size={22} />
+            </button>
+            <button
+              type="button"
+              onClick={nextSlide}
+              className={`${styles.navBtn} ${styles.nextBtn}`}
+              aria-label="Next featured app"
+            >
+              <ChevronRight size={22} />
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
