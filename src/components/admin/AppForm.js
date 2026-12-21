@@ -852,7 +852,7 @@ export default function AppForm({
       // 3. Upload Icon
       if (iconFile) {
         setBundleStatus('Uploading App Icon...');
-        const res = await uploadFileWithProgress({ file: iconFile, folder: 'images' });
+        const res = await uploadFileWithProgress({ file: iconFile, folder: 'icon' });
         const norm = normalizeMediaUrl(res.url);
         setIconUrl(norm);
         setIconPreview(norm);
@@ -862,7 +862,7 @@ export default function AppForm({
       // 4. Upload Feature Graphic
       if (featureFile) {
         setBundleStatus('Uploading Feature Graphic...');
-        const res = await uploadFileWithProgress({ file: featureFile, folder: 'images' });
+        const res = await uploadFileWithProgress({ file: featureFile, folder: 'feature' });
         const norm = normalizeMediaUrl(res.url);
         setFeatureUrl(norm);
         setFeaturePreview(norm);
@@ -874,7 +874,7 @@ export default function AppForm({
         const uploadedScreens = [];
         for (let i = 0; i < screenshotFiles.length; i++) {
           setBundleStatus(`Uploading screenshot ${i + 1} of ${screenshotFiles.length}...`);
-          const res = await uploadFileWithProgress({ file: screenshotFiles[i], folder: 'images' });
+          const res = await uploadFileWithProgress({ file: screenshotFiles[i], folder: 'screenshot' });
           const norm = normalizeMediaUrl(res.url);
           uploadedScreens.push({ url: norm, preview: norm });
         }
