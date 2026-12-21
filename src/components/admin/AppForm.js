@@ -31,11 +31,13 @@ import {
   Mail,
   FileText,
   Check,
+  FileArchive,
 } from 'lucide-react';
 import { useToast } from './ToastContext';
 import { slugify, formatDate, formatFileSize, normalizeMediaUrl as normalizeStoredUrl } from '@/lib/utils';
 import { APP_STATUSES, TESTING_TRACKS, MAX_IMAGE_SIZE, ALLOWED_IMAGE_TYPES, DEVELOPER_TYPES, APP_TYPES } from '@/lib/constants';
 import { uploadFileWithProgress } from '@/lib/uploadClient';
+import { parseAppBundle, resolveCategoryId } from '@/lib/appBundleImport';
 import AssetDropzone from './AssetDropzone';
 import { privacyPolicyPath, privacyContentToHtml } from '@/lib/appPrivacy';
 
@@ -204,6 +206,13 @@ export default function AppForm({
 
   // Tab 4: Releases (local state from initialData or updated)
   const [versions, setVersions] = useState(initialData?.versions || []);
+
+  // Bundle (.zip / .json) auto-fill & upload state
+  const bundleInputRef = useRef(null);
+  const [bundleImporting, setBundleImporting] = useState(false);
+  const [bundleStatus, setBundleStatus] = useState('');
+  const [bundleSummary, setBundleSummary] = useState('');
+  const [stagedRelease, setStagedRelease] = useState(null);
 
   const nameFieldRef = useRef(null);
   const slugFieldRef = useRef(null);
@@ -708,6 +717,33 @@ export default function AppForm({
 
       if (isEdit) {
         router.push('/admin/store/apps');
+      } else if (stagedRelease) {
+        try {
+          const relRes = await fetch('/api/versions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              appId: data.data.id,
+              versionName: stagedRelease.versionName,
+              versionCode: parseInt(stagedRelease.versionCode, 10) || 1,
+              changelog: stagedRelease.changelog || '',
+              minOsVersion: stagedRelease.minOsVersion || 'Android 7.0',
+              platform: stagedRelease.platform || 'Android',
+              status: stagedRelease.status || 'PUBLISHED',
+              fileName: stagedRelease.fileName || null,
+              filePath: stagedRelease.filePath || null,
+              fileSize: stagedRelease.fileSize || 0,
+            }),
+          });
+          const relData = await relRes.json().catch(() => null);
+          if (!relRes.ok || !relData?.success) {
+            throw new Error(relData?.error || 'App created, but initial release failed to save.');
+          }
+          toast.success(`Release v${stagedRelease.versionName} created automatically!`, 'Bundle Published');
+        } catch (relErr) {
+          toast.warning(relErr.message || 'App created, but you need to add the release manually.');
+        }
+        router.push(`/admin/store/apps/${data.data.slug}/edit?tab=releases`);
       } else {
         // Continue straight into uploading the first build instead of dropping the
         // admin back at the list — they still need to attach a release to go live.
@@ -748,6 +784,153 @@ export default function AppForm({
     }
   };
 
+  const handleBundleImport = async (file) => {
+    if (!file) return;
+    setBundleImporting(true);
+    setBundleStatus(`Reading ${file.name}...`);
+    setBundleSummary('');
+
+    try {
+      const { manifest, iconFile, featureFile, screenshotFiles, buildFile, privacyText } =
+        await parseAppBundle(file);
+
+      // 1. General Info
+      if (manifest.name) setName(String(manifest.name));
+      if (manifest.slug) {
+        setSlug(slugify(String(manifest.slug)));
+        setIsSlugManual(true);
+      } else if (manifest.name) {
+        setSlug(slugify(String(manifest.name)));
+      }
+      if (manifest.packageId) setPackageId(String(manifest.packageId));
+      if (manifest.shortDescription) setShortDescription(String(manifest.shortDescription).slice(0, 80));
+      if (manifest.fullDescription) setFullDescription(String(manifest.fullDescription));
+
+      if (manifest.developerType === 'OTHER' || manifest.developerType === 'SILVER_BYTE') {
+        setDeveloperType(manifest.developerType);
+      }
+      if (manifest.developerName) setDeveloperName(String(manifest.developerName));
+      if (manifest.developerWebsite !== undefined) setDeveloperWebsite(String(manifest.developerWebsite || ''));
+      if (manifest.developerEmail !== undefined) setDeveloperEmail(String(manifest.developerEmail || ''));
+      if (manifest.developerDetails !== undefined) setDeveloperDetails(String(manifest.developerDetails || ''));
+
+      if (manifest.appType === 'MOD' || manifest.appType === 'NORMAL') {
+        setAppType(manifest.appType);
+      }
+      if (manifest.modDetails !== undefined) setModDetails(String(manifest.modDetails || ''));
+
+      const matchedCatId = resolveCategoryId(manifest, categories);
+      if (matchedCatId) setCategoryId(matchedCatId);
+
+      if (Array.isArray(manifest.tags)) {
+        setTags(manifest.tags.map((t) => String(t).trim()).filter(Boolean));
+      } else if (typeof manifest.tags === 'string') {
+        setTags(manifest.tags.split(',').map((t) => t.trim()).filter(Boolean));
+      }
+
+      // 2. Store & Visibility
+      if (manifest.status) setStatus(String(manifest.status));
+      if (manifest.featured !== undefined) setFeatured(Boolean(manifest.featured));
+      if (manifest.featuredOrder !== undefined) setFeaturedOrder(Number(manifest.featuredOrder) || 0);
+      if (manifest.showInPortfolio !== undefined) setShowInPortfolio(Boolean(manifest.showInPortfolio));
+      if (manifest.website !== undefined) setWebsite(String(manifest.website || ''));
+      if (manifest.privacyPolicyUrl !== undefined) setPrivacyPolicyUrl(String(manifest.privacyPolicyUrl || ''));
+      if (manifest.supportUrl !== undefined) setSupportUrl(String(manifest.supportUrl || ''));
+      if (manifest.privacyPolicyContent || privacyText) {
+        setPrivacyPolicyContent(String(manifest.privacyPolicyContent || privacyText));
+        setPrivacyPolicyFormat(manifest.privacyPolicyFormat || 'markdown');
+      }
+      if (manifest.playStoreUrl !== undefined) setPlayStoreUrl(String(manifest.playStoreUrl || ''));
+      if (manifest.playStoreWebUrl !== undefined) setPlayStoreWebUrl(String(manifest.playStoreWebUrl || ''));
+      if (manifest.webAppUrl !== undefined) setWebAppUrl(String(manifest.webAppUrl || ''));
+      if (manifest.isTesting !== undefined) setIsTesting(Boolean(manifest.isTesting));
+      if (manifest.testingTrack) setTestingTrack(String(manifest.testingTrack));
+      if (manifest.testingInstructions !== undefined) setTestingInstructions(String(manifest.testingInstructions || ''));
+
+      const summaryParts = ['Metadata'];
+
+      // 3. Upload Icon
+      if (iconFile) {
+        setBundleStatus('Uploading App Icon...');
+        const res = await uploadFileWithProgress({ file: iconFile, folder: 'images' });
+        const norm = normalizeMediaUrl(res.url);
+        setIconUrl(norm);
+        setIconPreview(norm);
+        summaryParts.push('Icon');
+      }
+
+      // 4. Upload Feature Graphic
+      if (featureFile) {
+        setBundleStatus('Uploading Feature Graphic...');
+        const res = await uploadFileWithProgress({ file: featureFile, folder: 'images' });
+        const norm = normalizeMediaUrl(res.url);
+        setFeatureUrl(norm);
+        setFeaturePreview(norm);
+        summaryParts.push('Feature Graphic');
+      }
+
+      // 5. Upload Screenshots (up to 8)
+      if (screenshotFiles.length > 0) {
+        const uploadedScreens = [];
+        for (let i = 0; i < screenshotFiles.length; i++) {
+          setBundleStatus(`Uploading screenshot ${i + 1} of ${screenshotFiles.length}...`);
+          const res = await uploadFileWithProgress({ file: screenshotFiles[i], folder: 'images' });
+          const norm = normalizeMediaUrl(res.url);
+          uploadedScreens.push({ url: norm, preview: norm });
+        }
+        setScreenshots(uploadedScreens);
+        summaryParts.push(`${uploadedScreens.length} Screenshots`);
+      }
+
+      // 6. Upload Release Build (if present)
+      if (manifest.release || buildFile) {
+        const rel = manifest.release || {};
+        const effectiveSlug = manifest.slug ? slugify(String(manifest.slug)) : slugify(String(manifest.name || 'app'));
+        const verName = String(rel.versionName || '1.0').trim();
+        let uploadedBuildUrl = null;
+        let uploadedBuildName = null;
+        let uploadedBuildSize = 0;
+
+        if (buildFile) {
+          setBundleStatus(`Uploading ${buildFile.name} (${formatFileSize(buildFile.size)})...`);
+          const res = await uploadFileWithProgress({
+            file: buildFile,
+            folder: 'builds',
+            baseName: effectiveSlug && verName ? `${effectiveSlug}-v${verName}` : undefined,
+            onProgress: (pct) => setBundleStatus(`Uploading ${buildFile.name}... ${pct}%`),
+          });
+          uploadedBuildUrl = res.url;
+          uploadedBuildName = buildFile.name;
+          uploadedBuildSize = buildFile.size;
+        }
+
+        setStagedRelease({
+          versionName: verName,
+          versionCode: parseInt(rel.versionCode, 10) || 1,
+          platform: rel.platform || 'Android',
+          minOsVersion: rel.minOsVersion || 'Android 7.0',
+          status: rel.status || 'PUBLISHED',
+          changelog: rel.changelog || '',
+          fileName: uploadedBuildName,
+          filePath: uploadedBuildUrl,
+          fileSize: uploadedBuildSize,
+        });
+        summaryParts.push(buildFile ? `Release v${verName} APK` : `Release v${verName}`);
+      }
+
+      const summary = `Imported: ${summaryParts.join(' + ')}`;
+      setBundleSummary(summary);
+      toast.success(summary, 'Bundle Imported');
+    } catch (err) {
+      console.error('Bundle import error:', err);
+      toast.error(err.message || 'Failed to import bundle');
+    } finally {
+      setBundleImporting(false);
+      setBundleStatus('');
+      if (bundleInputRef.current) bundleInputRef.current.value = '';
+    }
+  };
+
   const handleReleaseSuccess = (newRelease) => {
     setVersions((prev) => [newRelease, ...prev]);
   };
@@ -766,6 +949,74 @@ export default function AppForm({
 
   return (
     <div className={styles.formContainer}>
+      {/* Quick Import Bundle (.zip / .json) */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 16,
+          flexWrap: 'wrap',
+          padding: '14px 18px',
+          borderRadius: 'var(--radius-lg, 12px)',
+          border: '1px dashed var(--color-border-strong, var(--color-border))',
+          background: 'var(--color-surface-subtle, rgba(255,255,255,0.02))',
+          marginBottom: 'var(--space-4, 16px)',
+        }}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const dropped = e.dataTransfer.files?.[0];
+          if (dropped && !bundleImporting) handleBundleImport(dropped);
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <FileArchive size={22} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
+          <div>
+            <div style={{ fontSize: '0.875rem', fontWeight: 600 }}>
+              Quick Import App Bundle (.zip or .json)
+            </div>
+            <div style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary)' }}>
+              {bundleImporting
+                ? bundleStatus
+                : bundleSummary
+                ? bundleSummary
+                : 'Drop a .zip bundle (manifest.json + icon + screenshots + APK) or .json manifest to auto-fill everything.'}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <input
+            ref={bundleInputRef}
+            type="file"
+            accept=".zip,.json,application/zip,application/json"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) handleBundleImport(f);
+            }}
+          />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={bundleImporting}
+            onClick={() => bundleInputRef.current?.click()}
+          >
+            {bundleImporting ? (
+              <>
+                <Loader2 size={14} className={styles.spinIcon} />
+                <span>Importing...</span>
+              </>
+            ) : (
+              <>
+                <UploadCloud size={14} />
+                <span>Import Bundle</span>
+              </>
+            )}
+          </button>
+        </div>
+      </div>
+
       {/* Tab Navigation */}
       <div className={styles.tabsBar}>
         <button
