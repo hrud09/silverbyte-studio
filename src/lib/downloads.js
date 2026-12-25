@@ -4,10 +4,13 @@ import { PROXY_DOWNLOAD_MAX_BYTES } from '@/lib/constants';
 
 /**
  * Is this build small enough to be worth proxying for progress reporting?
+ * Disabled on Vercel because serverless functions stall/timeout when proxying
+ * multi-megabyte APK binaries; direct 302 redirects to R2 / GitHub CDN are used instead.
  * @param {number} size
  * @returns {boolean}
  */
 export function isProgressTrackable(size) {
+  if (process.env.VERCEL) return false;
   return Number(size) > 0 && Number(size) <= PROXY_DOWNLOAD_MAX_BYTES;
 }
 

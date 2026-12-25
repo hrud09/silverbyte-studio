@@ -27,8 +27,9 @@ function handOffToBrowser(url) {
     document.body.appendChild(frame);
   }
   // Reused across clicks and left mounted: removing it mid-transfer aborts the
-  // download in Chrome.
-  frame.src = url;
+  // download in Chrome. Cache-bust so clicking Download again always triggers a navigation.
+  const sep = url.includes('?') ? '&' : '?';
+  frame.src = `${url}${sep}_dl=${Date.now()}`;
 }
 
 /**
