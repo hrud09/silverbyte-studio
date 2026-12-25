@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Search, X, ChevronRight, ExternalLink } from 'lucide-react';
 import { getAppIconUrl } from '@/lib/utils';
 import Skeleton from '@/components/ui/Skeleton';
+import InstallAppButton from './InstallAppButton';
 import styles from './StoreHeader.module.css';
 
 export default function StoreHeader() {
@@ -194,6 +195,7 @@ export default function StoreHeader() {
           )}
         </div>
 
+        <InstallAppButton />
       </div>
     </div>
   );

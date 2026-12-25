@@ -17,16 +17,23 @@ export const metadata = {
   },
   icons: {
     icon: "/assets/images/favicon.png",
-    apple: "/assets/images/studio-logo.png",
+    apple: "/icons/apple-touch-icon.png",
   },
+  appleWebApp: {
+    capable: true,
+    title: "Silver Red Store",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport = {
+  themeColor: "#2b1f1a",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <meta name="theme-color" content="#2b1f1a" />
-      </head>
       <body suppressHydrationWarning>
         {children}
       </body>

@@ -5,6 +5,7 @@ import CategoryNav from '@/components/store/CategoryNav';
 import { PortfolioFooter } from '@/components/store/PortfolioChrome';
 import { getPortfolioChrome } from '@/lib/portfolioChrome';
 import { ToastProvider } from '@/components/ui/Toast';
+import PwaRegister from '@/components/store/PwaRegister';
 import styles from './layout.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,7 @@ export default async function StoreLayout({ children }) {
 
   return (
     <ToastProvider>
+      <PwaRegister />
       {/* The portfolio's own stylesheet: shared tokens, sprite primitives and footer. */}
       <link rel="stylesheet" href="/assets/css/style.css" precedence="portfolio" />
       <div className={styles.storeShell}>

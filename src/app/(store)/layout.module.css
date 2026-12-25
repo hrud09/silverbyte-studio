@@ -10,12 +10,14 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 /* Store toolbar: a recessed dark-wood shelf at the top of the store. */
 .storeBar {
   position: relative;
   z-index: 5;
+  padding-top: env(safe-area-inset-top, 0px);
   background-color: #3d2a21;
   background-image:
     linear-gradient(180deg, rgba(0, 0, 0, 0.18), rgba(255, 255, 255, 0.03)),

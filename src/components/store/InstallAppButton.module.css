@@ -1,0 +1,119 @@
+.wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.installBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 40px;
+  padding: 0 0.75rem;
+  background-color: var(--gx-gold);
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0 45%, transparent 45%);
+  color: var(--gx-ink);
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  border: 2.5px solid var(--gx-edge);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+    0 2px 0 var(--gx-edge);
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+
+.installBtn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.2),
+    0 3px 0 var(--gx-edge);
+}
+
+.installBtn:active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 0 0 var(--gx-edge);
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.iosPopover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  background-color: var(--gx-paper);
+  border: 3px solid var(--gx-edge);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 3px #e8d2a8, 0 5px 0 var(--gx-shadow), 0 12px 22px rgba(0, 0, 0, 0.4);
+  z-index: var(--z-dropdown);
+  overflow: hidden;
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--gx-wood-dark);
+  border-bottom: 2px solid var(--gx-edge);
+}
+
+.popoverTitle {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #f0dfbf;
+}
+
+.closeBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: #f0dfbf;
+  cursor: pointer;
+  padding: 2px;
+}
+
+.steps {
+  margin: 0;
+  padding: 0.75rem 0.9rem 0.85rem 1.8rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--gx-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.inlineIcon {
+  display: inline-block;
+  vertical-align: -2px;
+  margin: 0 2px;
+}
+
+@media (max-width: 600px) {
+  .installBtn {
+    padding: 0 0.55rem;
+    height: 38px;
+  }
+  .label {
+    display: none;
+  }
+}
