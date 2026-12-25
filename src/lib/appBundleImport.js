@@ -154,3 +154,84 @@ export function resolveCategoryId(manifest, categories = []) {
   );
   return match ? match.id : '';
 }
+
+export const AI_BUNDLE_PROMPT = `Inspect this app project (README, package.json, build.gradle/AndroidManifest.xml, pubspec.yaml, source code, changelog, privacy policy, etc.) and generate a SilverByte App Store Quick Import .zip bundle containing all text-based metadata and release details.
+
+Do NOT include any images (no icon, feature graphic, or screenshots) — I will upload those manually.
+
+### Output Requirements
+Create a zip file named \`<app-slug>-store-bundle.zip\` in the project root containing:
+1. \`manifest.json\` (required, at the root of the zip)
+2. \`privacy.md\` (optional, at the root of the zip — include if a privacy policy exists or should be generated in Markdown; otherwise leave \`privacyPolicyContent\` in \`manifest.json\`)
+3. Optional: if a release \`.apk\` or \`.aab\` already exists in the project, you may include it and reference its path in \`release.file\`; otherwise omit it.
+
+### \`manifest.json\` Schema & Rules
+Populate every field accurately based on the codebase. Omit or leave empty string \`""\` for optional URLs/fields that don't apply.
+
+\`\`\`json
+{
+  "name": "App Display Name",
+  "slug": "app-url-slug",
+  "packageId": "com.example.app",
+  "shortDescription": "Punchy 1-line summary (STRICT MAX 80 characters)",
+  "fullDescription": "Full store description with features, highlights, and usage details. Plain text or Markdown with line breaks.",
+
+  "developerType": "SILVER_BYTE",
+  "developerName": "SilverByte Studio",
+  "developerWebsite": "",
+  "developerEmail": "",
+  "developerDetails": "",
+
+  "appType": "NORMAL",
+  "modDetails": "",
+
+  "category": "Tools",
+  "tags": ["tag1", "tag2", "tag3"],
+
+  "status": "DRAFT",
+  "featured": false,
+  "featuredOrder": 0,
+  "showInPortfolio": true,
+
+  "website": "",
+  "supportUrl": "",
+  "privacyPolicyUrl": "",
+  "privacyPolicyFormat": "markdown",
+  "playStoreUrl": "",
+  "playStoreWebUrl": "",
+  "webAppUrl": "",
+
+  "isTesting": false,
+  "testingTrack": "CLOSED_TESTING",
+  "testingInstructions": "",
+
+  "release": {
+    "versionName": "1.0.0",
+    "versionCode": 1,
+    "platform": "Android",
+    "minOsVersion": "Android 7.0",
+    "status": "PUBLISHED",
+    "changelog": "- Initial release\\n- Key features included"
+  }
+}
+\`\`\`
+
+### Field Constraints
+- \`shortDescription\`: Must be **80 characters or fewer** (the importer truncates anything longer).
+- \`slug\`: Lowercase kebab-case (e.g., \`my-cool-app\`).
+- \`developerType\`: Must be \`"SILVER_BYTE"\` or \`"OTHER"\`.
+- \`appType\`: Must be \`"NORMAL"\` or \`"MOD"\` (fill \`modDetails\` only if \`"MOD"\`).
+- \`category\`: Category name or slug (e.g., \`"Games"\`, \`"Tools"\`, \`"Productivity"\`, \`"Utilities"\`).
+- \`tags\`: Array of concise lowercase strings (3–8 relevant tags).
+- \`status\`: \`"DRAFT"\`, \`"PUBLISHED"\`, or \`"ARCHIVED"\` (default to \`"DRAFT"\` so I can review and upload images before publishing).
+- \`privacyPolicyFormat\`: \`"markdown"\`, \`"html"\`, or \`"text"\`. If you include \`privacy.md\` in the zip, you do not need \`privacyPolicyContent\` in \`manifest.json\`.
+- \`testingTrack\`: \`"CLOSED_TESTING"\`, \`"OPEN_TESTING"\`, or \`"INTERNAL_TESTING"\` (only relevant if \`isTesting\` is \`true\`).
+- \`release.versionCode\`: Integer (e.g., \`1\`, \`102\`).
+- \`release.status\`: \`"PUBLISHED"\` or \`"DRAFT"\`.
+
+### Verification Before Finishing
+1. Validate that \`manifest.json\` is valid JSON.
+2. Confirm \`shortDescription\` is <= 80 characters.
+3. Zip \`manifest.json\` (and \`privacy.md\` if created) cleanly without \`__MACOSX\` or \`.DS_Store\` junk files.
+4. Print the path to the generated \`.zip\` file and a brief summary of the extracted fields.`;
+

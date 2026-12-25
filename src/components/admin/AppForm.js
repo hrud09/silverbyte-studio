@@ -31,13 +31,14 @@ import {
   Mail,
   FileText,
   Check,
+  Copy,
   FileArchive,
 } from 'lucide-react';
 import { useToast } from './ToastContext';
 import { slugify, formatDate, formatFileSize, normalizeMediaUrl as normalizeStoredUrl } from '@/lib/utils';
 import { APP_STATUSES, TESTING_TRACKS, MAX_IMAGE_SIZE, ALLOWED_IMAGE_TYPES, DEVELOPER_TYPES, APP_TYPES } from '@/lib/constants';
 import { uploadFileWithProgress } from '@/lib/uploadClient';
-import { parseAppBundle, resolveCategoryId } from '@/lib/appBundleImport';
+import { parseAppBundle, resolveCategoryId, AI_BUNDLE_PROMPT } from '@/lib/appBundleImport';
 import AssetDropzone from './AssetDropzone';
 import { privacyPolicyPath, privacyContentToHtml } from '@/lib/appPrivacy';
 
@@ -210,6 +211,7 @@ export default function AppForm({
   // Bundle (.zip / .json) auto-fill & upload state
   const bundleInputRef = useRef(null);
   const [bundleImporting, setBundleImporting] = useState(false);
+  const [promptCopied, setPromptCopied] = useState(false);
   const [bundleStatus, setBundleStatus] = useState('');
   const [bundleSummary, setBundleSummary] = useState('');
   const [stagedRelease, setStagedRelease] = useState(null);
@@ -784,6 +786,17 @@ export default function AppForm({
     }
   };
 
+  const handleCopyAiPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(AI_BUNDLE_PROMPT);
+      setPromptCopied(true);
+      toast.success('AI bundle prompt copied to clipboard', 'Prompt Copied');
+      setTimeout(() => setPromptCopied(false), 2000);
+    } catch {
+      toast.error('Failed to copy prompt to clipboard');
+    }
+  };
+
   const handleBundleImport = async (file) => {
     if (!file) return;
     setBundleImporting(true);
@@ -996,6 +1009,24 @@ export default function AppForm({
               if (f) handleBundleImport(f);
             }}
           />
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleCopyAiPrompt}
+            title="Copy prompt for an AI agent to generate a Quick Import .zip bundle"
+          >
+            {promptCopied ? (
+              <>
+                <Check size={14} />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy size={14} />
+                <span>Copy AI Prompt</span>
+              </>
+            )}
+          </button>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
