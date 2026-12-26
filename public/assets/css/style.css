@@ -6821,9 +6821,10 @@ header.site-header,
 #desktop-apps .portal-showcase-grid {
     --shelf-gap: 1rem;
     display: grid;
+    grid-template-columns: none;
     grid-auto-flow: column;
-    grid-template-rows: repeat(2, auto);
-    grid-auto-columns: calc((100% - 3 * var(--shelf-gap)) / 4);
+    grid-template-rows: repeat(2, 1fr);
+    grid-auto-columns: minmax(240px, calc((100% - 3 * var(--shelf-gap)) / 4));
     gap: var(--shelf-gap);
     align-items: stretch;
     background: linear-gradient(180deg, #16100d 0%, #110c09 100%);
@@ -6879,69 +6880,49 @@ header.site-header,
 #games .portal-showcase-grid .portal-card-banner,
 #apps .portal-showcase-grid .portal-card-banner,
 #desktop-apps .portal-showcase-grid .portal-card-banner {
-    height: 126px;
+    height: 168px;
 }
 
 #games .portal-showcase-grid .portal-card-body,
 #apps .portal-showcase-grid .portal-card-body,
 #desktop-apps .portal-showcase-grid .portal-card-body {
-    padding: 0.85rem;
+    padding: 1rem;
 }
 
 #games .portal-showcase-grid .portal-card-header,
 #apps .portal-showcase-grid .portal-card-header,
 #desktop-apps .portal-showcase-grid .portal-card-header {
-    gap: 0.6rem;
-    margin-bottom: 0.6rem;
+    gap: 0.7rem;
+    margin-bottom: 0.7rem;
 }
 
 #games .portal-showcase-grid .portal-card-icon,
 #apps .portal-showcase-grid .portal-card-icon,
 #desktop-apps .portal-showcase-grid .portal-card-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
+    width: 46px;
+    height: 46px;
+    border-radius: 11px;
 }
 
 #games .portal-showcase-grid .portal-card-title,
 #apps .portal-showcase-grid .portal-card-title,
 #desktop-apps .portal-showcase-grid .portal-card-title {
-    font-size: 0.95rem;
-    margin: 0 0 0.3rem;
+    font-size: 1.02rem;
+    margin: 0 0 0.35rem;
 }
 
 #games .portal-showcase-grid .portal-card-desc,
 #apps .portal-showcase-grid .portal-card-desc,
 #desktop-apps .portal-showcase-grid .portal-card-desc {
-    font-size: 0.82rem;
-    line-height: 1.45;
-    margin-bottom: 0.75rem;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    margin-bottom: 0.9rem;
 }
 
 #games .portal-showcase-grid .portal-card-footer,
 #apps .portal-showcase-grid .portal-card-footer,
 #desktop-apps .portal-showcase-grid .portal-card-footer {
-    padding-top: 0.6rem;
-    gap: 0.45rem;
+    padding-top: 0.75rem;
+    gap: 0.5rem;
     flex-wrap: wrap;
-}
-
-@media (max-width: 1024px) {
-    #games .portal-showcase-grid,
-    #apps .portal-showcase-grid,
-    #desktop-apps .portal-showcase-grid {
-        grid-auto-columns: calc((100% - var(--shelf-gap)) / 2);
-    }
-}
-
-@media (max-width: 600px) {
-    #games .portal-showcase-grid,
-    #apps .portal-showcase-grid,
-    #desktop-apps .portal-showcase-grid {
-        grid-auto-columns: minmax(230px, 80%);
-    }
 }
