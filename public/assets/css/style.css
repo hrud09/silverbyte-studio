@@ -140,7 +140,7 @@ body {
     -webkit-tap-highlight-color: var(--primary-glow);
     display: flex;
     flex-direction: column;
-    overflow-x: hidden;
+    overflow-x: clip;
     position: relative;
     -webkit-font-smoothing: antialiased;
 }
@@ -6804,5 +6804,144 @@ header.site-header,
     .hire-cta-actions {
         justify-items: stretch;
         text-align: center;
+    }
+}
+
+/* ==========================================================================
+   Headerless Dark Scrollable 2x4 App Shelf Containers
+   ========================================================================== */
+#games.section,
+#apps.section,
+#desktop-apps.section {
+    padding-block: clamp(1.5rem, 3vw, 2.25rem);
+}
+
+#games .portal-showcase-grid,
+#apps .portal-showcase-grid,
+#desktop-apps .portal-showcase-grid {
+    --shelf-gap: 1rem;
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(2, auto);
+    grid-auto-columns: calc((100% - 3 * var(--shelf-gap)) / 4);
+    gap: var(--shelf-gap);
+    align-items: stretch;
+    background: linear-gradient(180deg, #16100d 0%, #110c09 100%);
+    border: 2px solid var(--gx-edge);
+    border-radius: 18px;
+    padding: clamp(1rem, 2vw, 1.35rem);
+    box-shadow:
+        inset 0 4px 16px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.05),
+        0 8px 24px rgba(0, 0, 0, 0.35);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: clamp(1rem, 2vw, 1.35rem);
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(242, 185, 46, 0.45) rgba(255, 255, 255, 0.06);
+}
+
+#games .portal-showcase-grid::-webkit-scrollbar,
+#apps .portal-showcase-grid::-webkit-scrollbar,
+#desktop-apps .portal-showcase-grid::-webkit-scrollbar {
+    height: 8px;
+}
+
+#games .portal-showcase-grid::-webkit-scrollbar-track,
+#apps .portal-showcase-grid::-webkit-scrollbar-track,
+#desktop-apps .portal-showcase-grid::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 999px;
+}
+
+#games .portal-showcase-grid::-webkit-scrollbar-thumb,
+#apps .portal-showcase-grid::-webkit-scrollbar-thumb,
+#desktop-apps .portal-showcase-grid::-webkit-scrollbar-thumb {
+    background: rgba(242, 185, 46, 0.45);
+    border-radius: 999px;
+}
+
+#games .portal-showcase-grid::-webkit-scrollbar-thumb:hover,
+#apps .portal-showcase-grid::-webkit-scrollbar-thumb:hover,
+#desktop-apps .portal-showcase-grid::-webkit-scrollbar-thumb:hover {
+    background: rgba(242, 185, 46, 0.7);
+}
+
+#games .portal-showcase-grid .portal-card,
+#apps .portal-showcase-grid .portal-card,
+#desktop-apps .portal-showcase-grid .portal-card {
+    scroll-snap-align: start;
+    min-width: 0;
+}
+
+#games .portal-showcase-grid .portal-card-banner,
+#apps .portal-showcase-grid .portal-card-banner,
+#desktop-apps .portal-showcase-grid .portal-card-banner {
+    height: 126px;
+}
+
+#games .portal-showcase-grid .portal-card-body,
+#apps .portal-showcase-grid .portal-card-body,
+#desktop-apps .portal-showcase-grid .portal-card-body {
+    padding: 0.85rem;
+}
+
+#games .portal-showcase-grid .portal-card-header,
+#apps .portal-showcase-grid .portal-card-header,
+#desktop-apps .portal-showcase-grid .portal-card-header {
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+}
+
+#games .portal-showcase-grid .portal-card-icon,
+#apps .portal-showcase-grid .portal-card-icon,
+#desktop-apps .portal-showcase-grid .portal-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+}
+
+#games .portal-showcase-grid .portal-card-title,
+#apps .portal-showcase-grid .portal-card-title,
+#desktop-apps .portal-showcase-grid .portal-card-title {
+    font-size: 0.95rem;
+    margin: 0 0 0.3rem;
+}
+
+#games .portal-showcase-grid .portal-card-desc,
+#apps .portal-showcase-grid .portal-card-desc,
+#desktop-apps .portal-showcase-grid .portal-card-desc {
+    font-size: 0.82rem;
+    line-height: 1.45;
+    margin-bottom: 0.75rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+#games .portal-showcase-grid .portal-card-footer,
+#apps .portal-showcase-grid .portal-card-footer,
+#desktop-apps .portal-showcase-grid .portal-card-footer {
+    padding-top: 0.6rem;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 1024px) {
+    #games .portal-showcase-grid,
+    #apps .portal-showcase-grid,
+    #desktop-apps .portal-showcase-grid {
+        grid-auto-columns: calc((100% - var(--shelf-gap)) / 2);
+    }
+}
+
+@media (max-width: 600px) {
+    #games .portal-showcase-grid,
+    #apps .portal-showcase-grid,
+    #desktop-apps .portal-showcase-grid {
+        grid-auto-columns: minmax(230px, 80%);
     }
 }

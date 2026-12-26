@@ -13,10 +13,11 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Store toolbar: a recessed dark-wood shelf at the top of the store. */
+/* Store toolbar: a recessed dark-wood shelf fixed at the top of the store. */
 .storeBar {
-  position: relative;
-  z-index: 5;
+  position: sticky;
+  top: 0;
+  z-index: 100;
   padding-top: env(safe-area-inset-top, 0px);
   background-color: #3d2a21;
   background-image:

@@ -60,30 +60,38 @@ export default function AppCard({ app, variant = 'standard' }) {
     <div className={styles.card}>
       <div className={styles.body}>
       <Link href={`/apps/${app.slug}`} className={styles.cardClickArea}>
-        {/* App Icon */}
-        <div className={styles.iconWrapper}>
-          <img
-            src={iconUrl}
-            alt={app.name}
-            className={styles.appIcon}
-            onError={(e) => {
-              e.currentTarget.src = `/api/placeholder/icon/${app.slug}`;
-            }}
-          />
-          {isMod && (
-            <span className={styles.modBadge} title="Mod App / Enhanced Build">
-              <Zap size={11} />
-              <span>MOD</span>
-            </span>
-          )}
-          {app.featured && (
-            <span className={styles.featuredBadge} title="Featured App">
-              <Sparkles size={10} />
-            </span>
-          )}
-          {isTesting && (
-            <span className={styles.testingBadge} title={`Testing Track: ${app.testingTrack || 'Beta'}`}>
-              <FlaskConical size={10} />
+        {/* Top Row: App Icon + Version */}
+        <div className={styles.topRow}>
+          <div className={styles.iconWrapper}>
+            <img
+              src={iconUrl}
+              alt={app.name}
+              className={styles.appIcon}
+              onError={(e) => {
+                e.currentTarget.src = `/api/placeholder/icon/${app.slug}`;
+              }}
+            />
+            {isMod && (
+              <span className={styles.modBadge} title="Mod App / Enhanced Build">
+                <Zap size={11} />
+                <span>MOD</span>
+              </span>
+            )}
+            {app.featured && (
+              <span className={styles.featuredBadge} title="Featured App">
+                <Sparkles size={10} />
+              </span>
+            )}
+            {isTesting && (
+              <span className={styles.testingBadge} title={`Testing Track: ${app.testingTrack || 'Beta'}`}>
+                <FlaskConical size={10} />
+              </span>
+            )}
+          </div>
+
+          {latestVersion?.versionName && (
+            <span className={styles.versionBadge} title={`Version ${latestVersion.versionName}`}>
+              v{latestVersion.versionName}
             </span>
           )}
         </div>
@@ -128,12 +136,11 @@ export default function AppCard({ app, variant = 'standard' }) {
       {/* Footer / Quick Action */}
       <div className={styles.footer}>
         <div className={styles.versionInfo}>
-          {latestVersion?.versionName ? (
-            <span className={styles.versionText}>v{latestVersion.versionName}</span>
-          ) : (
-            <span className={styles.versionText}>No release yet</span>
-          )}
-          {formattedSize && <span className={styles.sizeText}>• {formattedSize}</span>}
+          {formattedSize ? (
+            <span className={styles.sizeText}>{formattedSize}</span>
+          ) : !latestVersion?.versionName ? (
+            <span className={styles.sizeText}>No release yet</span>
+          ) : null}
         </div>
 
         <div className={styles.footerActions}>
