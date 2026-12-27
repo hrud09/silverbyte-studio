@@ -9,7 +9,7 @@ import { renderPortfolioHtml } from '@/lib/portfolio';
  * so navigations never re-query PostgreSQL or re-parse terms.html.
  */
 
-const TEMPLATE = 'terms.html';
+const TEMPLATE = 'legal.html';
 
 const STORE_FOOTER_LINKS = [
   '<li><a href="/privacy">Store Privacy</a></li>',
@@ -34,9 +34,19 @@ function markStoreAsCurrent(header) {
     .replace(/\s+aria-current="page"/g, '')
     .replace(/class="nav-trigger is-current"/g, 'class="nav-trigger"')
     .replace(
-      /<a href="\/appstore" class="nav-cta nav-cta--store"/,
-      '<a href="/appstore" class="nav-cta nav-cta--store" aria-current="page"'
+      /(<a href="\/appstore"[^>]*class="nav-cta nav-cta--store")/,
+      '$1 aria-current="page"'
     );
+}
+
+function ensureStoreFooterLinks(footer) {
+  if (footer.includes('href="/privacy"') && footer.includes('href="/store-terms"')) {
+    return footer;
+  }
+  return footer.replace(
+    /(<ul class="footer-links">[\s\S]*?)(\s*<\/ul>)/,
+    `$1${STORE_FOOTER_LINKS}$2`
+  );
 }
 
 const _getCachedPortfolioChrome = unstable_cache(
@@ -45,16 +55,12 @@ const _getCachedPortfolioChrome = unstable_cache(
     if (!html) return { header: '', footer: '' };
 
     const header = markStoreAsCurrent(absolutize(extract(html, /<header class="site-header"/, '</header>')));
-    const footer = absolutize(extract(html, /<footer class="site-footer"/, '</footer>'))
-      .replace(/<span id="current-year">\d+<\/span>/, `<span id="current-year">${new Date().getFullYear()}</span>`)
-      // Store-only legal pages join the shared footer link list.
-      .replace(
-        /(<ul class="footer-links">[\s\S]*?)(\s*<\/ul>)/,
-        `$1${STORE_FOOTER_LINKS}$2`
-      );
+    const rawFooter = absolutize(extract(html, /<footer class="site-footer"/, '</footer>'))
+      .replace(/<span id="current-year">\d+<\/span>/, `<span id="current-year">${new Date().getFullYear()}</span>`);
+    const footer = ensureStoreFooterLinks(rawFooter);
     return { header, footer };
   },
-  ['portfolio-chrome-v1'],
+  ['portfolio-chrome-v2'],
   { tags: ['portfolio', 'store-apps'], revalidate: 300 }
 );
 

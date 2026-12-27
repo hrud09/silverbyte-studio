@@ -123,7 +123,7 @@ export default async function SharePage({ params }) {
       </div>
 
       <p className={styles.footer}>
-        <Link href="/appstore">{PLATFORM_NAME}</Link>
+        <Link href="/appstore" target="_blank" rel="noopener noreferrer">{PLATFORM_NAME}</Link>
       </p>
     </main>
   );

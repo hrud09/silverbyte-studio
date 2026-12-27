@@ -66,15 +66,20 @@ const cleanUrl = (url) => {
 // Where a product links when it has no details page yet: its store link, else nowhere.
 const hrefOf = (p) => (p.page ? cleanUrl(p.page) : p.link?.url || '#');
 
+// Links into the Silver Red App Store (/appstore or /apps/<slug>) open in a new tab.
+const storeTargetAttrs = (href) =>
+    /^\/(appstore|apps\/)/i.test(href || '') ? ' target="_blank" rel="noopener noreferrer"' : '';
+
 const visible = (data, where) => (data.products || [])
     .filter(p => p.published !== false && p.show?.[where] !== false && p.name);
 
 /* ---------- Fragments ---------- */
 
 function navCard(p, file) {
+    const href = hrefOf(p);
     const current = p.page === file ? ' aria-current="page"' : '';
     const pill = p.navPill ? ` <span class="nav-pill">${esc(p.navPill)}</span>` : '';
-    return `<a href="${esc(hrefOf(p))}" class="nav-card"${current}>
+    return `<a href="${esc(href)}" class="nav-card"${current}${storeTargetAttrs(href)}>
     <img src="${esc(rootAbs(p.icon))}" alt="" width="36" height="36" loading="lazy">
     <span class="nav-card-text">
         <span class="nav-card-title">${esc(p.name)}${pill}</span>
@@ -106,7 +111,10 @@ function renderNavApps(data, file) {
 
 function renderFooterProducts(data, file) {
     return visible(data, 'footer', file)
-        .map(p => `<li><a href="${esc(hrefOf(p))}">${esc(p.name)}</a></li>`)
+        .map(p => {
+            const href = hrefOf(p);
+            return `<li><a href="${esc(href)}"${storeTargetAttrs(href)}>${esc(p.name)}</a></li>`;
+        })
         .join('\n');
 }
 
@@ -132,10 +140,11 @@ function showcaseList(data, file) {
 function renderShowcaseSlides(data, file) {
     const list = showcaseList(data, file);
     return list.map((p, i) => {
+        const href = hrefOf(p);
         const tag = p.showcaseTag ? ` <span class="showcase-tag">${esc(p.showcaseTag)}</span>` : '';
         const lazy = i === 0 ? '' : ' loading="lazy"';
         return `<li class="showcase-slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${list.length}: ${esc(p.name)}">
-    <a href="${esc(hrefOf(p))}" class="showcase-link">
+    <a href="${esc(href)}" class="showcase-link"${storeTargetAttrs(href)}>
         <img class="showcase-media" src="${esc(rootAbs(p.banner))}" alt="${esc(p.name)}"${lazy} decoding="async">
         <span class="showcase-caption">
             <span class="showcase-title">${esc(p.name)}${tag}</span>
@@ -154,10 +163,11 @@ function renderShowcaseCount(data, file) {
 function renderShipped(data, file) {
     const list = visible(data, 'shipped', file);
     const items = list.map(p => {
+        const href = hrefOf(p);
         const b2b = p.category === 'business';
         const cls = b2b ? 'shipped-item shipped-item--b2b' : 'shipped-item';
         const pill = b2b ? ` <span class="shipped-badge-pill">${esc(p.navPill || 'B2B')}</span>` : '';
-        return `<li data-card-audience="${esc(p.audience || 'b2c')}" data-card-category="${esc(p.shippedCategory || p.category)}"><a href="${esc(hrefOf(p))}" class="${cls}">
+        return `<li data-card-audience="${esc(p.audience || 'b2c')}" data-card-category="${esc(p.shippedCategory || p.category)}"><a href="${esc(href)}" class="${cls}"${storeTargetAttrs(href)}>
     <img src="${esc(rootAbs(p.icon))}" alt="${esc(p.name)}" width="40" height="40" loading="lazy">
     <span class="shipped-name">${esc(p.name)}${pill}</span>
     <span class="shipped-meta">${esc(p.shippedMeta)}</span>
@@ -214,7 +224,8 @@ ${indent(lt.icon, 4)}
     } else if (p.pendingLabel) {
         action = `<span class="badge badge-amber">${esc(p.pendingLabel)}</span>`;
     }
-    const details = p.page ? `<a href="${esc(cleanUrl(p.page))}" class="btn btn-secondary btn-sm">
+    const detailsHref = p.page ? cleanUrl(p.page) : '';
+    const details = detailsHref ? `<a href="${esc(detailsHref)}"${storeTargetAttrs(detailsHref)} class="btn btn-secondary btn-sm">
     ${esc(p.detailsLabel || 'View Details')} &rarr;
 </a>` : '';
     return `<article class="portal-card" data-audience="${esc((p.audience || 'b2c').split(' ')[0])}">
@@ -256,7 +267,10 @@ function renderBusinessProof(data) {
     if (!products.length) return stats;
     const icons = products
         .filter(p => p.icon)
-        .map(p => `<li><a href="${esc(hrefOf(p))}" title="${esc(p.name)}"><img src="${esc(rootAbs(p.icon))}" alt="${esc(p.name)}" width="40" height="40" loading="lazy"></a></li>`)
+        .map(p => {
+            const href = hrefOf(p);
+            return `<li><a href="${esc(href)}"${storeTargetAttrs(href)} title="${esc(p.name)}"><img src="${esc(rootAbs(p.icon))}" alt="${esc(p.name)}" width="40" height="40" loading="lazy"></a></li>`;
+        })
         .join('\n');
     if (!icons) return stats;
     return `${stats}

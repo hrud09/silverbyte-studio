@@ -128,7 +128,7 @@ function LoginForm() {
         </button>
       </form>
 
-      <Link href="/appstore" className={styles.backToStore}>
+      <Link href="/appstore" target="_blank" rel="noopener noreferrer" className={styles.backToStore}>
         <ArrowLeft size={14} />
         <span>Back to Silver Red Store</span>
       </Link>
