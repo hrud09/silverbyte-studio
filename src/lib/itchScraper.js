@@ -553,3 +553,133 @@ export async function scrapeItchPage(rawUrl) {
     externalUrl: itchMeta.sourceUrl,
   };
 }
+
+/**
+ * Extract, normalize, and deduplicate itch.io project URLs from any free-form text
+ * (newline list, comma-separated, CSV, Markdown links, etc.).
+ */
+export function extractItchUrlsFromText(rawText) {
+  const text = String(rawText || '');
+  const matches = text.match(/https?:\/\/[a-z0-9-]+\.itch\.io\/[a-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/gi) || [];
+  const seen = new Set();
+  const urls = [];
+  let duplicatesRemoved = 0;
+
+  for (const raw of matches) {
+    // Strip trailing punctuation often attached in prose/markdown (e.g. ")", ",", ".")
+    const cleaned = raw.replace(/[),.;:!?'"\]>]+$/g, '');
+    try {
+      const normalized = normalizeItchUrl(cleaned);
+      // Skip non-project paths like /devlog/... or /download/...
+      const parsed = new URL(normalized);
+      const segments = parsed.pathname.split('/').filter(Boolean);
+      if (segments.length === 0) continue;
+      // Keep the root project URL (https://creator.itch.io/pack-slug)
+      const projectUrl = `https://${parsed.hostname.toLowerCase()}/${segments[0]}`;
+      if (seen.has(projectUrl)) {
+        duplicatesRemoved += 1;
+        continue;
+      }
+      seen.add(projectUrl);
+      urls.push(projectUrl);
+    } catch {
+      // ignore invalid
+    }
+  }
+
+  return { urls, duplicatesRemoved };
+}
+
+/**
+ * Discover all public asset pack / project URLs from an itch.io creator homepage
+ * (e.g. https://creator.itch.io) or itch.io collection URL (https://itch.io/c/12345/my-packs).
+ */
+export async function discoverItchLinksFromPage(rawUrl) {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) {
+    throw new Error('Please enter an itch.io creator profile or collection URL.');
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`);
+  } catch {
+    throw new Error('Invalid URL. Example: https://creator.itch.io or https://itch.io/c/...');
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error('Only http/https itch.io URLs are supported.');
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  if (host !== 'itch.io' && !host.endsWith('.itch.io')) {
+    throw new Error('Please enter an itch.io creator or collection URL.');
+  }
+
+  const targetUrl = `https://${host}${parsed.pathname.replace(/\/+$/, '')}`;
+  const res = await fetchWithTimeout(targetUrl, 'text/html,application/xhtml+xml');
+  if (!res.ok) {
+    throw new Error(`Could not fetch itch.io page (${res.status}). Make sure it is public.`);
+  }
+  const html = await res.text();
+
+  const titleMatch = html.match(/<title>([\s\S]*?)<\/title>/i);
+  const pageTitle = stripTags(titleMatch?.[1] || '').replace(/\s*-\s*itch\.io$/i, '').trim();
+
+  const seen = new Set();
+  const items = [];
+
+  // Parse .game_cell blocks for project URL, title, and thumbnail
+  const cellRegex = /<div[^>]+class=["'][^"']*\bgame_cell\b[^"']*["'][^>]*>/gi;
+  let m;
+  while ((m = cellRegex.exec(html)) !== null) {
+    const block = extractBalancedElement(html, m.index, 'div');
+    if (!block) continue;
+
+    const linkMatch =
+      block.match(/<a[^>]+class=["'][^"']*\b(?:title|game_link|thumb_link)\b[^"']*["'][^>]+href=["'](https?:\/\/[^"']+)["']/i) ||
+      block.match(/<a[^>]+href=["'](https?:\/\/[a-z0-9-]+\.itch\.io\/[^"'?#]+)["']/i);
+    if (!linkMatch) continue;
+
+    let projectUrl;
+    try {
+      const normalized = normalizeItchUrl(linkMatch[1]);
+      const u = new URL(normalized);
+      const firstSeg = u.pathname.split('/').filter(Boolean)[0];
+      if (!firstSeg) continue;
+      projectUrl = `https://${u.hostname.toLowerCase()}/${firstSeg}`;
+    } catch {
+      continue;
+    }
+
+    if (seen.has(projectUrl)) continue;
+    seen.add(projectUrl);
+
+    const cellTitleMatch = block.match(/<a[^>]+class=["'][^"']*\btitle\b[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
+    const imgMatch =
+      block.match(/<img[^>]+data-lazy_src=["']([^"']+)["']/i) ||
+      block.match(/<img[^>]+src=["']([^"']+)["']/i);
+    const priceMatch = block.match(/<div[^>]+class=["'][^"']*\bprice_value\b[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
+
+    items.push({
+      url: projectUrl,
+      title: stripTags(cellTitleMatch?.[1] || '') || projectUrl.split('/').pop(),
+      thumbUrl: imgMatch ? decodeHtmlEntities(imgMatch[1]).trim() : '',
+      priceLabel: stripTags(priceMatch?.[1] || '') || 'Free',
+    });
+  }
+
+  // Fallback: scan raw HTML for creator project links if no .game_cell matched
+  if (items.length === 0) {
+    const { urls } = extractItchUrlsFromText(html);
+    for (const url of urls.slice(0, 60)) {
+      items.push({ url, title: url.split('/').pop(), thumbUrl: '', priceLabel: '' });
+    }
+  }
+
+  return {
+    sourceUrl: targetUrl,
+    pageTitle: pageTitle || host,
+    items: items.slice(0, 100),
+  };
+}

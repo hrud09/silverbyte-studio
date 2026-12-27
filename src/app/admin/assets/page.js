@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import {
   Package,
   Plus,
@@ -468,6 +469,9 @@ export default function AdminAssetsStorePage() {
           <a href="/assets-store" target="_blank" rel="noopener noreferrer" className={styles.btnSecondary}>
             View Storefront <ExternalLink size={15} />
           </a>
+          <Link href="/admin/assets/bulk-import" className={styles.btnSecondary}>
+            <Layers size={15} /> Bulk Import
+          </Link>
           <button type="button" className={styles.btnPrimary} onClick={() => openCreateModal()}>
             <Plus size={16} /> Add Manually
           </button>
