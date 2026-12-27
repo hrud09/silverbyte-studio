@@ -149,7 +149,7 @@ export default function AdminGlobalReleasesPage() {
               <AlertTriangle
                 size={13}
                 color="var(--color-warning)"
-                title="No build file uploaded — downloads serve a labeled sample package"
+                title="No build file uploaded — downloads are unavailable until a binary is attached"
               />
             )}
           </span>

@@ -1,6 +1,12 @@
 import prisma from '@/lib/db';
-import { apiResponse, apiError } from '@/lib/utils';
+import { apiResponse, apiError, getAppIconUrl } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import {
+  getUtcWindowStart,
+  buildUtcDailySeries,
+  computePercentDelta,
+  parseEventMetadata,
+} from '@/lib/telemetry';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,196 +18,346 @@ export async function GET(request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const rangeParam = searchParams.get('range');
+    const rangeParam = searchParams.get('range') || '30d';
     const daysParam = searchParams.get('days');
 
+    const isAllTime = rangeParam === 'all';
     let rangeDays = 30;
     if (rangeParam === '7d') rangeDays = 7;
     else if (rangeParam === '30d') rangeDays = 30;
     else if (rangeParam === '90d') rangeDays = 90;
-    else if (rangeParam === 'all') rangeDays = 365;
-    else if (daysParam) {
+    else if (!isAllTime && daysParam) {
       const parsed = parseInt(daysParam, 10);
       if (!isNaN(parsed) && parsed > 0) rangeDays = parsed;
     }
 
-    const startDate = new Date();
-    startDate.setDate(startDate.getDate() - rangeDays);
-    startDate.setHours(0, 0, 0, 0);
+    // Determine exact UTC time window (and previous comparison window when not All Time)
+    let startDate = null;
+    let prevStartDate = null;
 
-    // 1. Fetch aggregate metrics, apps, categories, and telemetry events
+    if (isAllTime) {
+      const [oldestEvent, oldestApp] = await Promise.all([
+        prisma.analyticsEvent.findFirst({
+          orderBy: { createdAt: 'asc' },
+          select: { createdAt: true },
+        }),
+        prisma.app.findFirst({
+          orderBy: { createdAt: 'asc' },
+          select: { createdAt: true },
+        }),
+      ]);
+
+      const candidates = [oldestEvent?.createdAt, oldestApp?.createdAt].filter(Boolean);
+      if (candidates.length > 0) {
+        const earliest = new Date(Math.min(...candidates.map((d) => new Date(d).getTime())));
+        startDate = new Date(
+          Date.UTC(earliest.getUTCFullYear(), earliest.getUTCMonth(), earliest.getUTCDate())
+        );
+      } else {
+        startDate = getUtcWindowStart(30);
+      }
+    } else {
+      startDate = getUtcWindowStart(rangeDays);
+      prevStartDate = getUtcWindowStart(rangeDays * 2);
+    }
+
+    const querySince = prevStartDate || startDate;
+
+    // 1. Fetch aggregate metrics, apps, categories, and verified telemetry events
     const [
-      totalApps,
-      totalPublishedApps,
-      totalDownloadsAggregate,
-      totalPageViewsAggregate,
-      allPublishedApps,
+      allApps,
       categoriesWithApps,
-      downloadEvents,
-      pageViewEvents,
-      recentEventsList,
+      windowEvents,
+      searchEvents,
+      rawRecentEventsList,
+      quickSharesAgg,
+      gameAssetsAgg,
+      eventCountsByType,
     ] = await Promise.all([
-      prisma.app.count(),
-      prisma.app.count({ where: { status: 'PUBLISHED' } }),
-      prisma.app.aggregate({
-        _sum: { downloads: true },
-      }),
-      prisma.app.aggregate({
-        _sum: { pageViews: true },
-      }),
-      // Published apps with details
       prisma.app.findMany({
-        where: { status: 'PUBLISHED' },
         select: {
           id: true,
           slug: true,
           name: true,
+          status: true,
           downloads: true,
           pageViews: true,
           category: { select: { id: true, name: true, color: true, slug: true } },
-          assets: { where: { type: 'ICON' }, take: 1, select: { filePath: true } },
+          assets: { where: { type: 'ICON' }, take: 1, select: { type: true, url: true } },
         },
       }),
-      // Categories with app totals
       prisma.category.findMany({
+        orderBy: { order: 'asc' },
         include: {
           apps: {
             select: {
               id: true,
+              status: true,
               downloads: true,
               pageViews: true,
             },
           },
         },
       }),
-      // Download events in time window
       prisma.analyticsEvent.findMany({
         where: {
-          type: 'DOWNLOAD',
-          createdAt: { gte: startDate },
+          type: { in: ['DOWNLOAD', 'PAGE_VIEW'] },
+          ...(isAllTime ? {} : { createdAt: { gte: querySince } }),
         },
         select: {
+          type: true,
           appId: true,
+          appVersionId: true,
+          metadata: true,
           createdAt: true,
         },
         orderBy: { createdAt: 'asc' },
       }),
-      // Page view events in time window
       prisma.analyticsEvent.findMany({
         where: {
-          type: 'PAGE_VIEW',
-          createdAt: { gte: startDate },
+          type: 'SEARCH',
+          ...(isAllTime ? {} : { createdAt: { gte: startDate } }),
         },
         select: {
-          appId: true,
+          metadata: true,
           createdAt: true,
         },
-        orderBy: { createdAt: 'asc' },
+        orderBy: { createdAt: 'desc' },
       }),
-      // Recent event log (last 20)
       prisma.analyticsEvent.findMany({
         orderBy: { createdAt: 'desc' },
-        take: 20,
+        take: 25,
         include: {
           app: { select: { name: true, slug: true } },
           appVersion: { select: { versionName: true } },
         },
       }),
+      prisma.quickShare.aggregate({
+        _count: { _all: true },
+        _sum: { downloads: true },
+      }),
+      prisma.gameAsset.aggregate({
+        _count: { _all: true },
+        _sum: { downloads: true },
+      }),
+      prisma.analyticsEvent.groupBy({
+        by: ['type'],
+        _count: { _all: true },
+      }),
     ]);
 
-    // Period calculations
-    const periodDownloads = downloadEvents.length;
-    const periodViews = pageViewEvents.length;
-    const conversionRate = periodViews > 0
-      ? `${((periodDownloads / periodViews) * 100).toFixed(1)}%`
-      : '0%';
+    const totalApps = allApps.length;
+    const publishedApps = allApps.filter((a) => a.status === 'PUBLISHED');
+    const totalPublishedApps = publishedApps.length;
 
-    const totalDownloads = totalDownloadsAggregate._sum.downloads || 0;
-    const totalViews = totalPageViewsAggregate._sum.pageViews || 0;
+    const totalDownloads = allApps.reduce((sum, a) => sum + (a.downloads || 0), 0);
+    const publishedDownloads = publishedApps.reduce((sum, a) => sum + (a.downloads || 0), 0);
+    const totalViews = allApps.reduce((sum, a) => sum + (a.pageViews || 0), 0);
 
-    // Timeline buckets
-    const dailyMap = {};
-    for (let i = rangeDays - 1; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(d.getDate() - i);
-      const key = d.toISOString().split('T')[0];
-      const displayDate = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      dailyMap[key] = { date: key, label: displayDate, downloads: 0, views: 0 };
-    }
+    // Split events into current period vs previous period
+    const currentEvents = isAllTime
+      ? windowEvents
+      : windowEvents.filter((e) => e.createdAt >= startDate);
+    const previousEvents = isAllTime
+      ? []
+      : windowEvents.filter((e) => e.createdAt >= prevStartDate && e.createdAt < startDate);
 
-    for (const evt of downloadEvents) {
-      const dayKey = evt.createdAt.toISOString().split('T')[0];
-      if (dailyMap[dayKey]) {
-        dailyMap[dayKey].downloads += 1;
-      }
-    }
+    let periodDownloads = 0;
+    let periodViews = 0;
+    const uniqueVisitorHashes = new Set();
+    let viewsWithoutHash = 0;
 
-    for (const evt of pageViewEvents) {
-      const dayKey = evt.createdAt.toISOString().split('T')[0];
-      if (dailyMap[dayKey]) {
-        dailyMap[dayKey].views += 1;
-      }
-    }
-
-    const timeline = Object.values(dailyMap);
-
-    // Per-app period download map
     const appPeriodDownloadsMap = {};
-    for (const evt of downloadEvents) {
-      if (evt.appId) {
-        appPeriodDownloadsMap[evt.appId] = (appPeriodDownloadsMap[evt.appId] || 0) + 1;
+    const appPeriodViewsMap = {};
+    const deviceBreakdownMap = {};
+
+    for (const evt of currentEvents) {
+      const meta = parseEventMetadata(evt.metadata);
+      if (meta.device) {
+        deviceBreakdownMap[meta.device] = (deviceBreakdownMap[meta.device] || 0) + 1;
+      }
+
+      if (evt.type === 'DOWNLOAD') {
+        periodDownloads += 1;
+        if (evt.appId) {
+          appPeriodDownloadsMap[evt.appId] = (appPeriodDownloadsMap[evt.appId] || 0) + 1;
+        }
+      } else if (evt.type === 'PAGE_VIEW') {
+        periodViews += 1;
+        if (evt.appId) {
+          appPeriodViewsMap[evt.appId] = (appPeriodViewsMap[evt.appId] || 0) + 1;
+        }
+        if (meta.visitorHash) uniqueVisitorHashes.add(meta.visitorHash);
+        else viewsWithoutHash += 1;
       }
     }
 
-    // Top apps ranked by total downloads
-    const topApps = allPublishedApps
+    // For "All Time", if historical counters exist without older event rows, reflect exact truth:
+    // keep event-derived period metrics AND expose lifetime totals clearly.
+    const periodUniqueVisitors = uniqueVisitorHashes.size + viewsWithoutHash;
+
+    let prevDownloads = 0;
+    let prevViews = 0;
+    for (const evt of previousEvents) {
+      if (evt.type === 'DOWNLOAD') prevDownloads += 1;
+      else if (evt.type === 'PAGE_VIEW') prevViews += 1;
+    }
+
+    const conversionNum = periodViews > 0 ? (periodDownloads / periodViews) * 100 : 0;
+    const prevConversionNum = prevViews > 0 ? (prevDownloads / prevViews) * 100 : 0;
+    const lifetimeConversionNum = totalViews > 0 ? (totalDownloads / totalViews) * 100 : 0;
+
+    const conversionRate = `${conversionNum.toFixed(1)}%`;
+    const lifetimeConversionRate = `${lifetimeConversionNum.toFixed(1)}%`;
+
+    const downloadsChange = isAllTime ? undefined : computePercentDelta(periodDownloads, prevDownloads);
+    const viewsChange = isAllTime ? undefined : computePercentDelta(periodViews, prevViews);
+    const conversionChangePts = isAllTime
+      ? undefined
+      : prevViews > 0
+      ? Number((conversionNum - prevConversionNum).toFixed(1))
+      : conversionNum > 0
+      ? null
+      : 0;
+
+    // Build contiguous UTC daily series
+    const timeline = buildUtcDailySeries(currentEvents, startDate);
+
+    // Top apps ranked by period downloads (when > 0) then total downloads, including real iconUrl
+    const topApps = allApps
+      .filter((app) => app.status === 'PUBLISHED' || (app.downloads || 0) > 0 || (app.pageViews || 0) > 0)
       .map((app) => {
-        const appConversion = app.pageViews > 0
-          ? ((app.downloads / app.pageViews) * 100).toFixed(1)
-          : '0.0';
+        const pDownloads = appPeriodDownloadsMap[app.id] || 0;
+        const pViews = appPeriodViewsMap[app.id] || 0;
+        const tDownloads = app.downloads || 0;
+        const tViews = app.pageViews || 0;
+        const appConversion = tViews > 0 ? ((tDownloads / tViews) * 100).toFixed(1) : '0.0';
+        const periodConversion = pViews > 0 ? ((pDownloads / pViews) * 100).toFixed(1) : '0.0';
+
         return {
           id: app.id,
           slug: app.slug,
           name: app.name,
+          status: app.status,
+          iconUrl: getAppIconUrl(app),
           category: app.category?.name || 'Uncategorized',
-          categoryColor: app.category?.color || '#D32F2F',
-          periodDownloads: appPeriodDownloadsMap[app.id] || 0,
-          totalDownloads: app.downloads || 0,
-          totalViews: app.pageViews || 0,
+          categoryColor: app.category?.color || '#757575',
+          periodDownloads: pDownloads,
+          periodViews: pViews,
+          periodConversionRate: periodConversion,
+          totalDownloads: tDownloads,
+          totalViews: tViews,
           conversionRate: appConversion,
         };
       })
-      .sort((a, b) => b.totalDownloads - a.totalDownloads)
-      .slice(0, 10);
+      .sort((a, b) => b.totalDownloads - a.totalDownloads || b.periodDownloads - a.periodDownloads)
+      .slice(0, 15);
 
-    // Category distribution breakdown
+    // Category distribution breakdown (tracks both period and lifetime accurately)
     const categoryBreakdown = categoriesWithApps.map((cat) => {
+      const publishedCatApps = cat.apps.filter((a) => a.status === 'PUBLISHED');
       const catDownloads = cat.apps.reduce((sum, a) => sum + (a.downloads || 0), 0);
       const catViews = cat.apps.reduce((sum, a) => sum + (a.pageViews || 0), 0);
-      const catConversion = catViews > 0
-        ? ((catDownloads / catViews) * 100).toFixed(1)
-        : '0.0';
+      const catPeriodDownloads = cat.apps.reduce(
+        (sum, a) => sum + (appPeriodDownloadsMap[a.id] || 0),
+        0
+      );
+      const catPeriodViews = cat.apps.reduce((sum, a) => sum + (appPeriodViewsMap[a.id] || 0), 0);
+      const catConversion = catViews > 0 ? ((catDownloads / catViews) * 100).toFixed(1) : '0.0';
 
       return {
         id: cat.id,
         name: cat.name,
         color: cat.color,
         slug: cat.slug,
-        appCount: cat.apps.length,
+        appCount: publishedCatApps.length,
+        totalAppCount: cat.apps.length,
+        periodDownloads: catPeriodDownloads,
+        periodViews: catPeriodViews,
         downloads: catDownloads,
         pageViews: catViews,
         conversionRate: catConversion,
       };
     });
 
+    // Aggregate top search queries in the selected window
+    const searchCounts = new Map();
+    for (const s of searchEvents) {
+      const meta = parseEventMetadata(s.metadata);
+      const q = String(meta.query || '').trim();
+      if (!q) continue;
+      const key = q.toLowerCase();
+      const existing = searchCounts.get(key);
+      if (existing) {
+        existing.count += 1;
+        existing.lastResultCount = meta.resultCount ?? existing.lastResultCount;
+      } else {
+        searchCounts.set(key, {
+          query: q,
+          count: 1,
+          lastResultCount: meta.resultCount ?? 0,
+        });
+      }
+    }
+    const topSearches = Array.from(searchCounts.values())
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 10);
+
+    // Format recent events with parsed metadata (search query, version, device, referrer)
+    const recentEvents = rawRecentEventsList.map((ev) => {
+      const meta = parseEventMetadata(ev.metadata);
+      return {
+        id: ev.id,
+        type: ev.type,
+        createdAt: ev.createdAt,
+        app: ev.app,
+        appVersion: ev.appVersion || (meta.versionName ? { versionName: meta.versionName } : null),
+        searchQuery: ev.type === 'SEARCH' ? meta.query || '' : null,
+        resultCount: ev.type === 'SEARCH' ? meta.resultCount ?? null : null,
+        device: meta.device || null,
+        source: meta.source || null,
+        referrerHost: meta.referrerHost || null,
+      };
+    });
+
+    // Integrity check: compare lifetime counters vs total recorded ledger events
+    const ledgerTotals = { DOWNLOAD: 0, PAGE_VIEW: 0, SEARCH: 0 };
+    for (const group of eventCountsByType) {
+      ledgerTotals[group.type] = group._count._all;
+    }
+
     return apiResponse({
+      range: rangeParam,
+      isAllTime,
+      windowStartUtc: startDate.toISOString(),
       kpis: {
         periodDownloads,
         periodViews,
+        periodUniqueVisitors,
+        periodSearches: searchEvents.length,
         conversionRate,
-        totalApps: totalPublishedApps,
+        lifetimeConversionRate,
+        downloadsChange,
+        viewsChange,
+        conversionChangePts,
+        totalApps,
+        publishedApps: totalPublishedApps,
         totalDownloads,
+        publishedDownloads,
         totalViews,
+        quickShareDownloads: quickSharesAgg._sum.downloads || 0,
+        totalQuickShares: quickSharesAgg._count._all || 0,
+        gameAssetDownloads: gameAssetsAgg._sum.downloads || 0,
+        totalGameAssets: gameAssetsAgg._count._all || 0,
+      },
+      integrity: {
+        counterDownloads: totalDownloads,
+        ledgerDownloads: ledgerTotals.DOWNLOAD,
+        counterViews: totalViews,
+        ledgerViews: ledgerTotals.PAGE_VIEW,
+        ledgerSearches: ledgerTotals.SEARCH,
+        isSynced:
+          totalDownloads === ledgerTotals.DOWNLOAD && totalViews === ledgerTotals.PAGE_VIEW,
       },
       summary: {
         totalApps,
@@ -213,7 +369,9 @@ export async function GET(request) {
       topApps,
       categoryBreakdown,
       categoryStats: categoryBreakdown,
-      recentEvents: recentEventsList,
+      topSearches,
+      deviceBreakdown: deviceBreakdownMap,
+      recentEvents,
     });
   } catch (error) {
     console.error('Error in analytics endpoint:', error);

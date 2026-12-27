@@ -8,6 +8,7 @@ import {
   normalizeItchMetaInput,
 } from '@/lib/gameAssets';
 import { revalidateAssetsStore } from '@/lib/revalidate';
+import { isBotOrPrefetchRequest, isAdminTraffic } from '@/lib/telemetry';
 
 export const dynamic = 'force-dynamic';
 
@@ -127,9 +128,12 @@ export async function DELETE(request, { params }) {
   }
 }
 
-/** Public click/download counter increment */
+/** Public click/download counter increment (excludes bots and signed-in admin clicks) */
 export async function POST(request, { params }) {
   try {
+    if (isBotOrPrefetchRequest(request.headers) || (await isAdminTraffic(request.headers))) {
+      return apiResponse({ tracked: false, reason: 'excluded' });
+    }
     const { id } = await params;
     await prisma.gameAsset.update({
       where: { id },

@@ -21,73 +21,108 @@ import {
 import prisma from '@/lib/db';
 import { getSession } from '@/lib/auth';
 import { PORTFOLIO_SETTING_KEY } from '@/lib/constants';
-import { formatCompactNumber, formatFileSize, formatRelativeTime } from '@/lib/utils';
+import { isCloudStorageConfigured, getActiveBackend } from '@/lib/storage';
+import { getUtcWindowStart, buildUtcDailySeries } from '@/lib/telemetry';
+import { formatCompactNumber, formatFileSize, formatRelativeTime, getAppIconUrl } from '@/lib/utils';
 import styles from './dashboard.module.css';
 
 export const dynamic = 'force-dynamic';
 
-async function loadDashboard() {
-  const since = new Date(Date.now() - 14 * 864e5);
+async function loadDashboard(userId) {
+  const since = getUtcWindowStart(14);
   const [
     apps,
     published,
     drafts,
+    archived,
     versions,
     categories,
-    shares,
-    assets,
+    sharesAgg,
+    assetsAgg,
     portfolio,
     sums,
-    storage,
+    versionStorage,
     events,
     recentApps,
+    adminUser,
   ] = await Promise.all([
     prisma.app.count(),
     prisma.app.count({ where: { status: 'PUBLISHED' } }),
     prisma.app.count({ where: { status: 'DRAFT' } }),
+    prisma.app.count({ where: { status: 'ARCHIVED' } }),
     prisma.appVersion.count(),
     prisma.category.count(),
-    prisma.quickShare.count({ where: { isActive: true } }),
-    prisma.gameAsset.count(),
+    prisma.quickShare.aggregate({
+      where: { isActive: true },
+      _count: { _all: true },
+      _sum: { fileSize: true, downloads: true },
+    }),
+    prisma.gameAsset.aggregate({
+      _count: { _all: true },
+      _sum: { fileSize: true, downloads: true },
+    }),
     prisma.setting.findUnique({ where: { key: PORTFOLIO_SETTING_KEY }, select: { id: true } }),
     prisma.app.aggregate({ _sum: { downloads: true, pageViews: true } }),
     prisma.appVersion.aggregate({ _sum: { fileSize: true } }),
     prisma.analyticsEvent.findMany({
-      where: { createdAt: { gte: since } },
-      select: { type: true, createdAt: true },
+      where: { type: { in: ['DOWNLOAD', 'PAGE_VIEW'] }, createdAt: { gte: since } },
+      select: { type: true, createdAt: true, metadata: true },
     }),
     prisma.app.findMany({
       take: 6,
       orderBy: { updatedAt: 'desc' },
-      select: { name: true, slug: true, status: true, updatedAt: true },
+      select: {
+        name: true,
+        slug: true,
+        status: true,
+        downloads: true,
+        updatedAt: true,
+        assets: { where: { type: 'ICON' }, take: 1, select: { type: true, url: true } },
+      },
     }),
+    userId
+      ? prisma.user.findUnique({
+          where: { id: userId },
+          select: { name: true, email: true, updatedAt: true, createdAt: true },
+        })
+      : null,
   ]);
 
-  // 14-day daily series for sparklines
-  const days = Array.from({ length: 14 }, () => ({ d: 0, v: 0 }));
-  for (const e of events) {
-    const idx = 13 - Math.floor((Date.now() - new Date(e.createdAt).getTime()) / 864e5);
-    if (idx < 0 || idx > 13) continue;
-    if (e.type === 'DOWNLOAD') days[idx].d++;
-    else if (e.type === 'PAGE_VIEW') days[idx].v++;
-  }
+  // Strict 14-day UTC daily series matching /admin/store and /admin/store/analytics
+  const dailySeries = buildUtcDailySeries(events, since);
+
+  const releaseStorage = versionStorage._sum.fileSize || 0;
+  const shareStorage = sharesAgg._sum.fileSize || 0;
+  const assetStorage = assetsAgg._sum.fileSize || 0;
+  const totalStorage = releaseStorage + shareStorage + assetStorage;
+
+  const isDefaultSeedProfile =
+    adminUser &&
+    adminUser.name === 'Admin' &&
+    adminUser.email === 'admin@silverbytestudios.com' &&
+    Math.abs(new Date(adminUser.updatedAt).getTime() - new Date(adminUser.createdAt).getTime()) < 2000;
 
   return {
     apps,
     published,
     drafts,
+    archived,
     versions,
     categories,
-    shares,
-    assets,
+    shares: sharesAgg._count._all || 0,
+    shareDownloads: sharesAgg._sum.downloads || 0,
+    assets: assetsAgg._count._all || 0,
+    assetDownloads: assetsAgg._sum.downloads || 0,
     hasPortfolio: Boolean(portfolio),
-    downloads: sums._sum.downloads || 0,
+    appDownloads: sums._sum.downloads || 0,
     views: sums._sum.pageViews || 0,
-    storage: storage._sum.fileSize || 0,
-    dl: days.map((x) => x.d),
-    pv: days.map((x) => x.v),
+    storage: totalStorage,
+    dl: dailySeries.map((x) => x.downloads),
+    pv: dailySeries.map((x) => x.views),
     recentApps,
-    r2: Boolean(process.env.R2_BUCKET && process.env.R2_ACCESS_KEY_ID),
+    cloudStorage: isCloudStorageConfigured(),
+    storageBackend: getActiveBackend(),
+    profileCustomized: Boolean(adminUser && !isDefaultSeedProfile),
   };
 }
 
@@ -123,14 +158,22 @@ const QUICK_ACTIONS = [
 ];
 
 export default async function AdminDashboard() {
-  const [session, d] = await Promise.all([getSession(), loadDashboard()]);
+  const session = await getSession();
+  const d = await loadDashboard(session?.user?.id);
   const firstName = (session?.user?.name || 'there').split(' ')[0];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 
+  const storageLabel =
+    d.storageBackend === 'r2'
+      ? 'Connect file storage (R2 active)'
+      : d.storageBackend === 'github'
+      ? 'Connect file storage (GitHub Releases active)'
+      : 'Connect file storage (R2 / GitHub)';
+
   const steps = [
-    { done: Boolean(session?.user?.name), label: 'Complete your profile', href: '/admin/profile', icon: User },
-    { done: d.r2, label: 'Connect file storage (R2)', href: '/admin/store/settings', icon: Cloud },
+    { done: d.profileCustomized, label: 'Personalize your admin profile', href: '/admin/profile', icon: User },
+    { done: d.cloudStorage, label: storageLabel, href: '/admin/store/settings', icon: Cloud },
     { done: d.hasPortfolio, label: 'Set up the portfolio homepage', href: '/admin/portfolio', icon: Globe },
     { done: d.categories > 0, label: 'Create your first category', href: '/admin/store/categories', icon: FolderTree },
     { done: d.apps > 0, label: 'Add your first app', href: '/admin/store/apps/new', icon: Smartphone },
@@ -143,11 +186,46 @@ export default async function AdminDashboard() {
 
   const dlTrend = trend(d.dl);
   const pvTrend = trend(d.pv);
+
+  const extraDownloadsParts = [];
+  if (d.shareDownloads > 0) extraDownloadsParts.push(`${formatCompactNumber(d.shareDownloads)} shares`);
+  if (d.assetDownloads > 0) extraDownloadsParts.push(`${formatCompactNumber(d.assetDownloads)} assets`);
+
+  const storageParts = [`${d.versions} releases`, `${d.shares} shares`];
+  if (d.assets > 0) storageParts.push(`${d.assets} assets`);
+
   const kpis = [
-    { label: 'Total downloads', value: formatCompactNumber(d.downloads), icon: Download, series: d.dl, trend: dlTrend, href: '/admin/store/analytics' },
-    { label: 'Page views', value: formatCompactNumber(d.views), icon: Eye, series: d.pv, trend: pvTrend, href: '/admin/store/analytics' },
-    { label: 'Apps', value: d.apps, sub: `${d.published} live · ${d.drafts} draft`, icon: Smartphone, href: '/admin/store/apps' },
-    { label: 'Storage used', value: formatFileSize(d.storage), sub: `${d.versions} releases · ${d.shares} shares`, icon: HardDrive, href: '/admin/store/settings' },
+    {
+      label: 'Store downloads',
+      value: formatCompactNumber(d.appDownloads),
+      sub: extraDownloadsParts.length > 0 ? `+ ${extraDownloadsParts.join(' · ')}` : undefined,
+      icon: Download,
+      series: d.dl,
+      trend: dlTrend,
+      href: '/admin/store/analytics',
+    },
+    {
+      label: 'Store page views',
+      value: formatCompactNumber(d.views),
+      icon: Eye,
+      series: d.pv,
+      trend: pvTrend,
+      href: '/admin/store/analytics',
+    },
+    {
+      label: 'Apps',
+      value: d.apps,
+      sub: `${d.published} live · ${d.drafts} draft${d.archived ? ` · ${d.archived} archived` : ''}`,
+      icon: Smartphone,
+      href: '/admin/store/apps',
+    },
+    {
+      label: 'Storage tracked',
+      value: formatFileSize(d.storage),
+      sub: storageParts.join(' · '),
+      icon: HardDrive,
+      href: '/admin/store/settings',
+    },
   ];
 
   return (
@@ -157,7 +235,7 @@ export default async function AdminDashboard() {
           <h1 className={styles.title}>
             {greeting}, {firstName}
           </h1>
-          <p className={styles.subtitle}>Here’s what’s happening across your studio today.</p>
+          <p className={styles.subtitle}>Live studio overview — verified store, release, share, and asset metrics.</p>
         </div>
         <div className={styles.headerActions}>
           <Link href="/" target="_blank" className="btn btn-secondary">
@@ -212,7 +290,14 @@ export default async function AdminDashboard() {
               {t && <span className={`${styles.trend} ${t.up ? styles.up : styles.down}`}>{t.label}</span>}
             </div>
             <div className={styles.kpiValue}>{value}</div>
-            {series ? <Sparkline data={series} /> : <div className={styles.kpiSub}>{sub}</div>}
+            {series ? (
+              <>
+                <Sparkline data={series} />
+                {sub && <div className={styles.kpiSub}>{sub}</div>}
+              </>
+            ) : (
+              <div className={styles.kpiSub}>{sub}</div>
+            )}
           </Link>
         ))}
       </section>
@@ -260,7 +345,12 @@ export default async function AdminDashboard() {
               {d.recentApps.map((a) => (
                 <li key={a.slug}>
                   <Link href={`/admin/store/apps/${a.slug}/edit`} className={styles.recentRow}>
-                    <span className={styles.recentAvatar}>{a.name.charAt(0).toUpperCase()}</span>
+                    <img
+                      src={getAppIconUrl(a)}
+                      alt=""
+                      className={styles.recentAvatar}
+                      style={{ objectFit: 'cover' }}
+                    />
                     <span className={styles.recentName}>{a.name}</span>
                     <span className={`${styles.status} ${styles[`s_${a.status}`] || ''}`}>{a.status.toLowerCase()}</span>
                     <span className={styles.recentTime}>{formatRelativeTime(a.updatedAt)}</span>

@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError, getAppIconUrl } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { recordStoreSearch } from '@/lib/telemetry';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,19 +82,14 @@ export async function GET(request) {
       appCount: cat._count.apps,
     }));
 
-    // Also record SEARCH event in Analytics asynchronously
-    prisma.analyticsEvent
-      .create({
-        data: {
-          type: 'SEARCH',
-          metadata: JSON.stringify({
-            query,
-            resultCount: apps.length + categories.length,
-            userAgent: request.headers.get('user-agent') || 'unknown',
-          }),
-        },
-      })
-      .catch((e) => console.error('Failed to log search event:', e));
+    // Record clean public SEARCH event (skips admin users, bots, <2 char queries, and `track=0`)
+    if (!isAdmin && searchParams.get('track') !== '0') {
+      recordStoreSearch({
+        headers: request.headers,
+        query,
+        resultCount: apps.length + categories.length,
+      }).catch((e) => console.error('Failed to log search event:', e));
+    }
 
     return apiResponse({
       query,

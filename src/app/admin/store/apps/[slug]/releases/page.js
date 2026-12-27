@@ -207,7 +207,7 @@ export default function AppReleasesPage({ params }) {
               }}
             >
               <AlertTriangle size={14} />
-              <span>No build file attached — downloads currently serve a labeled sample package, not the real app.</span>
+              <span>No build file attached — downloads are unavailable on the storefront until a real build binary is uploaded.</span>
             </div>
           )}
 
@@ -300,7 +300,7 @@ export default function AppReleasesPage({ params }) {
                             <span
                               className="badge badge-warning"
                               style={{ marginLeft: 6, fontSize: '0.6875rem' }}
-                              title="No build file uploaded — downloads will serve a labeled sample package"
+                              title="No build file uploaded — downloads return 404 until a binary is attached"
                             >
                               No file
                             </span>

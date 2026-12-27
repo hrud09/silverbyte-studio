@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link';
 import {
   Download, Eye, Percent, Smartphone, Plus, ArrowRight, TrendingUp, Activity, Zap, Share2,
-  RefreshCw, CheckCircle2, ChevronDown, FileWarning, PackageX, PencilLine, HardDrive,
+  RefreshCw, CheckCircle2, ChevronDown, FileWarning, PackageX, PencilLine, HardDrive, Search,
 } from 'lucide-react';
 import { DailyDownloadsChart } from '@/components/admin/Charts';
 import QuickUploadModal from '@/components/admin/QuickUploadModal';
@@ -175,7 +175,7 @@ export default function StoreOverview() {
 
   const fetchStats = useCallback(async (manual = false) => {
     try {
-      const res = await fetch('/api/stats');
+      const res = await fetch('/api/stats', { cache: 'no-store' });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || 'Failed to fetch statistics');
       setData(json.data);
@@ -189,7 +189,27 @@ export default function StoreOverview() {
     }
   }, [toast]);
 
-  useEffect(() => { fetchStats(); }, [fetchStats]);
+  useEffect(() => {
+    let active = true;
+    fetch('/api/stats', { cache: 'no-store' })
+      .then((res) => res.json().then((json) => ({ ok: res.ok, json })))
+      .then(({ ok, json }) => {
+        if (!active) return;
+        if (!ok || !json.success) throw new Error(json.error || 'Failed to fetch statistics');
+        setData(json.data);
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err.message || 'Error loading dashboard');
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const period = useMemo(() => {
     const trend = data?.dailyTrend || [];
@@ -384,14 +404,25 @@ export default function StoreOverview() {
             <ul className={styles.list}>
               {recentEvents.map((event) => {
                 const isDownload = event.type === 'DOWNLOAD';
+                const isSearch = event.type === 'SEARCH';
+                const EventIcon = isDownload ? Download : isSearch ? Search : TrendingUp;
+                const titleText = isSearch
+                  ? `Search: "${event.searchQuery || '—'}"`
+                  : event.app?.name || 'Storefront';
+                const subtitleText = isDownload
+                  ? `Downloaded${event.appVersion?.versionName ? ` v${event.appVersion.versionName}` : ''}${event.device ? ` · ${event.device}` : ''}`
+                  : isSearch
+                  ? `${event.resultCount ?? 0} result${event.resultCount === 1 ? '' : 's'}${event.device ? ` · ${event.device}` : ''}`
+                  : `Page viewed${event.device ? ` · ${event.device}` : ''}`;
+
                 return (
                   <li key={event.id} className={styles.listRow}>
                     <span className={`${styles.eventIcon} ${isDownload ? styles.eventDownload : styles.eventView}`}>
-                      {isDownload ? <Download size={14} /> : <TrendingUp size={14} />}
+                      <EventIcon size={14} />
                     </span>
                     <span className={styles.listMain}>
-                      <strong>{event.app?.name || 'Storefront'}</strong>
-                      <small>{isDownload ? 'Downloaded' : 'Page viewed'}</small>
+                      <strong>{titleText}</strong>
+                      <small>{subtitleText}</small>
                     </span>
                     <span className={styles.time}>{formatRelativeTime(event.createdAt)}</span>
                   </li>

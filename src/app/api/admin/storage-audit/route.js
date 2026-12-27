@@ -12,13 +12,19 @@ export const dynamic = 'force-dynamic';
  * and media can be audited by the same matcher.
  */
 async function collectReferences() {
-  const [versions, assets] = await Promise.all([
+  const [versions, assets, quickShares, gameAssets] = await Promise.all([
     prisma.appVersion.findMany({
       where: { filePath: { not: null } },
       include: { app: { select: { slug: true, name: true } } },
     }),
     prisma.appAsset.findMany({
       include: { app: { select: { slug: true, name: true } } },
+    }),
+    prisma.quickShare.findMany({
+      where: { filePath: { not: '' } },
+    }),
+    prisma.gameAsset.findMany({
+      where: { deliveryType: 'R2_UPLOAD', filePath: { not: null } },
     }),
   ]);
 
@@ -39,6 +45,24 @@ async function collectReferences() {
       reference: a.url,
       expectedSize: 0,
     })),
+    ...quickShares.map((s) => ({
+      kind: 'quick-share',
+      appSlug: `share:${s.token.slice(0, 8)}`,
+      appName: s.title,
+      label: s.fileName,
+      reference: s.filePath,
+      expectedSize: s.fileSize || 0,
+    })),
+    ...gameAssets
+      .filter((ga) => Boolean(ga.filePath))
+      .map((ga) => ({
+        kind: 'game-asset',
+        appSlug: ga.slug,
+        appName: ga.title,
+        label: ga.fileName || ga.slug,
+        reference: ga.filePath,
+        expectedSize: ga.fileSize || 0,
+      })),
   ];
 }
 

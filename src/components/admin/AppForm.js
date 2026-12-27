@@ -2252,7 +2252,7 @@ export default function AppForm({
                     <AlertCircle size={14} />
                     <span>
                       {versionsWithNoFile} release{versionsWithNoFile > 1 ? 's are' : ' is'} missing a build file —
-                      downloads for {versionsWithNoFile > 1 ? 'them' : 'it'} currently serve a labeled sample package.
+                      direct APK downloads for {versionsWithNoFile > 1 ? 'them' : 'it'} remain unavailable until a binary is uploaded.
                     </span>
                   </div>
                 )}

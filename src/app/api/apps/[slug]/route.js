@@ -48,29 +48,10 @@ export async function GET(request, { params }) {
       return apiError(`App with slug "${slug}" not found`, 404);
     }
 
-    // Increment pageViews and log AnalyticsEvent asynchronously
-    await Promise.all([
-      prisma.app.update({
-        where: { id: app.id },
-        data: { pageViews: { increment: 1 } },
-      }),
-      prisma.analyticsEvent.create({
-        data: {
-          type: 'PAGE_VIEW',
-          appId: app.id,
-          metadata: JSON.stringify({
-            userAgent: request.headers.get('user-agent') || 'unknown',
-            referer: request.headers.get('referer') || '',
-          }),
-        },
-      }),
-    ]);
-
     const latestVersion = app.versions.find((v) => v.status === 'PUBLISHED') || app.versions[0] || null;
 
     return apiResponse({
       ...app,
-      pageViews: app.pageViews + 1,
       latestVersion,
     });
   } catch (error) {

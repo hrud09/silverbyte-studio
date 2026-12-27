@@ -181,9 +181,8 @@ export default function ReleaseFormModal({
       return;
     }
 
-    // Publishing with no real build file would silently hand users a placeholder
-    // instead of the app — surface that clearly and require an explicit second step
-    // rather than letting it happen unnoticed.
+    // Publishing with no real build file means no APK can be downloaded yet — surface
+    // that clearly and require an explicit confirmation step.
     if (status === 'PUBLISHED' && !hasRealFile && !skipFileWarning) {
       setNeedsFileConfirm(true);
       return;
@@ -291,9 +290,8 @@ export default function ReleaseFormModal({
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
                   <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
                   <span>
-                    No build file is attached. Publishing now will let users see this release and
-                    tap Download, but they&apos;ll receive a clearly-labeled sample package instead
-                    of your app until you upload a real build.
+                    No build file is attached. Publishing now will list this version, but direct APK
+                    downloads will remain disabled (returning unavailable) until you upload a real build file.
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>

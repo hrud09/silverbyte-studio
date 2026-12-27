@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { parseEventMetadata } from '@/lib/telemetry';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,9 @@ export async function GET() {
       downloadsAgg,
       pageViewsAgg,
       versionsSizeAgg,
-      recentActivity,
+      quickSharesAgg,
+      gameAssetsAgg,
+      rawRecentActivity,
     ] = await Promise.all([
       prisma.app.count(),
       prisma.app.count({ where: { status: 'PUBLISHED' } }),
@@ -32,7 +35,15 @@ export async function GET() {
       prisma.app.aggregate({ _sum: { downloads: true } }),
       prisma.app.aggregate({ _sum: { pageViews: true } }),
       prisma.appVersion.aggregate({ _sum: { fileSize: true } }),
-      // Recent event activity
+      prisma.quickShare.aggregate({
+        where: { isActive: true },
+        _count: { _all: true },
+        _sum: { downloads: true, fileSize: true },
+      }),
+      prisma.gameAsset.aggregate({
+        _count: { _all: true },
+        _sum: { downloads: true, fileSize: true },
+      }),
       prisma.analyticsEvent.findMany({
         take: 10,
         orderBy: { createdAt: 'desc' },
@@ -43,6 +54,18 @@ export async function GET() {
       }),
     ]);
 
+    const releaseBytes = versionsSizeAgg._sum.fileSize || 0;
+    const shareBytes = quickSharesAgg._sum.fileSize || 0;
+    const assetBytes = gameAssetsAgg._sum.fileSize || 0;
+
+    const recentActivity = rawRecentActivity.map((ev) => {
+      const meta = parseEventMetadata(ev.metadata);
+      return {
+        ...ev,
+        searchQuery: ev.type === 'SEARCH' ? meta.query || '' : null,
+      };
+    });
+
     return apiResponse({
       apps: {
         total: totalApps,
@@ -52,7 +75,10 @@ export async function GET() {
       },
       versions: {
         total: totalVersions,
-        totalStorageBytes: versionsSizeAgg._sum.fileSize || 0,
+        releaseStorageBytes: releaseBytes,
+        quickShareStorageBytes: shareBytes,
+        gameAssetStorageBytes: assetBytes,
+        totalStorageBytes: releaseBytes + shareBytes + assetBytes,
       },
       categories: {
         total: totalCategories,
@@ -60,6 +86,8 @@ export async function GET() {
       metrics: {
         totalDownloads: downloadsAgg._sum.downloads || 0,
         totalPageViews: pageViewsAgg._sum.pageViews || 0,
+        quickShareDownloads: quickSharesAgg._sum.downloads || 0,
+        gameAssetDownloads: gameAssetsAgg._sum.downloads || 0,
       },
       recentActivity,
     });

@@ -48,7 +48,7 @@ export async function PUT(request, { params }) {
     if (body.minOsVersion !== undefined) data.minOsVersion = body.minOsVersion.trim();
     if (body.platform !== undefined) data.platform = body.platform;
     if (body.status !== undefined) data.status = body.status;
-    if (body.downloads !== undefined) data.downloads = parseInt(body.downloads, 10);
+    // Note: version download counts are strictly driven by verified download events, never manual overrides.
     // If a new build was uploaded, replace the file reference (and drop the old object
     // from storage so it doesn't leak); explicit nulls clear a file that was removed.
     if (body.fileName !== undefined) data.fileName = body.fileName || null;

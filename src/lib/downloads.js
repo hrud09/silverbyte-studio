@@ -1,6 +1,13 @@
 import prisma from '@/lib/db';
 import { findStoredObject } from '@/lib/storage';
 import { PROXY_DOWNLOAD_MAX_BYTES } from '@/lib/constants';
+import {
+  isBotOrPrefetchRequest,
+  isAdminTraffic,
+  computeVisitorHash,
+  detectClientDevice,
+  extractReferrerHost,
+} from '@/lib/telemetry';
 
 /**
  * Is this build small enough to be worth proxying for progress reporting?
@@ -163,12 +170,26 @@ export async function resolveStorageUrl(filePath, downloadFileName) {
 }
 
 /**
- * Record a download against the app, the version, and the analytics log.
+ * Record a real public download against the app, the version, and the analytics log.
+ * Excludes bots, crawlers, prefetches, Range continuation chunks, and admin console test clicks.
  * Best-effort: a stats failure must never turn a working download into an error.
  */
 export async function recordDownload({ request, app, version }) {
   try {
-    await Promise.all([
+    const headers = request?.headers;
+    if (request?.method === 'HEAD') return;
+    // Partial content resume chunks (bytes=1048576-...) should not double-count a single download
+    const rangeHeader = headers?.get?.('range') || '';
+    if (rangeHeader && !/^bytes=0-/i.test(rangeHeader)) return;
+
+    if (isBotOrPrefetchRequest(headers)) return;
+    if (await isAdminTraffic(headers)) return;
+
+    const visitorHash = computeVisitorHash(headers);
+    const device = detectClientDevice(headers);
+    const referrerHost = extractReferrerHost(headers);
+
+    await prisma.$transaction([
       prisma.app.update({
         where: { id: app.id },
         data: { downloads: { increment: 1 } },
@@ -183,10 +204,12 @@ export async function recordDownload({ request, app, version }) {
           appId: app.id,
           appVersionId: version.id,
           metadata: JSON.stringify({
-            userAgent: request.headers.get('user-agent') || 'unknown',
-            ip: request.headers.get('x-forwarded-for') || 'unknown',
+            visitorHash,
+            device,
+            platform: version.platform || 'Android',
             versionCode: version.versionCode,
             versionName: version.versionName,
+            ...(referrerHost ? { referrerHost } : {}),
           }),
         },
       }),

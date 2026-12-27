@@ -11,6 +11,7 @@
     "db:seed": "node prisma/seed.js",
     "db:reset": "npx prisma migrate reset --force",
     "admin:link": "node scripts/admin-link.mjs",
+    "analytics:reconcile": "node scripts/reconcile-analytics.mjs",
     "db:studio": "npx prisma studio",
     "r2:cors": "node scripts/r2-cors.mjs"
   },

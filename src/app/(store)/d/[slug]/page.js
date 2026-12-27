@@ -11,6 +11,7 @@ import {
   getAppStoreUrl,
 } from '@/lib/utils';
 import AppIconImg from '@/components/store/AppIconImg';
+import AppViewTracker from '@/components/store/AppViewTracker';
 import QuickDownloadClient from './QuickDownloadClient';
 import styles from './page.module.css';
 
@@ -67,6 +68,7 @@ export default async function QuickDownloadPage({ params }) {
 
   return (
     <div className={styles.container}>
+      <AppViewTracker slug={app.slug} source="quick_download" />
       <div className={styles.card}>
         <div className={styles.topBadgeRow}>
           <span className={styles.quickShareTag}>

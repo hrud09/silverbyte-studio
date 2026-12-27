@@ -1,9 +1,11 @@
 import prisma from '@/lib/db';
 import Link from 'next/link';
+import { headers } from 'next/headers';
 import { Search, Filter, Zap, CheckCircle2, Users } from 'lucide-react';
 import AppCard from '@/components/store/AppCard';
 import EmptyState from '@/components/ui/EmptyState';
 import { getPopulatedCategories } from '@/lib/storeData';
+import { recordStoreSearch } from '@/lib/telemetry';
 import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -105,6 +107,15 @@ export default async function SearchPage({ searchParams }) {
     ...app,
     latestVersion: app.versions[0] || null,
   }));
+
+  if (query.length >= 2) {
+    const reqHeaders = await headers();
+    recordStoreSearch({
+      headers: reqHeaders,
+      query,
+      resultCount: formattedApps.length,
+    }).catch(() => {});
+  }
 
   // Build query string helper for facet links
   const buildSearchUrl = (paramsToUpdate) => {

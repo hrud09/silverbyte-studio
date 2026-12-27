@@ -2,8 +2,8 @@ import prisma from '@/lib/db';
 import { apiError } from '@/lib/utils';
 import { resolveBuildDownload } from '@/lib/downloads';
 import { buildDownloadFileName } from '@/lib/quickShare';
-
 import { deleteQuickShare } from '@/lib/quickShare.server';
+import { isBotOrPrefetchRequest, isAdminTraffic } from '@/lib/telemetry';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -60,13 +60,15 @@ export async function GET(request, { params }) {
       return apiError(resolved.message, resolved.status);
     }
 
-    // Best-effort: a stats write must never turn a working download into an error.
-    prisma.quickShare
-      .update({
-        where: { id: share.id },
-        data: { downloads: { increment: 1 }, lastDownloadAt: new Date() },
-      })
-      .catch((err) => console.warn('[quick-share] Could not record download:', err.message));
+    // Best-effort: only count real public downloads (exclude bots, prefetches, and admin test clicks).
+    if (!isBotOrPrefetchRequest(request.headers) && !(await isAdminTraffic(request.headers))) {
+      prisma.quickShare
+        .update({
+          where: { id: share.id },
+          data: { downloads: { increment: 1 }, lastDownloadAt: new Date() },
+        })
+        .catch((err) => console.warn('[quick-share] Could not record download:', err.message));
+    }
 
     return resolved.response;
   } catch (error) {
