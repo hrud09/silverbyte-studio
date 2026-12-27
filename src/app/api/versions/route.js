@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { verifyStorageKeyExists } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,6 +86,10 @@ export async function POST(request) {
 
     if (existingCode) {
       return apiError(`Version code ${parsedVersionCode} already exists for this app`, 409);
+    }
+
+    if (filePath && !(await verifyStorageKeyExists(filePath))) {
+      return apiError('Uploaded build file could not be verified in cloud storage. Please re-upload the build file.', 422);
     }
 
     const newVersion = await prisma.appVersion.create({

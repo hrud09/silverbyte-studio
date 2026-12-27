@@ -1,7 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
-import { deleteFile } from '@/lib/storage';
+import { deleteFile, verifyStorageKeyExists } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -52,7 +52,12 @@ export async function PUT(request, { params }) {
     // If a new build was uploaded, replace the file reference (and drop the old object
     // from storage so it doesn't leak); explicit nulls clear a file that was removed.
     if (body.fileName !== undefined) data.fileName = body.fileName || null;
-    if (body.filePath !== undefined) data.filePath = body.filePath || null;
+    if (body.filePath !== undefined) {
+      if (body.filePath && !(await verifyStorageKeyExists(body.filePath))) {
+        return apiError('Uploaded build file could not be verified in cloud storage. Please re-upload the build file.', 422);
+      }
+      data.filePath = body.filePath || null;
+    }
     if (body.fileSize !== undefined) data.fileSize = parseInt(body.fileSize, 10) || 0;
 
     if (

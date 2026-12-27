@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Settings,
   Megaphone,
@@ -29,11 +29,12 @@ export default function AdminSettingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [storageStatus, setStorageStatus] = useState(null);
   const [isCheckingStorage, setIsCheckingStorage] = useState(false);
+  const [isSyncingCors, setIsSyncingCors] = useState(false);
   const [auditData, setAuditData] = useState(null);
   const [isAuditing, setIsAuditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const checkStorageConnection = async () => {
+  const checkStorageConnection = useCallback(async () => {
     try {
       setIsCheckingStorage(true);
       const res = await fetch('/api/admin/github-status');
@@ -46,6 +47,24 @@ export default function AdminSettingsPage() {
       toast.error('Failed to query storage status');
     } finally {
       setIsCheckingStorage(false);
+    }
+  }, [toast]);
+
+  const syncR2CorsPolicy = async () => {
+    try {
+      setIsSyncingCors(true);
+      const res = await fetch('/api/admin/github-status', { method: 'POST' });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error || 'Could not update R2 CORS policy');
+      }
+      setStorageStatus(json.data);
+      toast.success('R2 bucket CORS policy synchronized for direct uploads!');
+    } catch (err) {
+      console.error(err);
+      toast.error(err.message || 'Failed to sync R2 CORS policy');
+    } finally {
+      setIsSyncingCors(false);
     }
   };
 
@@ -121,7 +140,7 @@ export default function AdminSettingsPage() {
       }
     }
     loadSettings();
-  }, [toast]);
+  }, [toast, checkStorageConnection]);
 
   const handleChange = (key, val) => {
     setSettings((prev) => ({ ...prev, [key]: val }));
@@ -348,16 +367,30 @@ export default function AdminSettingsPage() {
                     : 'Stores APK build binaries, icons, graphics, and screenshots directly in GitHub Releases with permanent unmetered CDN URLs and 2 GB per file limits.'}
                 </p>
               </div>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={checkStorageConnection}
-                disabled={isCheckingStorage}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-              >
-                <RefreshCw size={14} className={isCheckingStorage ? 'animate-spin' : ''} />
-                <span>{isCheckingStorage ? 'Testing Connection...' : 'Test Storage Connection'}</span>
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                {storageStatus?.activeBackend === 'r2' && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={syncR2CorsPolicy}
+                    disabled={isSyncingCors || isCheckingStorage}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <Shield size={14} className={isSyncingCors ? 'animate-spin' : ''} />
+                    <span>{isSyncingCors ? 'Syncing CORS...' : 'Sync R2 CORS Policy'}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={checkStorageConnection}
+                  disabled={isCheckingStorage}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <RefreshCw size={14} className={isCheckingStorage ? 'animate-spin' : ''} />
+                  <span>{isCheckingStorage ? 'Testing Connection...' : 'Test Storage Connection'}</span>
+                </button>
+              </div>
             </div>
 
             {/* Connection Status Banner */}
@@ -513,13 +546,23 @@ export default function AdminSettingsPage() {
 
             <div style={{ padding: '16px 20px', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border-light)', background: 'var(--color-surface)', display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-text)' }}>
-                How GitHub Releases Storage works with your App Store:
+                {storageStatus?.activeBackend === 'r2'
+                  ? 'How Cloudflare R2 Resilient Uploads work with your App Store:'
+                  : 'How GitHub Releases Storage works with your App Store:'}
               </div>
-              <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.8125rem', color: 'var(--color-text-secondary)', display: 'flex', flexDirection: 'column', gap: 6, lineHeight: 1.5 }}>
-                <li><strong>Unmetered CDN Downloads:</strong> Release assets are hosted and served directly from GitHub&apos;s global CDN with zero bandwidth or egress fees.</li>
-                <li><strong>2 GB File Size Limit:</strong> APK binaries up to 2 GB per file can be uploaded and distributed easily.</li>
-                <li><strong>Stream Uploads:</strong> Large build files stream directly to GitHub without holding large payloads in server memory.</li>
-              </ul>
+              {storageStatus?.activeBackend === 'r2' ? (
+                <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.8125rem', color: 'var(--color-text-secondary)', display: 'flex', flexDirection: 'column', gap: 6, lineHeight: 1.5 }}>
+                  <li><strong>Chunked Multipart Uploads:</strong> Large APK/AAB/ZIP builds (16 MB–500 MB+) split into 10 MB parts uploaded in parallel with automatic per-chunk retries on transient network drops.</li>
+                  <li><strong>Self-Healing CORS &amp; Proxy Fallback:</strong> Bucket CORS headers (<code>Cache-Control</code>, <code>Content-Disposition</code>, <code>Content-Type</code>, and exposed <code>ETag</code>) are verified automatically, with same-origin fallback if direct R2 access is blocked.</li>
+                  <li><strong>Zero Egress CDN Downloads:</strong> Public assets and builds are served straight from your R2 public domain with immutable caching and zero bandwidth fees.</li>
+                </ul>
+              ) : (
+                <ul style={{ margin: 0, paddingLeft: 20, fontSize: '0.8125rem', color: 'var(--color-text-secondary)', display: 'flex', flexDirection: 'column', gap: 6, lineHeight: 1.5 }}>
+                  <li><strong>Unmetered CDN Downloads:</strong> Release assets are hosted and served directly from GitHub&apos;s global CDN with zero bandwidth or egress fees.</li>
+                  <li><strong>2 GB File Size Limit:</strong> APK binaries up to 2 GB per file can be uploaded and distributed easily.</li>
+                  <li><strong>Stream Uploads:</strong> Large build files stream directly to GitHub without holding large payloads in server memory.</li>
+                </ul>
+              )}
             </div>
           </div>
         )}

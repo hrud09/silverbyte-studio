@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { X, FileCode, AlertCircle, AlertTriangle } from 'lucide-react';
 import { useToast } from './ToastContext';
 import { formatFileSize } from '@/lib/utils';
@@ -22,18 +22,19 @@ export default function ReleaseFormModal({
 
   useEffect(() => {
     if (!isOpen || !app?.id) return;
-    if (app.versions && Array.isArray(app.versions) && app.versions.length > 0) {
-      setFetchedVersions(app.versions);
-    } else {
-      fetch(`/api/versions?appId=${app.id}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data?.success && Array.isArray(data.data)) {
-            setFetchedVersions(data.data);
-          }
-        })
-        .catch((err) => console.error('Failed to fetch previous releases:', err));
-    }
+    if (app.versions && Array.isArray(app.versions) && app.versions.length > 0) return;
+    let cancelled = false;
+    fetch(`/api/versions?appId=${app.id}`)
+      .then((res) => res.json())
+      .then((data) => {
+        if (!cancelled && data?.success && Array.isArray(data.data)) {
+          setFetchedVersions(data.data);
+        }
+      })
+      .catch((err) => console.error('Failed to fetch previous releases:', err));
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, app]);
 
   const allVersions = useMemo(() => {
@@ -73,9 +74,11 @@ export default function ReleaseFormModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [needsFileConfirm, setNeedsFileConfirm] = useState(false);
+  const uploadAbortRef = useRef(null);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return undefined;
+    const frame = requestAnimationFrame(() => {
       setVersionName(initialData?.versionName || '');
       const calcVersionCode =
         initialData?.versionCode ??
@@ -93,8 +96,15 @@ export default function ReleaseFormModal({
       setNeedsFileConfirm(false);
       setUploadProgress(0);
       setIsUploading(false);
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [isOpen, initialData, app, allVersions, previousRelease]);
+
+  useEffect(() => {
+    return () => {
+      uploadAbortRef.current?.abort();
+    };
+  }, []);
 
   if (!isOpen) return null;
 
@@ -116,6 +126,12 @@ export default function ReleaseFormModal({
     if (!file) return;
 
     const previousFilePath = uploadedFilePath;
+    const previousFileName = uploadedFileName;
+    const previousFileSize = fileSize;
+
+    uploadAbortRef.current?.abort();
+    const abortController = new AbortController();
+    uploadAbortRef.current = abortController;
 
     setSelectedFile(file);
     setFileSize(file.size);
@@ -133,7 +149,10 @@ export default function ReleaseFormModal({
         // one name, so an unfilled form falls back to timestamped storage instead.
         baseName: app?.slug && versionName.trim() ? `${app.slug}-v${versionName.trim()}` : undefined,
         onProgress: (percent) => setUploadProgress(percent),
+        signal: abortController.signal,
       });
+
+      if (abortController.signal.aborted) return;
 
       setUploadedFilePath(result.url);
       toast.success(`Uploaded ${file.name} successfully`, 'Build Uploaded');
@@ -142,18 +161,30 @@ export default function ReleaseFormModal({
         releaseStoredBuild(previousFilePath);
       }
     } catch (err) {
+      if (abortController.signal.aborted) return;
       console.error('File upload error:', err);
       setError(err.message || 'File upload failed');
       toast.error(err.message || 'Failed to upload file');
-      setUploadedFileName(previousFilePath ? uploadedFileName : '');
-      setFileSize(previousFilePath ? fileSize : 0);
+      setUploadedFileName(previousFilePath ? previousFileName : '');
+      setFileSize(previousFilePath ? previousFileSize : 0);
+      setSelectedFile(null);
     } finally {
-      setIsUploading(false);
+      if (uploadAbortRef.current === abortController) {
+        setIsUploading(false);
+        uploadAbortRef.current = null;
+      }
     }
   };
 
   const handleRemoveFile = () => {
-    releaseStoredBuild(uploadedFilePath);
+    if (isUploading) {
+      uploadAbortRef.current?.abort();
+      uploadAbortRef.current = null;
+      setIsUploading(false);
+      setUploadProgress(0);
+    } else if (uploadedFilePath) {
+      releaseStoredBuild(uploadedFilePath);
+    }
     setSelectedFile(null);
     setUploadedFileName('');
     setUploadedFilePath('');
