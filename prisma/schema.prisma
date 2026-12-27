@@ -148,7 +148,7 @@ model AdminSignInLink {
 }
 
 /// Game development assets shared on /assets-store (2D, 3D, UI, Plugins, AI Agent Skills, Game Templates, etc.).
-/// Free assets can be uploaded directly to Cloudflare R2; paid assets link out to itch.io or external URLs.
+/// Free assets can be uploaded directly to Cloudflare R2; paid or itch.io assets can be auto-imported from itch.io links.
 model GameAsset {
   id           String   @id @default(uuid())
   slug         String   @unique
@@ -158,10 +158,14 @@ model GameAsset {
   priceLabel   String   @default("Free") // e.g., "Free", "$9", "$14.99"
   summary      String   @default("")
   details      String   @default("")
+  richHtml     String   @default("") // Sanitized rich HTML description (e.g. imported from itch.io)
   tags         String   @default("") // comma-separated
   version      String   @default("1.0")
   license      String   @default("")
   thumbnailUrl String   @default("")
+  bannerUrl    String   @default("")
+  galleryJson  String   @default("[]") // JSON array of { url, thumbUrl?, alt?, caption? }
+  itchMetaJson String   @default("{}") // JSON metadata from itch.io (author, rating, files, sale, etc.)
   deliveryType String   @default("R2_UPLOAD") // R2_UPLOAD, EXTERNAL_URL
   filePath     String?  // R2 object key or URL when uploaded
   fileName     String?

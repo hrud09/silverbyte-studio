@@ -1,23 +1,33 @@
 import prisma from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
 import { apiResponse, apiError } from '@/lib/utils';
-import { isR2StorageConfigured, publicUrlFor, toR2Key, deleteObject } from '@/lib/r2Storage';
+import { isR2StorageConfigured, deleteObject } from '@/lib/r2Storage';
+import {
+  serializeGameAsset,
+  normalizeGalleryInput,
+  normalizeItchMetaInput,
+} from '@/lib/gameAssets';
 
 export const dynamic = 'force-dynamic';
 
-function serializeAsset(asset) {
-  let downloadUrl = asset.externalUrl || '';
-  if (asset.deliveryType === 'R2_UPLOAD' && asset.filePath) {
-    if (/^https?:\/\//i.test(asset.filePath)) {
-      downloadUrl = asset.filePath;
-    } else if (isR2StorageConfigured()) {
-      const key = toR2Key(asset.filePath) || asset.filePath;
-      downloadUrl = publicUrlFor(key);
-    } else {
-      downloadUrl = asset.filePath;
+export async function GET(request, { params }) {
+  try {
+    const { id } = await params;
+    const asset = await prisma.gameAsset.findFirst({
+      where: { OR: [{ id }, { slug: id }] },
+    });
+    if (!asset) {
+      return apiError('Asset not found', 404);
     }
+    if (asset.status !== 'PUBLISHED') {
+      const session = await requireAuth();
+      if (!session) return apiError('Asset not found', 404);
+    }
+    return apiResponse(serializeGameAsset(asset));
+  } catch (error) {
+    console.error('GET /api/assets-store/[id] error:', error);
+    return apiError('Failed to load asset', 500);
   }
-  return { ...asset, downloadUrl };
 }
 
 export async function PATCH(request, { params }) {
@@ -42,17 +52,29 @@ export async function PATCH(request, { params }) {
     if (body.priceLabel !== undefined) data.priceLabel = String(body.priceLabel).trim();
     if (body.summary !== undefined) data.summary = String(body.summary).trim();
     if (body.details !== undefined) data.details = String(body.details).trim();
+    if (body.richHtml !== undefined) data.richHtml = String(body.richHtml).trim();
     if (body.tags !== undefined) data.tags = String(body.tags).trim();
     if (body.version !== undefined) data.version = String(body.version).trim() || '1.0';
     if (body.license !== undefined) data.license = String(body.license).trim();
     if (body.thumbnailUrl !== undefined) data.thumbnailUrl = String(body.thumbnailUrl).trim();
+    if (body.bannerUrl !== undefined) data.bannerUrl = String(body.bannerUrl).trim();
+    if (body.gallery !== undefined || body.galleryJson !== undefined) {
+      const gallery = normalizeGalleryInput(body.gallery ?? body.galleryJson);
+      data.galleryJson = JSON.stringify(gallery);
+    }
+    if (body.itchMeta !== undefined || body.itchMetaJson !== undefined) {
+      const itchMeta = normalizeItchMetaInput(body.itchMeta ?? body.itchMetaJson);
+      data.itchMetaJson = JSON.stringify(itchMeta);
+    }
     if (body.deliveryType !== undefined) {
       data.deliveryType = body.deliveryType === 'EXTERNAL_URL' ? 'EXTERNAL_URL' : 'R2_UPLOAD';
     }
     if (body.filePath !== undefined) data.filePath = body.filePath ? String(body.filePath).trim() : null;
     if (body.fileName !== undefined) data.fileName = body.fileName ? String(body.fileName).trim() : null;
     if (body.fileSize !== undefined) {
-      data.fileSize = Number.isFinite(Number(body.fileSize)) ? Math.max(0, Math.round(Number(body.fileSize))) : 0;
+      data.fileSize = Number.isFinite(Number(body.fileSize))
+        ? Math.max(0, Math.round(Number(body.fileSize)))
+        : 0;
     }
     if (body.externalUrl !== undefined) {
       data.externalUrl = body.externalUrl ? String(body.externalUrl).trim() : null;
@@ -64,7 +86,7 @@ export async function PATCH(request, { params }) {
       data,
     });
 
-    return apiResponse(serializeAsset(updated));
+    return apiResponse(serializeGameAsset(updated));
   } catch (error) {
     console.error('PATCH /api/assets-store/[id] error:', error);
     return apiError(error.message || 'Failed to update asset', 500);

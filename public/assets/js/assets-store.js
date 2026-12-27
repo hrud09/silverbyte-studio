@@ -11,12 +11,16 @@
     const root = document.getElementById('assets-store-root');
     if (!root) return;
 
+    const params = new URLSearchParams(window.location.search);
+    const initialCategory = params.get('category');
+    const initialQuery = params.get('q') || '';
+
     const state = {
         assets: [],
         loading: true,
-        category: 'All',
+        category: initialCategory && CATEGORIES.includes(initialCategory) ? initialCategory : 'All',
         pricing: 'ALL',
-        search: '',
+        search: initialQuery,
         activeAsset: null,
     };
 
@@ -202,8 +206,11 @@
                                             .map((t) => t.trim())
                                             .filter(Boolean)
                                             .slice(0, 4);
+                                        const galleryCount = Array.isArray(asset.gallery) ? asset.gallery.length : 0;
+                                        const ratingVal = asset.itchMeta && asset.itchMeta.ratingValue;
+                                        const pageHref = asset.pageUrl || `/assets-store/${encodeURIComponent(asset.slug)}`;
                                         return `
-                                            <article class="as-card" data-id="${escapeHtml(asset.id)}" tabindex="0">
+                                            <a class="as-card" href="${escapeHtml(pageHref)}" style="text-decoration:none;color:inherit;">
                                                 <div class="as-card-media">
                                                     ${
                                                         asset.thumbnailUrl
@@ -224,11 +231,11 @@
                                                             : ''
                                                     }
                                                     <div class="as-card-footer">
-                                                        <span>v${escapeHtml(asset.version || '1.0')}${asset.fileSize ? ` · ${escapeHtml(formatBytes(asset.fileSize))}` : ''}</span>
-                                                        <span>View details &rarr;</span>
+                                                        <span>${ratingVal ? `★ ${Number(ratingVal).toFixed(1)}` : `v${escapeHtml(asset.version || '1.0')}`}${galleryCount > 1 ? ` · ${galleryCount} imgs` : asset.fileSize ? ` · ${escapeHtml(formatBytes(asset.fileSize))}` : ''}</span>
+                                                        <span>Open Pack Page &rarr;</span>
                                                     </div>
                                                 </div>
-                                            </article>
+                                            </a>
                                         `;
                                     })
                                     .join('')}

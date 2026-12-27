@@ -1,49 +1,15 @@
 import prisma from '@/lib/db';
 import { requireAuth } from '@/lib/auth';
 import { apiResponse, apiError } from '@/lib/utils';
-import { isR2StorageConfigured, publicUrlFor, toR2Key } from '@/lib/r2Storage';
+import {
+  VALID_ASSET_CATEGORIES,
+  slugifyAsset,
+  serializeGameAsset,
+  normalizeGalleryInput,
+  normalizeItchMetaInput,
+} from '@/lib/gameAssets';
 
 export const dynamic = 'force-dynamic';
-
-const VALID_CATEGORIES = new Set([
-  '2D',
-  '3D',
-  'UI',
-  'Plugins',
-  'AI Agent Skills',
-  'Game Templates',
-  'Audio',
-  'Shaders',
-  'Other',
-]);
-
-function slugify(input) {
-  return String(input || '')
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
-}
-
-function serializeAsset(asset) {
-  let downloadUrl = asset.externalUrl || '';
-  if (asset.deliveryType === 'R2_UPLOAD' && asset.filePath) {
-    if (/^https?:\/\//i.test(asset.filePath)) {
-      downloadUrl = asset.filePath;
-    } else if (isR2StorageConfigured()) {
-      const key = toR2Key(asset.filePath) || asset.filePath;
-      downloadUrl = publicUrlFor(key);
-    } else {
-      downloadUrl = asset.filePath;
-    }
-  }
-
-  return {
-    ...asset,
-    downloadUrl,
-  };
-}
 
 export async function GET(request) {
   try {
@@ -83,10 +49,9 @@ export async function GET(request) {
       orderBy: [{ createdAt: 'desc' }],
     });
 
-    return apiResponse(assets.map(serializeAsset));
+    return apiResponse(assets.map(serializeGameAsset));
   } catch (error) {
     console.error('GET /api/assets-store error:', error);
-    // If table doesn't exist yet before migration, return empty list gracefully on public view
     if (error?.code === 'P2021') {
       return apiResponse([]);
     }
@@ -107,7 +72,7 @@ export async function POST(request) {
       return apiError('Asset title is required', 400);
     }
 
-    const category = VALID_CATEGORIES.has(body.category) ? body.category : '2D';
+    const category = VALID_ASSET_CATEGORIES.has(body.category) ? body.category : '2D';
     const pricing = body.pricing === 'PAID' ? 'PAID' : 'FREE';
     const priceLabel =
       String(body.priceLabel || '').trim() || (pricing === 'FREE' ? 'Free' : 'Paid');
@@ -116,7 +81,9 @@ export async function POST(request) {
 
     const filePath = body.filePath ? String(body.filePath).trim() : null;
     const fileName = body.fileName ? String(body.fileName).trim() : null;
-    const fileSize = Number.isFinite(Number(body.fileSize)) ? Math.max(0, Math.round(Number(body.fileSize))) : 0;
+    const fileSize = Number.isFinite(Number(body.fileSize))
+      ? Math.max(0, Math.round(Number(body.fileSize)))
+      : 0;
     const externalUrl = body.externalUrl ? String(body.externalUrl).trim() : null;
 
     if (deliveryType === 'EXTERNAL_URL' && !externalUrl) {
@@ -126,7 +93,10 @@ export async function POST(request) {
       return apiError('Please upload an asset file or provide a file URL', 400);
     }
 
-    let baseSlug = slugify(body.slug || title) || `asset-${Date.now()}`;
+    const gallery = normalizeGalleryInput(body.gallery ?? body.galleryJson);
+    const itchMeta = normalizeItchMetaInput(body.itchMeta ?? body.itchMetaJson);
+
+    let baseSlug = slugifyAsset(body.slug || title) || `asset-${Date.now()}`;
     let slug = baseSlug;
     let suffix = 2;
     while (await prisma.gameAsset.findUnique({ where: { slug }, select: { id: true } })) {
@@ -142,10 +112,14 @@ export async function POST(request) {
         priceLabel,
         summary: String(body.summary || '').trim(),
         details: String(body.details || '').trim(),
+        richHtml: String(body.richHtml || '').trim(),
         tags: String(body.tags || '').trim(),
         version: String(body.version || '1.0').trim() || '1.0',
         license: String(body.license || '').trim(),
         thumbnailUrl: String(body.thumbnailUrl || '').trim(),
+        bannerUrl: String(body.bannerUrl || '').trim(),
+        galleryJson: JSON.stringify(gallery),
+        itchMetaJson: JSON.stringify(itchMeta),
         deliveryType,
         filePath,
         fileName,
@@ -155,7 +129,7 @@ export async function POST(request) {
       },
     });
 
-    return apiResponse(serializeAsset(created), 201);
+    return apiResponse(serializeGameAsset(created), 201);
   } catch (error) {
     console.error('POST /api/assets-store error:', error);
     return apiError(error.message || 'Failed to create asset', 500);
