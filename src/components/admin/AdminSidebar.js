@@ -15,7 +15,17 @@ import {
   ExternalLink,
   LogOut,
   X,
+  Smartphone,
+  Rocket,
+  Share2,
+  BarChart3,
+  Upload,
+  Settings,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react';
+import { useAdminTheme } from './useAdminTheme';
 import styles from './AdminSidebar.module.css';
 
 export default function AdminSidebar({
@@ -28,13 +38,40 @@ export default function AdminSidebar({
   const pathname = usePathname();
   const { data: session } = useSession();
 
-  const navItems = [
-    { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
-    { label: 'Studio Portfolio', href: '/admin/portfolio', icon: Globe },
-    { label: 'Silver Red Store', href: '/admin/store', icon: Store },
-    { label: 'Assets Store', href: '/admin/assets', icon: Package },
+  const [theme, setTheme] = useAdminTheme();
+  const navGroups = [
+    {
+      title: 'Overview',
+      items: [
+        { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
+        { label: 'Studio Portfolio', href: '/admin/portfolio', icon: Globe },
+      ],
+    },
+    {
+      title: 'Silver Red Store',
+      items: [
+        { label: 'Store overview', href: '/admin/store', icon: Store, exact: true },
+        { label: 'Apps', href: '/admin/store/apps', icon: Smartphone },
+        { label: 'Releases', href: '/admin/store/releases', icon: Rocket },
+        { label: 'Quick Share', href: '/admin/store/share', icon: Share2 },
+        { label: 'Analytics', href: '/admin/store/analytics', icon: BarChart3 },
+      ],
+    },
+    {
+      title: 'Assets Store',
+      items: [
+        { label: 'All assets', href: '/admin/assets', icon: Package, exact: true },
+        { label: 'Bulk import', href: '/admin/assets/bulk-import', icon: Upload },
+      ],
+    },
+    {
+      title: 'Settings',
+      items: [
+        { label: 'Store settings', href: '/admin/store/settings', icon: Settings },
+        { label: 'Profile', href: '/admin/profile', icon: User },
+      ],
+    },
   ];
-  const accountItems = [{ label: 'Profile', href: '/admin/profile', icon: User }];
 
   const isActive = (item) => {
     if (item.exact) {
@@ -100,10 +137,7 @@ export default function AdminSidebar({
 
         {/* Navigation Section */}
         <div className={styles.navSection}>
-          {[
-            { title: 'Workspaces', items: navItems },
-            { title: 'Account', items: accountItems },
-          ].map((group) => (
+          {navGroups.map((group) => (
             <React.Fragment key={group.title}>
               {!isCollapsed && <div className={styles.navSectionTitle}>{group.title}</div>}
               {group.items.map((item) => {
@@ -119,7 +153,7 @@ export default function AdminSidebar({
                     aria-current={active ? 'page' : undefined}
                   >
                     <div className={styles.navIcon}>
-                      <Icon size={20} />
+                      <Icon size={18} />
                     </div>
                     {!isCollapsed && <span className={styles.navLabel}>{item.label}</span>}
                   </Link>
@@ -131,6 +165,24 @@ export default function AdminSidebar({
 
         {/* Footer & User Section */}
         <div className={styles.footerSection}>
+          <div className={styles.themeSwitch} role="group" aria-label="Theme">
+            {[
+              ['light', Sun, 'Light'],
+              ['dark', Moon, 'Dark'],
+              ['system', Monitor, 'System'],
+            ].map(([value, ThemeIcon, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={theme === value}
+                title={`${label} theme`}
+                aria-label={`${label} theme`}
+                onClick={() => setTheme(value)}
+              >
+                <ThemeIcon size={14} />
+              </button>
+            ))}
+          </div>
           {/* User profile info */}
           {!isCollapsed && (
             <div className={styles.userCard}>

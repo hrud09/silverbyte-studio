@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter, usePathname } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
 import {
   Menu,
@@ -17,7 +17,19 @@ import {
   TrendingUp,
   ExternalLink,
   Zap,
+  Smartphone,
+  Rocket,
+  Share2,
+  Upload,
 } from 'lucide-react';
+import { openCommandPalette } from './CommandPalette';
+
+const CREATE_ITEMS = [
+  { href: '/admin/store/apps/new', label: 'New app', desc: 'Add an app or game listing', icon: Smartphone },
+  { href: '/admin/store/releases', label: 'Publish release', desc: 'Upload an APK / build', icon: Rocket },
+  { href: '/admin/store/share/new', label: 'Share a file', desc: 'Private download link', icon: Share2 },
+  { href: '/admin/assets/bulk-import', label: 'Import assets', desc: 'Bulk import game assets', icon: Upload },
+];
 import { formatRelativeTime } from '@/lib/utils';
 import styles from './AdminHeader.module.css';
 
@@ -33,14 +45,14 @@ export default function AdminHeader({
   title,
   breadcrumbs = [],
 }) {
-  const router = useRouter();
   const pathname = usePathname();
   const { data: session } = useSession();
-  const [searchQuery, setSearchQuery] = useState('');
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [hasUnread, setHasUnread] = useState(true);
+  const [showCreate, setShowCreate] = useState(false);
+  const createRef = useRef(null);
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
 
@@ -49,6 +61,9 @@ export default function AdminHeader({
     function handleClickOutside(event) {
       if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
         setShowUserMenu(false);
+      }
+      if (createRef.current && !createRef.current.contains(event.target)) {
+        setShowCreate(false);
       }
       if (notificationRef.current && !notificationRef.current.contains(event.target)) {
         setShowNotifications(false);
@@ -73,13 +88,6 @@ export default function AdminHeader({
     }
     loadNotifications();
   }, []);
-
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      router.push(`/admin/store/apps?search=${encodeURIComponent(searchQuery.trim())}`);
-    }
-  };
 
   const handleToggleNotifications = () => {
     setShowNotifications(!showNotifications);
@@ -150,23 +158,39 @@ export default function AdminHeader({
 
       {/* Right: Search, Quick Action, Notifications, User Profile */}
       <div className={styles.rightSection}>
-        {/* Global Search Input */}
-        <form onSubmit={handleSearch} className={styles.searchForm}>
-          <Search size={16} className={styles.searchIcon} />
-          <input
-            type="text"
-            placeholder="Search apps, releases..."
-            className={styles.searchInput}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </form>
+        {/* Command palette trigger */}
+        <button type="button" onClick={openCommandPalette} className={styles.searchTrigger} aria-label="Search (Ctrl K)">
+          <Search size={15} />
+          <span className={styles.searchTriggerText}>Search or jump to…</span>
+          <kbd className={styles.searchKbd}>⌘K</kbd>
+        </button>
 
-        {/* Quick New App Action */}
-        <Link href="/admin/store/apps/new" className={styles.newAppBtn} title="Create new application" aria-label="New App">
-          <Plus size={16} />
-          <span className={styles.newAppLabel}>New App</span>
-        </Link>
+        {/* Quick create menu */}
+        <div ref={createRef} className={styles.userMenuContainer}>
+          <button
+            type="button"
+            className={styles.newAppBtn}
+            onClick={() => setShowCreate((s) => !s)}
+            aria-expanded={showCreate}
+            aria-label="Create new"
+          >
+            <Plus size={16} />
+            <span className={styles.newAppLabel}>New</span>
+          </button>
+          {showCreate && (
+            <div className={styles.userDropdown}>
+              {CREATE_ITEMS.map(({ href, label, desc, icon: Icon }) => (
+                <Link key={href} href={href} className={styles.dropdownItem} onClick={() => setShowCreate(false)}>
+                  <Icon size={16} />
+                  <span className={styles.createText}>
+                    <span>{label}</span>
+                    <small>{desc}</small>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Notification Bell */}
         <div ref={notificationRef} style={{ position: 'relative' }}>

@@ -6,6 +6,8 @@ import { SessionProvider } from 'next-auth/react';
 import { ToastProvider } from '@/components/admin/ToastContext';
 import AdminSidebar from '@/components/admin/AdminSidebar';
 import AdminHeader from '@/components/admin/AdminHeader';
+import CommandPalette from '@/components/admin/CommandPalette';
+import { applyTheme } from '@/components/admin/useAdminTheme';
 import styles from './adminLayout.module.css';
 
 const MOBILE_QUERY = '(max-width: 1024px)';
@@ -34,8 +36,25 @@ function readCollapse() {
   }
 }
 
-export default function AdminLayoutClient({ children }) {
+export default function AdminLayoutClient({ children, fontClass = '' }) {
   const pathname = usePathname();
+
+  // Scope the admin theme + fonts to <html> while inside the admin, and
+  // remove them when leaving so the storefront keeps its own look.
+  useEffect(() => {
+    const root = document.documentElement;
+    const classes = fontClass.split(' ').filter(Boolean);
+    root.classList.add(...classes);
+    applyTheme();
+    const mq = window.matchMedia('(prefers-color-scheme: light)');
+    const onSys = () => applyTheme();
+    mq.addEventListener('change', onSys);
+    return () => {
+      mq.removeEventListener('change', onSys);
+      root.classList.remove(...classes);
+      root.removeAttribute('data-admin-theme');
+    };
+  }, [fontClass]);
   const isMobile = useSyncExternalStore(
     subscribeMedia,
     () => window.matchMedia(MOBILE_QUERY).matches,
@@ -101,6 +120,7 @@ export default function AdminLayoutClient({ children }) {
               onToggleMobile={toggleDrawer}
             />
             <main className={styles.contentContainer}>{children}</main>
+            <CommandPalette />
           </div>
         </div>
       </ToastProvider>
