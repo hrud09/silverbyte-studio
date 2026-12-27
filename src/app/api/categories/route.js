@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError, slugify } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { revalidateStore } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
 
@@ -62,6 +63,7 @@ export async function POST(request) {
       },
     });
 
+    revalidateStore();
     return apiResponse(category, 201);
   } catch (error) {
     console.error('Error creating category:', error);

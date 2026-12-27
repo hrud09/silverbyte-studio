@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireAuth } from '@/lib/auth';
+import { revalidateStore } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
 
@@ -98,6 +99,7 @@ export async function POST(request, { params }) {
       data: { updatedAt: new Date() },
     });
 
+    revalidateStore(slug);
     return apiResponse(newVersion, 201);
   } catch (error) {
     console.error('Error creating app version:', error);

@@ -233,8 +233,13 @@ export function normalizeMediaUrl(url) {
   if (clean.startsWith('/api/files/') || clean.startsWith('/api/placeholder/')) {
     return clean;
   }
-  // Convert relative / local paths (/icon/..., /uploads/..., /builds/..., icon/...) to unified /api/files/...
+  // Convert relative / local paths (/icon/..., /uploads/..., /builds/..., icon/...) directly
+  // to the public R2 CDN URL when configured, avoiding a serverless redirect hop.
   const cleanKey = clean.replace(/^\/+/, '');
+  const publicR2 = (process.env.NEXT_PUBLIC_R2_PUBLIC_URL || '').trim().replace(/\/+$/, '');
+  if (publicR2 && !cleanKey.startsWith('assets/') && !cleanKey.startsWith('icons/') && !cleanKey.startsWith('images/')) {
+    return `${publicR2}/${cleanKey.split('/').map(encodeURIComponent).join('/')}`;
+  }
   return `/api/files/${cleanKey}`;
 }
 

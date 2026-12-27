@@ -1,100 +1,53 @@
-import prisma from '@/lib/db';
 import HeroBanner from '@/components/store/HeroBanner';
 import AppSection from '@/components/store/AppSection';
 import CategoryIcon from '@/components/store/CategoryIcon';
 import Link from 'next/link';
-import { Layers, Building2, Users, Sparkles, Clock, Flame } from 'lucide-react';
+import { Layers } from 'lucide-react';
+import { getPublishedStoreApps, getPopulatedCategories } from '@/lib/storeData';
 import styles from './page.module.css';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export default async function StoreHomePage() {
-  let featuredApps = [];
-  let silverByteApps = [];
-  let otherDevApps = [];
-  let modApps = [];
-  let recentlyUpdated = [];
-  let topGames = [];
-  let productivityApps = [];
-  let populatedCategories = [];
+  const [formattedApps, populatedCategories] = await Promise.all([
+    getPublishedStoreApps(),
+    getPopulatedCategories(),
+  ]);
 
-  try {
-    const publishedApps = await prisma.app.findMany({
-      where: { status: 'PUBLISHED' },
-      include: {
-        category: true,
-        versions: {
-          where: { status: 'PUBLISHED' },
-          orderBy: { versionCode: 'desc' },
-        },
-        assets: {
-          orderBy: { order: 'asc' },
-        },
-      },
-      orderBy: [
-        { featured: 'desc' },
-        { featuredOrder: 'asc' },
-        { downloads: 'desc' },
-      ],
-    });
-
-    // Attach latestVersion convenience field
-    const formattedApps = publishedApps.map((app) => ({
-      ...app,
-      latestVersion: app.versions[0] || null,
-    }));
-
-    featuredApps = formattedApps.filter((a) => a.featured);
-    if (featuredApps.length === 0 && formattedApps.length > 0) {
-      featuredApps = formattedApps.slice(0, 3);
-    }
-
-    // 1. From Silver Byte Studios (Official)
-    silverByteApps = formattedApps
-      .filter((a) => (a.developerType || 'SILVER_BYTE') === 'SILVER_BYTE')
-      .slice(0, 8);
-
-    // 2. From Other Developers (Third-party)
-    otherDevApps = formattedApps
-      .filter((a) => a.developerType === 'OTHER')
-      .slice(0, 8);
-
-    // 3. Mod Apps & Enhanced Builds
-    modApps = formattedApps
-      .filter((a) => a.appType === 'MOD')
-      .slice(0, 8);
-
-    // 4. Recently updated (by latest version createdAt or app updatedAt)
-    recentlyUpdated = [...formattedApps]
-      .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
-      .slice(0, 8);
-
-    // 5. Top Games
-    topGames = formattedApps
-      .filter((a) => a.category?.slug === 'games')
-      .slice(0, 8);
-
-    // 6. Productivity Essentials
-    productivityApps = formattedApps
-      .filter((a) => a.category?.slug === 'productivity' || a.category?.slug === 'utilities')
-      .slice(0, 8);
-
-    // All categories - Filter to hide categories with 0 apps
-    const allCategories = await prisma.category.findMany({
-      orderBy: { order: 'asc' },
-      include: {
-        _count: {
-          select: {
-            apps: { where: { status: 'PUBLISHED' } },
-          },
-        },
-      },
-    });
-
-    populatedCategories = allCategories.filter((cat) => (cat._count?.apps || 0) > 0);
-  } catch (err) {
-    console.error('Error loading store homepage data:', err);
+  let featuredApps = formattedApps.filter((a) => a.featured);
+  if (featuredApps.length === 0 && formattedApps.length > 0) {
+    featuredApps = formattedApps.slice(0, 3);
   }
+
+  // 1. From Silver Byte Studios (Official)
+  const silverByteApps = formattedApps
+    .filter((a) => (a.developerType || 'SILVER_BYTE') === 'SILVER_BYTE')
+    .slice(0, 8);
+
+  // 2. From Other Developers (Third-party)
+  const otherDevApps = formattedApps
+    .filter((a) => a.developerType === 'OTHER')
+    .slice(0, 8);
+
+  // 3. Mod Apps & Enhanced Builds
+  const modApps = formattedApps
+    .filter((a) => a.appType === 'MOD')
+    .slice(0, 8);
+
+  // 4. Recently updated (by latest version createdAt or app updatedAt)
+  const recentlyUpdated = [...formattedApps]
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .slice(0, 8);
+
+  // 5. Top Games
+  const topGames = formattedApps
+    .filter((a) => a.category?.slug === 'games')
+    .slice(0, 8);
+
+  // 6. Productivity Essentials
+  const productivityApps = formattedApps
+    .filter((a) => a.category?.slug === 'productivity' || a.category?.slug === 'utilities')
+    .slice(0, 8);
 
   return (
     <div className={styles.homeContainer}>

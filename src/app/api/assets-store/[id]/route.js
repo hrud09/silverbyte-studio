@@ -7,6 +7,7 @@ import {
   normalizeGalleryInput,
   normalizeItchMetaInput,
 } from '@/lib/gameAssets';
+import { revalidateAssetsStore } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
 
@@ -86,6 +87,7 @@ export async function PATCH(request, { params }) {
       data,
     });
 
+    revalidateAssetsStore(updated.slug);
     return apiResponse(serializeGameAsset(updated));
   } catch (error) {
     console.error('PATCH /api/assets-store/[id] error:', error);
@@ -117,6 +119,7 @@ export async function DELETE(request, { params }) {
       }
     }
 
+    revalidateAssetsStore(existing.slug);
     return apiResponse({ deleted: true, id });
   } catch (error) {
     console.error('DELETE /api/assets-store/[id] error:', error);

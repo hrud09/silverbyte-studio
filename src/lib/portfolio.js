@@ -1,22 +1,61 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { unstable_cache } from 'next/cache';
 import prisma from '@/lib/db';
 import { renderPage, validate } from '../../public/assets/js/cms-render.js';
 
 import { PORTFOLIO_SETTING_KEY } from '@/lib/constants';
 import { getStoreProducts, mergeStoreProducts, isStoreProduct } from '@/lib/portfolioFromStore';
+import { revalidatePortfolio } from '@/lib/revalidate';
+
+const templateCache = new Map();
+let fallbackSiteJsonCache = null;
 
 function readFallbackSiteJson() {
+  if (fallbackSiteJsonCache) return fallbackSiteJsonCache;
   const filePath = path.join(process.cwd(), 'public', 'content', 'site.json');
   const raw = fs.readFileSync(filePath, 'utf8');
-  return JSON.parse(raw);
+  fallbackSiteJsonCache = JSON.parse(raw);
+  return fallbackSiteJsonCache;
 }
+
+function readTemplateHtml(safeName) {
+  if (process.env.NODE_ENV === 'production' && templateCache.has(safeName)) {
+    return templateCache.get(safeName);
+  }
+  const templatePath = path.join(process.cwd(), 'public', safeName);
+  if (!fs.existsSync(templatePath)) {
+    return null;
+  }
+  const html = fs.readFileSync(templatePath, 'utf8');
+  if (process.env.NODE_ENV === 'production') {
+    templateCache.set(safeName, html);
+  }
+  return html;
+}
+
+const getCachedPortfolioWithStore = unstable_cache(
+  async () => {
+    const base = await getStoredPortfolioData();
+    try {
+      return mergeStoreProducts(base, await getStoreProducts());
+    } catch (err) {
+      console.warn('Store apps unavailable for portfolio:', err.message);
+      return base;
+    }
+  },
+  ['portfolio-data-with-store-v1'],
+  { tags: ['portfolio', 'store-apps'], revalidate: 300 }
+);
 
 /**
  * Load portfolio data from PostgreSQL (Setting.portfolio_site_data).
  * Falls back to public/content/site.json if the database does not have it yet.
  */
-export async function getPortfolioData({ includeStore = true } = {}) {
+export async function getPortfolioData({ includeStore = true, fresh = false } = {}) {
+  if (includeStore && !fresh) {
+    return getCachedPortfolioWithStore();
+  }
   const base = await getStoredPortfolioData();
   if (!includeStore) return base;
   try {
@@ -61,19 +100,19 @@ export async function savePortfolioData(input) {
     create: { key: PORTFOLIO_SETTING_KEY, value: serialized },
   });
 
+  revalidatePortfolio();
   return data;
 }
 
 /**
- * Render a portfolio HTML template from public/<fileName> using live DB data.
+ * Render a portfolio HTML template from public/<fileName> using cached DB data.
  */
-export async function renderPortfolioHtml(fileName) {
+export async function renderPortfolioHtml(fileName, preloadedData = null) {
   const safeName = path.basename(fileName);
-  const templatePath = path.join(process.cwd(), 'public', safeName);
-  if (!fs.existsSync(templatePath)) {
+  const html = readTemplateHtml(safeName);
+  if (!html) {
     return null;
   }
-  const html = fs.readFileSync(templatePath, 'utf8');
-  const data = await getPortfolioData();
+  const data = preloadedData || (await getPortfolioData());
   return renderPage(html, data, safeName);
 }

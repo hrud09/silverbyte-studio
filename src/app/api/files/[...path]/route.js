@@ -45,7 +45,13 @@ export async function GET(request, { params }) {
     // to the CDN URL rather than proxying bytes through this server.
     const stored = await findStoredObject(safeSubPath);
     if (stored) {
-      return Response.redirect(stored.url, 302);
+      return new Response(null, {
+        status: 302,
+        headers: {
+          Location: stored.url,
+          'Cache-Control': 'public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400',
+        },
+      });
     }
 
     // Fallback for missing images: a placeholder beats a broken <img>, but it must

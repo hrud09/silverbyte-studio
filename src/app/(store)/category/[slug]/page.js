@@ -5,17 +5,15 @@ import { Zap } from 'lucide-react';
 import CategoryIcon from '@/components/store/CategoryIcon';
 import AppCard from '@/components/store/AppCard';
 import EmptyState from '@/components/ui/EmptyState';
+import { getCategoryBySlug } from '@/lib/storeData';
 import styles from './page.module.css';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const category = await prisma.category.findUnique({
-      where: { slug },
-    });
+    const category = await getCategoryBySlug(slug);
     if (!category) return { title: 'Category Not Found' };
     return {
       title: `${category.name} Apps & Games`,
@@ -34,9 +32,7 @@ export default async function CategoryPage({ params, searchParams }) {
     type: selectedType,
   } = (await searchParams) || {};
 
-  const category = await prisma.category.findUnique({
-    where: { slug },
-  });
+  const category = await getCategoryBySlug(slug);
 
   if (!category) {
     notFound();
@@ -65,14 +61,34 @@ export default async function CategoryPage({ params, searchParams }) {
 
   const apps = await prisma.app.findMany({
     where,
-    include: {
-      category: true,
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      shortDescription: true,
+      developerType: true,
+      developerName: true,
+      appType: true,
+      featured: true,
+      isTesting: true,
+      testingTrack: true,
+      playStoreUrl: true,
+      playStoreWebUrl: true,
+      webAppUrl: true,
+      downloads: true,
+      updatedAt: true,
+      category: { select: { id: true, slug: true, name: true } },
       versions: {
         where: { status: 'PUBLISHED' },
         orderBy: { versionCode: 'desc' },
+        take: 1,
+        select: { id: true, versionName: true, fileSize: true, filePath: true, createdAt: true },
       },
       assets: {
+        where: { type: 'ICON' },
         orderBy: { order: 'asc' },
+        take: 1,
+        select: { id: true, type: true, url: true },
       },
     },
     orderBy,

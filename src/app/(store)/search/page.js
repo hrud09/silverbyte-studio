@@ -3,10 +3,10 @@ import Link from 'next/link';
 import { Search, Filter, Zap, CheckCircle2, Users } from 'lucide-react';
 import AppCard from '@/components/store/AppCard';
 import EmptyState from '@/components/ui/EmptyState';
+import { getPopulatedCategories } from '@/lib/storeData';
 import styles from './page.module.css';
 
 export const dynamic = 'force-dynamic';
-export const revalidate = 0;
 
 export async function generateMetadata({ searchParams }) {
   const { q, origin, type } = (await searchParams) || {};
@@ -63,37 +63,43 @@ export default async function SearchPage({ searchParams }) {
     where.appType = selectedType;
   }
 
-  const [apps, rawCategories] = await Promise.all([
+  const [apps, categories] = await Promise.all([
     prisma.app.findMany({
       where,
-      include: {
-        category: true,
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        shortDescription: true,
+        developerType: true,
+        developerName: true,
+        appType: true,
+        featured: true,
+        isTesting: true,
+        testingTrack: true,
+        playStoreUrl: true,
+        playStoreWebUrl: true,
+        webAppUrl: true,
+        downloads: true,
+        updatedAt: true,
+        category: { select: { id: true, slug: true, name: true } },
         versions: {
           where: { status: 'PUBLISHED' },
           orderBy: { versionCode: 'desc' },
+          take: 1,
+          select: { id: true, versionName: true, fileSize: true, filePath: true, createdAt: true },
         },
         assets: {
+          where: { type: 'ICON' },
           orderBy: { order: 'asc' },
+          take: 1,
+          select: { id: true, type: true, url: true },
         },
       },
       orderBy: [{ downloads: 'desc' }],
     }),
-    prisma.category.findMany({
-      include: {
-        _count: {
-          select: {
-            apps: {
-              where: { status: 'PUBLISHED' },
-            },
-          },
-        },
-      },
-      orderBy: { order: 'asc' },
-    }),
+    getPopulatedCategories(),
   ]);
-
-  // Hide empty categories from the public search facet bar
-  const categories = rawCategories.filter((cat) => (cat._count?.apps || 0) > 0);
 
   const formattedApps = apps.map((app) => ({
     ...app,

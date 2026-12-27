@@ -1,4 +1,26 @@
+import { Fredoka, Lilita_One, Nunito } from "next/font/google";
 import "./globals.css";
+
+const lilitaOne = Lilita_One({
+  weight: "400",
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-display-loaded",
+});
+
+const fredoka = Fredoka({
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-fredoka-loaded",
+});
+
+const nunito = Nunito({
+  weight: ["500", "600", "700", "800"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-body-loaded",
+});
 
 export const metadata = {
   title: {
@@ -33,7 +55,11 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${lilitaOne.variable} ${fredoka.variable} ${nunito.variable}`}
+      suppressHydrationWarning
+    >
       <body suppressHydrationWarning>
         {children}
       </body>

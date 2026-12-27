@@ -8,6 +8,8 @@ import {
   normalizeGalleryInput,
   normalizeItchMetaInput,
 } from '@/lib/gameAssets';
+import { serializeGameAssetSummary } from '@/lib/storeData';
+import { revalidateAssetsStore } from '@/lib/revalidate';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +44,44 @@ export async function GET(request) {
         { details: { contains: q, mode: 'insensitive' } },
         { tags: { contains: q, mode: 'insensitive' } },
       ];
+    }
+
+    if (!isAdmin) {
+      const assets = await prisma.gameAsset.findMany({
+        where,
+        select: {
+          id: true,
+          slug: true,
+          title: true,
+          category: true,
+          pricing: true,
+          priceLabel: true,
+          summary: true,
+          tags: true,
+          version: true,
+          license: true,
+          thumbnailUrl: true,
+          galleryJson: true,
+          itchMetaJson: true,
+          deliveryType: true,
+          filePath: true,
+          fileSize: true,
+          externalUrl: true,
+          status: true,
+          createdAt: true,
+        },
+        orderBy: [{ createdAt: 'desc' }],
+      });
+
+      return Response.json(
+        { success: true, data: assets.map(serializeGameAssetSummary) },
+        {
+          status: 200,
+          headers: {
+            'Cache-Control': 'public, max-age=0, s-maxage=60, stale-while-revalidate=600',
+          },
+        }
+      );
     }
 
     const assets = await prisma.gameAsset.findMany({
@@ -129,6 +169,7 @@ export async function POST(request) {
       },
     });
 
+    revalidateAssetsStore(created.slug);
     return apiResponse(serializeGameAsset(created), 201);
   } catch (error) {
     console.error('POST /api/assets-store error:', error);

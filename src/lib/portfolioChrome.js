@@ -1,11 +1,12 @@
+import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { renderPortfolioHtml } from '@/lib/portfolio';
 
 /**
- * Shared site chrome for the App Store.
+ * Shared site chrome for the App Store and Assets Store.
  *
- * The store renders the portfolio's own header and footer (taken from the live,
- * CMS-rendered portfolio template) so both sites always show the same top bar,
- * menus, product lists and footer links. Edit the portfolio, and the store follows.
+ * Cached via Next.js Data Cache (tags: portfolio, store-apps) + React.cache()
+ * so navigations never re-query PostgreSQL or re-parse terms.html.
  */
 
 const TEMPLATE = 'terms.html';
@@ -38,8 +39,8 @@ function markStoreAsCurrent(header) {
     );
 }
 
-export async function getPortfolioChrome() {
-  try {
+const _getCachedPortfolioChrome = unstable_cache(
+  async () => {
     const html = await renderPortfolioHtml(TEMPLATE);
     if (!html) return { header: '', footer: '' };
 
@@ -52,8 +53,16 @@ export async function getPortfolioChrome() {
         `$1${STORE_FOOTER_LINKS}$2`
       );
     return { header, footer };
+  },
+  ['portfolio-chrome-v1'],
+  { tags: ['portfolio', 'store-apps'], revalidate: 300 }
+);
+
+export const getPortfolioChrome = cache(async () => {
+  try {
+    return await _getCachedPortfolioChrome();
   } catch (err) {
     console.error('Failed to load portfolio chrome for the store:', err);
     return { header: '', footer: '' };
   }
-}
+});

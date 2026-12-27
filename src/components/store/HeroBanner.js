@@ -73,6 +73,10 @@ export default function HeroBanner({ featuredApps = [] }) {
                 src={iconUrl}
                 alt={currentApp.name}
                 className={styles.appIcon}
+                width={64}
+                height={64}
+                fetchPriority="high"
+                decoding="async"
                 onError={(e) => {
                   e.currentTarget.src = `/api/placeholder/icon/${currentApp.slug}`;
                 }}

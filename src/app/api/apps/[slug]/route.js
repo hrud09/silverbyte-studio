@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import { privacyFieldsFromBody, privacyPolicyPath } from '@/lib/appPrivacy';
 import { resolvePublicBaseUrl } from '@/lib/publicUrl.server';
 import { verifyStorageKeyExists, deleteFile } from '@/lib/storage';
+import { revalidateStore } from '@/lib/revalidate';
 
 /**
  * Drop any asset whose reference doesn't actually resolve to a stored object, instead of
@@ -194,6 +195,7 @@ export async function PUT(request, { params }) {
       },
     });
 
+    revalidateStore(updatedApp.slug);
     return apiResponse({
       ...updatedApp,
       ...(droppedAssets.length > 0 ? {
@@ -238,6 +240,7 @@ export async function DELETE(request, { params }) {
       )
     );
 
+    revalidateStore(existingApp.slug);
     return apiResponse({ message: `App "${existingApp.name}" deleted successfully` });
   } catch (error) {
     console.error('Error deleting app:', error);

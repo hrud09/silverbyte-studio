@@ -26,8 +26,8 @@ import {
 } from '@/lib/utils';
 import styles from './ShareModal.module.css';
 
-export default function ShareModal({ app, triggerButton = null }) {
-  const [isOpen, setIsOpen] = useState(false);
+export default function ShareModal({ app, triggerButton = null, defaultOpen = false }) {
+  const [isOpen, setIsOpen] = useState(defaultOpen);
   const [activeTab, setActiveTab] = useState('quick'); // 'quick' | 'direct' | 'store'
   const [copied, setCopied] = useState(false);
 

@@ -121,7 +121,10 @@ export async function findObject(ref) {
  * left inline so they still render in <img> tags.
  */
 export function uploadHeadersFor(key, contentType) {
-  const headers = { 'Content-Type': contentType };
+  const headers = {
+    'Content-Type': contentType,
+    'Cache-Control': 'public, max-age=31536000, immutable',
+  };
   if (!contentType.startsWith('image/')) {
     const fileName = key.split('/').pop().replace(/"/g, '');
     headers['Content-Disposition'] = `attachment; filename="${fileName}"`;
@@ -144,6 +147,7 @@ export async function createUploadUrl({ key, contentType = 'application/octet-st
       Key: key,
       ContentType: headers['Content-Type'],
       ContentDisposition: headers['Content-Disposition'],
+      CacheControl: headers['Cache-Control'],
     }),
     { expiresIn: UPLOAD_URL_TTL_SECONDS }
   );
@@ -165,6 +169,7 @@ export async function uploadObject({ body, size, key, contentType = 'application
       ContentLength: size,
       ContentType: headers['Content-Type'],
       ContentDisposition: headers['Content-Disposition'],
+      CacheControl: headers['Cache-Control'],
     })
   );
   return { url: publicUrlFor(key), key, size };

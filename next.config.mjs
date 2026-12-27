@@ -1,7 +1,6 @@
 /** @type {import('next').NextConfig} */
 const PORTFOLIO_HTML_PAGES = [
   'play',
-  'assets-store',
   'audiox',
   'bariwala',
   'clipr',
@@ -34,6 +33,8 @@ const nextConfig = {
   // Document converters for uploaded privacy policies; pdf.js must load from node_modules, not the bundle.
   serverExternalPackages: ['pdf-parse', 'pdfjs-dist', 'mammoth', 'word-extractor'],
   images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 2592000,
     remotePatterns: [
       {
         protocol: 'http',
@@ -44,7 +45,6 @@ const nextConfig = {
         hostname: '**',
       },
     ],
-    unoptimized: true,
   },
   experimental: {
     serverActions: {
@@ -66,6 +66,51 @@ const nextConfig = {
           },
         ],
       },
+      {
+        source: '/assets/images/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/icons/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/Common UI Assets/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/assets/css/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
+      {
+        source: '/assets/js/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
+      },
     ];
   },
   async redirects() {
@@ -80,6 +125,11 @@ const nextConfig = {
         { source: `/admin/${section}`, destination: `/admin/store/${section}`, permanent: true },
         { source: `/admin/${section}/:path*`, destination: `/admin/store/${section}/:path*`, permanent: true },
       ]),
+      {
+        source: '/assets-store.html',
+        destination: '/assets-store',
+        permanent: true,
+      },
       {
         source: '/business',
         destination: '/#business-space',

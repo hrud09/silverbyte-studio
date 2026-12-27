@@ -1,14 +1,17 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { ArrowRight, Download, Share2, Sparkles, FlaskConical, Zap, CheckCircle2 } from 'lucide-react';
 import { formatFileSize, formatCompactNumber, getAppIconUrl } from '@/lib/utils';
 import Badge from '@/components/ui/Badge';
-import ShareModal from '@/components/store/ShareModal';
 import styles from './AppCard.module.css';
 
+const ShareModal = dynamic(() => import('@/components/store/ShareModal'), { ssr: false });
+
 export default function AppCard({ app, variant = 'standard' }) {
+  const [shareMounted, setShareMounted] = useState(false);
   if (!app) return null;
 
   const iconUrl = getAppIconUrl(app);
@@ -27,6 +30,10 @@ export default function AppCard({ app, variant = 'standard' }) {
             src={iconUrl}
             alt={app.name}
             className={styles.compactIcon}
+            loading="lazy"
+            decoding="async"
+            width={48}
+            height={48}
             onError={(e) => {
               e.currentTarget.src = `/api/placeholder/icon/${app.slug}`;
             }}
@@ -67,6 +74,10 @@ export default function AppCard({ app, variant = 'standard' }) {
               src={iconUrl}
               alt={app.name}
               className={styles.appIcon}
+              loading="lazy"
+              decoding="async"
+              width={56}
+              height={56}
               onError={(e) => {
                 e.currentTarget.src = `/api/placeholder/icon/${app.slug}`;
               }}
@@ -144,18 +155,30 @@ export default function AppCard({ app, variant = 'standard' }) {
         </div>
 
         <div className={styles.footerActions}>
-          <ShareModal
-            app={app}
-            triggerButton={
-              <button
-                type="button"
-                className={styles.quickShareCardBtn}
-                title={`Share ${app.name}`}
-              >
-                <Share2 size={14} />
-              </button>
-            }
-          />
+          {shareMounted ? (
+            <ShareModal
+              app={app}
+              defaultOpen
+              triggerButton={
+                <button
+                  type="button"
+                  className={styles.quickShareCardBtn}
+                  title={`Share ${app.name}`}
+                >
+                  <Share2 size={14} />
+                </button>
+              }
+            />
+          ) : (
+            <button
+              type="button"
+              className={styles.quickShareCardBtn}
+              title={`Share ${app.name}`}
+              onClick={() => setShareMounted(true)}
+            >
+              <Share2 size={14} />
+            </button>
+          )}
           <Link
             href={`/apps/${app.slug}`}
             className={`gx-btn gx-btn-red gx-btn-sm ${styles.downloadBtn}`}

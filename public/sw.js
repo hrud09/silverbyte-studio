@@ -1,4 +1,4 @@
-const CACHE_NAME = 'silver-red-store-v1';
+const CACHE_NAME = 'silver-red-store-v2';
 const STATIC_ASSETS = [
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
@@ -17,12 +17,16 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-      )
-      .then(() => self.clients.claim())
+    Promise.all([
+      caches
+        .keys()
+        .then((keys) =>
+          Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+        ),
+      self.registration.navigationPreload
+        ? self.registration.navigationPreload.enable().catch(() => {})
+        : Promise.resolve(),
+    ]).then(() => self.clients.claim())
   );
 });
 
@@ -67,19 +71,24 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Network-first for navigation requests with a clean offline fallback
+  // Network-first with navigation preload so SW boot never delays page loads
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(
-        () =>
-          new Response(
+      (async () => {
+        try {
+          const preload = await event.preloadResponse;
+          if (preload) return preload;
+          return await fetch(request);
+        } catch {
+          return new Response(
             `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Offline — Silver Red Store</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#2b1f1a;color:#fbf1dc;font-family:system-ui,-apple-system,sans-serif;text-align:center;padding:24px}main{max-width:360px}h1{font-size:1.25rem;margin:0 0 8px}p{color:#c9ad85;font-size:.95rem;margin:0 0 20px}button{background:#e8b339;color:#241812;border:2px solid #1a110d;border-radius:8px;padding:10px 18px;font-weight:700;font-size:.95rem;cursor:pointer}</style></head><body><main><h1>You're offline</h1><p>Connect to the internet to browse and download apps from Silver Red Store.</p><button onclick="location.reload()">Try again</button></main></body></html>`,
             {
               status: 503,
               headers: { 'Content-Type': 'text/html; charset=utf-8' },
             }
-          )
-      )
+          );
+        }
+      })()
     );
   }
 });

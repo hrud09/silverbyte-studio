@@ -9,13 +9,18 @@ function createPrismaClient() {
     process.env.POSTGRES_PRISMA_URL ||
     process.env.POSTGRES_URL ||
     'postgresql://placeholder:placeholder@localhost:5432/placeholder';
-  const pool = new pg.Pool({ connectionString });
+  const pool = new pg.Pool({
+    connectionString,
+    max: Number(process.env.PG_POOL_MAX) || 5,
+    idleTimeoutMillis: 10000,
+    connectionTimeoutMillis: 5000,
+  });
   const adapter = new PrismaPg(pool);
   return new PrismaClient({ adapter });
 }
 
 const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+globalForPrisma.prisma = prisma;
 
 export default prisma;

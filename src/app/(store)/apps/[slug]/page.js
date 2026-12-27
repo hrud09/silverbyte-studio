@@ -1,4 +1,3 @@
-import prisma from '@/lib/db';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -12,6 +11,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { formatRelativeTime, formatFileSize, formatCompactNumber, getAppIconUrl, getAppFeatureUrl, resolveMediaUrl } from '@/lib/utils';
+import { getPublishedAppBySlug, getMoreStoreApps } from '@/lib/storeData';
 import ScreenshotGallery from '@/components/store/ScreenshotGallery';
 import VersionHistoryList from '@/components/store/VersionHistoryList';
 import ShareModal from '@/components/store/ShareModal';
@@ -20,26 +20,16 @@ import AppIconImg from '@/components/store/AppIconImg';
 import AppDetailTabs from '@/components/store/AppDetailTabs';
 import AppSection from '@/components/store/AppSection';
 import TestingLinksCard from '@/components/store/TestingLinksCard';
+import AppViewTracker from '@/components/store/AppViewTracker';
 import styles from './page.module.css';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
 
   try {
-    const app = await prisma.app.findUnique({
-      where: { slug },
-      include: {
-        category: true,
-        versions: {
-          where: { status: 'PUBLISHED' },
-          orderBy: { versionCode: 'desc' },
-          take: 1,
-        },
-        assets: true,
-      },
-    });
+    const app = await getPublishedAppBySlug(slug);
 
     if (!app) {
       return {
@@ -85,29 +75,11 @@ export async function generateMetadata({ params }) {
 export default async function AppDetailPage({ params }) {
   const { slug } = await params;
 
-  const app = await prisma.app.findUnique({
-    where: { slug },
-    include: {
-      category: true,
-      versions: {
-        where: { status: 'PUBLISHED' },
-        orderBy: { versionCode: 'desc' },
-      },
-      assets: {
-        orderBy: { order: 'asc' },
-      },
-    },
-  });
+  const app = await getPublishedAppBySlug(slug);
 
   if (!app || app.status !== 'PUBLISHED') {
     notFound();
   }
-
-  // Increment pageViews in background
-  prisma.app.update({
-    where: { id: app.id },
-    data: { pageViews: { increment: 1 } },
-  }).catch(() => {});
 
   const isSilverByte = (app.developerType || 'SILVER_BYTE') === 'SILVER_BYTE';
   const isMod = app.appType === 'MOD';
@@ -121,28 +93,8 @@ export default async function AppDetailPage({ params }) {
     url: resolveMediaUrl(s.url, app.slug, 'screenshot', idx + 1),
   }));
 
-  // Fetch more apps (prefer same developer or category, excluding current)
-  const moreApps = await prisma.app.findMany({
-    where: {
-      status: 'PUBLISHED',
-      id: { not: app.id },
-      ...(isSilverByte ? { developerType: 'SILVER_BYTE' } : { developerType: 'OTHER' }),
-    },
-    include: {
-      category: true,
-      versions: {
-        where: { status: 'PUBLISHED' },
-        orderBy: { versionCode: 'desc' },
-      },
-      assets: true,
-    },
-    take: 6,
-  });
-
-  const formattedMoreApps = moreApps.map((a) => ({
-    ...a,
-    latestVersion: a.versions[0] || null,
-  }));
+  // Fetch more apps (cached & lean)
+  const formattedMoreApps = await getMoreStoreApps(app.id, isSilverByte);
 
   // JSON-LD structured data for Google Search SEO
   const jsonLd = {
@@ -166,6 +118,7 @@ export default async function AppDetailPage({ params }) {
 
   return (
     <>
+      <AppViewTracker slug={app.slug} />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

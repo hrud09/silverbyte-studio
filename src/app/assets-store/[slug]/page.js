@@ -1,14 +1,14 @@
-import prisma from '@/lib/db';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import { requireAuth } from '@/lib/auth';
 import { getPortfolioChrome } from '@/lib/portfolioChrome';
+import { getGameAssetBySlug, getRelatedGameAssets } from '@/lib/storeData';
 import { PortfolioHeader, PortfolioFooter } from '@/components/store/PortfolioChrome';
 import { serializeGameAsset } from '@/lib/gameAssets';
 import { AssetGallery, AssetCtaButton, ShareAssetButton } from './AssetDetailClient';
 import styles from './page.module.css';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 function formatBytes(bytes) {
   if (!bytes || bytes <= 0) return '';
@@ -35,7 +35,7 @@ function markAssetsStoreCurrent(headerHtml) {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   try {
-    const raw = await prisma.gameAsset.findUnique({ where: { slug } });
+    const raw = await getGameAssetBySlug(slug);
     if (!raw) {
       return { title: 'Asset Pack Not Found | Silverbyte Studio' };
     }
@@ -69,7 +69,7 @@ export async function generateMetadata({ params }) {
 export default async function AssetPackDetailPage({ params }) {
   const { slug } = await params;
 
-  const raw = await prisma.gameAsset.findUnique({ where: { slug } });
+  const raw = await getGameAssetBySlug(slug);
   if (!raw) notFound();
 
   if (raw.status !== 'PUBLISHED') {
@@ -103,19 +103,10 @@ export default async function AssetPackDetailPage({ params }) {
     .filter(Boolean);
 
   const files = Array.isArray(meta.files) ? meta.files : [];
-  const relatedRaw = await prisma.gameAsset
-    .findMany({
-      where: {
-        status: 'PUBLISHED',
-        id: { not: asset.id },
-      },
-      orderBy: [{ createdAt: 'desc' }],
-      take: 4,
-    })
-    .catch(() => []);
-  const related = relatedRaw.map(serializeGameAsset);
-
-  const chrome = await getPortfolioChrome();
+  const [related, chrome] = await Promise.all([
+    getRelatedGameAssets(asset.id),
+    getPortfolioChrome(),
+  ]);
   const headerHtml = markAssetsStoreCurrent(chrome.header);
 
   const ctaHref = asset.downloadUrl || asset.externalUrl || '#';
@@ -145,12 +136,7 @@ export default async function AssetPackDetailPage({ params }) {
 
   return (
     <>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&family=Nunito:wght@500;600;700;800;900&display=swap"
-        precedence="assets-fonts"
-      />
-      <link rel="stylesheet" href="/assets/css/style.css?v=2.10" precedence="portfolio" />
+      <link rel="stylesheet" href="/assets/css/style.css?v=2.11" precedence="portfolio" />
 
       <div className={styles.pageWrap}>
         <PortfolioHeader html={headerHtml} />
@@ -165,11 +151,11 @@ export default async function AssetPackDetailPage({ params }) {
 
           {/* Breadcrumb */}
           <nav className={styles.breadcrumb} aria-label="Breadcrumb">
-            <a href="/assets-store">Assets Store</a>
+            <Link href="/assets-store">Assets Store</Link>
             <span aria-hidden="true">/</span>
-            <a href={`/assets-store?category=${encodeURIComponent(asset.category)}`}>
+            <Link href={`/assets-store?category=${encodeURIComponent(asset.category)}`}>
               {asset.category}
-            </a>
+            </Link>
             <span aria-hidden="true">/</span>
             <span>{asset.title}</span>
           </nav>
@@ -177,7 +163,7 @@ export default async function AssetPackDetailPage({ params }) {
           {/* Optional Hero Banner from itch.io */}
           {asset.bannerUrl && (
             <div className={styles.topBanner}>
-              <img src={asset.bannerUrl} alt={`${asset.title} banner`} />
+              <img src={asset.bannerUrl} alt={`${asset.title} banner`} decoding="async" fetchPriority="high" />
             </div>
           )}
 
@@ -185,7 +171,7 @@ export default async function AssetPackDetailPage({ params }) {
           <section className={styles.heroCard}>
             {asset.thumbnailUrl && (
               <div className={styles.heroCover}>
-                <img src={asset.thumbnailUrl} alt={asset.title} />
+                <img src={asset.thumbnailUrl} alt={asset.title} decoding="async" fetchPriority="high" />
               </div>
             )}
             <div className={styles.heroInfo}>
@@ -374,13 +360,13 @@ export default async function AssetPackDetailPage({ params }) {
                   <h3 className={styles.sideHeading}>Tags</h3>
                   <div className={styles.tagCloud}>
                     {tags.map((tag) => (
-                      <a
+                      <Link
                         key={tag}
                         href={`/assets-store?q=${encodeURIComponent(tag)}`}
                         className={styles.tagChip}
                       >
                         #{tag}
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -393,9 +379,9 @@ export default async function AssetPackDetailPage({ params }) {
             <section className={styles.relatedSection}>
               <div className={styles.relatedHeader}>
                 <h2>More from the Assets Store</h2>
-                <a href="/assets-store" className={styles.relatedAllLink}>
+                <Link href="/assets-store" className={styles.relatedAllLink}>
                   Browse all packs →
-                </a>
+                </Link>
               </div>
               <div className={styles.relatedGrid}>
                 {related.map((item) => (

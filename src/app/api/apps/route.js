@@ -4,6 +4,7 @@ import { requireAuth } from '@/lib/auth';
 import { privacyFieldsFromBody, privacyPolicyPath } from '@/lib/appPrivacy';
 import { resolvePublicBaseUrl } from '@/lib/publicUrl.server';
 import { verifyStorageKeyExists } from '@/lib/storage';
+import { revalidateStore } from '@/lib/revalidate';
 
 /**
  * Drop any asset whose reference doesn't actually resolve to a stored object, instead of
@@ -277,6 +278,7 @@ export async function POST(request) {
       },
     });
 
+    revalidateStore(newApp.slug);
     return apiResponse({
       ...newApp,
       ...(droppedAssets.length > 0 ? {
