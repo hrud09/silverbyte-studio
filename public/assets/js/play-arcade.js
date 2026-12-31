@@ -108,18 +108,12 @@
         root.innerHTML = `
             <section class="arcade-section">
                 <div class="container">
-                    <header class="arcade-hero">
-                        <span class="eyebrow">Play in Browser</span>
+                    <header class="arcade-header">
                         <h1 class="arcade-title">Silverbyte Arcade</h1>
-                        <p class="arcade-subtitle">
-                            Instant-play web games and playable prototypes crafted in the Silverbyte Workshop.
-                            No downloads, no installs — pick a cartridge and jump right in.
-                        </p>
                     </header>
 
-                    <div class="arcade-toolbar" role="region" aria-label="Filter games by genre">
-                        <div class="arcade-filters" id="arcade-filters"></div>
-                        <span class="arcade-count" id="arcade-count"></span>
+                    <div class="arcade-tabs-wrap" role="region" aria-label="Filter games by genre">
+                        <div class="arcade-filters" id="arcade-filters" role="tablist"></div>
                     </div>
 
                     <div class="arcade-grid" id="arcade-grid"></div>
@@ -171,27 +165,29 @@
         const filtersEl = document.getElementById('arcade-filters');
         filtersEl.innerHTML = GENRES.map((genre) => {
             const isActive = genre === activeGenre;
-            return `<button type="button" class="arcade-chip${isActive ? ' is-active' : ''}" data-genre="${escapeHtml(genre)}" aria-pressed="${isActive}">${escapeHtml(genre)}</button>`;
+            return `<button type="button" role="tab" aria-selected="${isActive}" class="arcade-chip${isActive ? ' is-active' : ''}" data-genre="${escapeHtml(genre)}">${escapeHtml(genre)}</button>`;
         }).join('');
 
         filtersEl.querySelectorAll('.arcade-chip').forEach((btn) => {
             btn.addEventListener('click', () => {
-                activeGenre = btn.getAttribute('data-genre') || 'All';
+                const nextGenre = btn.getAttribute('data-genre') || 'All';
+                activeGenre = nextGenre;
                 renderFilters();
                 renderGrid();
+                const activeBtn = filtersEl.querySelector(`.arcade-chip[data-genre="${CSS.escape(nextGenre)}"]`);
+                if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+                    activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
             });
         });
     }
 
     function renderGrid() {
         const gridEl = document.getElementById('arcade-grid');
-        const countEl = document.getElementById('arcade-count');
 
         const filtered = activeGenre === 'All'
             ? GAMES
             : GAMES.filter((g) => g.genre === activeGenre);
-
-        countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'Game' : 'Games'}`;
 
         gridEl.innerHTML = filtered.map((game) => `
             <article class="game-card" data-slug="${escapeHtml(game.slug)}">

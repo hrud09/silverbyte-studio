@@ -36,7 +36,7 @@ export default async function AssetsStorePage() {
   return (
     <>
       <link rel="stylesheet" href="/assets/css/style.css?v=2.11" precedence="portfolio" />
-      <link rel="stylesheet" href="/assets/css/assets-store.css?v=1.1" precedence="assets-store" />
+      <link rel="stylesheet" href="/assets/css/assets-store.css?v=1.2" precedence="assets-store" />
       <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
         <PortfolioHeader html={headerHtml} />
         <main style={{ flex: 1 }}>

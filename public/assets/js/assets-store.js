@@ -143,37 +143,21 @@
     function render() {
         const filtered = getFilteredAssets();
         const total = state.assets.length;
+        const populated = new Set(state.assets.map((item) => item.category).filter(Boolean));
+        const visibleCategories = populated.size === 0
+            ? CATEGORIES
+            : CATEGORIES.filter((cat) => cat === 'All' || cat === state.category || populated.has(cat));
+        const hasActiveFilters = state.category !== 'All' || state.pricing !== 'ALL' || state.search.trim() !== '';
 
         root.innerHTML = `
             <div class="as-shell">
-                <section class="as-hero">
-                    <div>
-                        <h1 class="as-hero-title">Assets Store</h1>
-                        <p class="as-hero-sub">
-                            Game development resources by Silverbyte Studio — 2D, 3D, UI packs, Plugins, AI Agent Skills &amp; Game Templates.
-                        </p>
-                    </div>
-                    <div class="as-hero-stat">
-                        ${total} ${total === 1 ? 'Asset' : 'Assets'}
-                    </div>
-                </section>
+                <header class="as-header">
+                    <h1 class="as-title">Assets Store</h1>
+                </header>
 
                 <section class="as-controls" aria-label="Filter assets">
-                    <div class="as-controls-row">
-                        <div class="as-pills" id="as-cat-pills">
-                            ${CATEGORIES.map(
-                                (cat) =>
-                                    `<button type="button" class="as-pill ${state.category === cat ? 'is-active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
-                            ).join('')}
-                        </div>
-                    </div>
-                    <div class="as-controls-row">
-                        <div class="as-pills" id="as-price-pills">
-                            ${PRICING_OPTS.map(
-                                (opt) =>
-                                    `<button type="button" class="as-pill ${state.pricing === opt.key ? 'is-active' : ''}" data-price="${opt.key}">${opt.label}</button>`
-                            ).join('')}
-                        </div>
+                    <div class="as-search-wrap">
+                        <svg class="as-search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <input
                             type="search"
                             id="as-search-input"
@@ -181,6 +165,24 @@
                             placeholder="Search assets, engines, tags..."
                             value="${escapeHtml(state.search)}"
                         />
+                        ${state.search ? `<button type="button" class="as-search-clear" id="as-search-clear" aria-label="Clear search">&times;</button>` : ''}
+                    </div>
+
+                    <div class="as-tabs-row" id="as-cat-pills" role="tablist" aria-label="Asset categories">
+                        ${visibleCategories.map(
+                            (cat) =>
+                                `<button type="button" role="tab" aria-selected="${state.category === cat}" class="as-tab ${state.category === cat ? 'is-active' : ''}" data-cat="${escapeHtml(cat)}">${escapeHtml(cat)}</button>`
+                        ).join('')}
+                    </div>
+
+                    <div class="as-filter-bar">
+                        <div class="as-segmented" id="as-price-pills" role="group" aria-label="Filter by pricing">
+                            ${PRICING_OPTS.map(
+                                (opt) =>
+                                    `<button type="button" aria-pressed="${state.pricing === opt.key}" class="as-seg-btn ${state.pricing === opt.key ? 'is-active' : ''}" data-price="${opt.key}">${opt.label}</button>`
+                            ).join('')}
+                        </div>
+                        ${hasActiveFilters ? `<button type="button" class="as-reset-btn" id="as-reset-btn">Reset</button>` : ''}
                     </div>
                 </section>
 
@@ -257,6 +259,24 @@
                 render();
             });
         });
+
+        const clearBtn = root.querySelector('#as-search-clear');
+        if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+                state.search = '';
+                render();
+            });
+        }
+
+        const resetBtn = root.querySelector('#as-reset-btn');
+        if (resetBtn) {
+            resetBtn.addEventListener('click', () => {
+                state.category = 'All';
+                state.pricing = 'ALL';
+                state.search = '';
+                render();
+            });
+        }
 
         const searchEl = root.querySelector('#as-search-input');
         if (searchEl) {

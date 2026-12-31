@@ -47,6 +47,12 @@ export default function AssetsStoreClient({ initialAssets = [] }) {
   const [search, setSearch] = useState(initialQuery);
   const deferredSearch = useDeferredValue(search);
 
+  const visibleCategories = useMemo(() => {
+    const populated = new Set(initialAssets.map((item) => item.category).filter(Boolean));
+    if (populated.size === 0) return CATEGORIES;
+    return CATEGORIES.filter((cat) => cat === 'All' || cat === category || populated.has(cat));
+  }, [initialAssets, category]);
+
   const filtered = useMemo(() => {
     const q = deferredSearch.trim().toLowerCase();
     return initialAssets.filter((item) => {
@@ -61,50 +67,39 @@ export default function AssetsStoreClient({ initialAssets = [] }) {
   }, [initialAssets, category, pricing, deferredSearch]);
 
   const total = initialAssets.length;
+  const hasActiveFilters = category !== 'All' || pricing !== 'ALL' || search.trim() !== '';
+
+  const handleCategoryClick = (cat, e) => {
+    setCategory(cat);
+    const btn = e.currentTarget;
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  };
 
   return (
     <div className="as-shell">
-      <section className="as-hero">
-        <div>
-          <h1 className="as-hero-title">Assets Store</h1>
-          <p className="as-hero-sub">
-            Game development resources by Silverbyte Studio — 2D, 3D, UI packs, Plugins, AI Agent
-            Skills &amp; Game Templates.
-          </p>
-        </div>
-        <div className="as-hero-stat">
-          {total} {total === 1 ? 'Asset' : 'Assets'}
-        </div>
-      </section>
+      <header className="as-header">
+        <h1 className="as-title">Assets Store</h1>
+      </header>
 
       <section className="as-controls" aria-label="Filter assets">
-        <div className="as-controls-row">
-          <div className="as-pills">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                className={`as-pill ${category === cat ? 'is-active' : ''}`}
-                onClick={() => setCategory(cat)}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="as-controls-row">
-          <div className="as-pills">
-            {PRICING_OPTS.map((opt) => (
-              <button
-                key={opt.key}
-                type="button"
-                className={`as-pill ${pricing === opt.key ? 'is-active' : ''}`}
-                onClick={() => setPricing(opt.key)}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+        <div className="as-search-wrap">
+          <svg
+            className="as-search-icon"
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
           <input
             type="search"
             className="as-search"
@@ -113,6 +108,66 @@ export default function AssetsStoreClient({ initialAssets = [] }) {
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search assets"
           />
+          {search && (
+            <button
+              type="button"
+              className="as-search-clear"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+            >
+              &times;
+            </button>
+          )}
+        </div>
+
+        <div className="as-tabs-row" role="tablist" aria-label="Asset categories">
+          {visibleCategories.map((cat) => {
+            const isActive = category === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`as-tab ${isActive ? 'is-active' : ''}`}
+                onClick={(e) => handleCategoryClick(cat, e)}
+              >
+                {cat}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="as-filter-bar">
+          <div className="as-segmented" role="group" aria-label="Filter by pricing">
+            {PRICING_OPTS.map((opt) => {
+              const isActive = pricing === opt.key;
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  className={`as-seg-btn ${isActive ? 'is-active' : ''}`}
+                  onClick={() => setPricing(opt.key)}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="as-reset-btn"
+              onClick={() => {
+                setCategory('All');
+                setPricing('ALL');
+                setSearch('');
+              }}
+            >
+              Reset
+            </button>
+          )}
         </div>
       </section>
 

@@ -1,14 +1,33 @@
 export default function AssetsStoreLoading() {
   return (
-    <div style={{ maxWidth: 1180, margin: '0 auto', padding: '2.25rem 1.25rem 4rem' }}>
+    <div style={{ maxWidth: 1180, margin: '0 auto', padding: '1.5rem 1.25rem 4rem' }}>
       <div
         className="sk-pulse"
         style={{
-          height: 120,
-          borderRadius: 14,
+          width: 210,
+          height: 36,
+          borderRadius: 10,
           background: 'rgba(255, 246, 230, 0.08)',
-          border: '2px solid rgba(255, 246, 230, 0.08)',
-          marginBottom: '1.5rem',
+          marginBottom: '0.9rem',
+        }}
+      />
+      <div
+        className="sk-pulse"
+        style={{
+          maxWidth: 460,
+          height: 42,
+          borderRadius: 999,
+          background: 'rgba(255, 246, 230, 0.08)',
+          marginBottom: '0.65rem',
+        }}
+      />
+      <div
+        className="sk-pulse"
+        style={{
+          height: 38,
+          borderRadius: 999,
+          background: 'rgba(255, 246, 230, 0.06)',
+          marginBottom: '1.35rem',
         }}
       />
       <div
