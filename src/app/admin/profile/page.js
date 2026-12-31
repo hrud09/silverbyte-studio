@@ -97,8 +97,8 @@ export default function AdminProfilePage() {
     }
 
     if (passwordChanged) {
-      if (newPassword.length < 4) {
-        toast.error('New password must be at least 4 characters.');
+      if (newPassword.length < 12) {
+        toast.error('New password must be at least 12 characters.');
         return;
       }
       if (newPassword !== confirmPassword) {
@@ -149,7 +149,7 @@ export default function AdminProfilePage() {
         <div role="status" className={styles.securityNotice}>
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 1 }} />
           <div>
-            <strong>Default first-time credentials are active.</strong> Please update your Admin ID and password below to secure your dashboard.
+            <strong>This account still uses the old default password.</strong> Anyone who knows it can sign in. Set a new password below now.
           </div>
         </div>
       )}

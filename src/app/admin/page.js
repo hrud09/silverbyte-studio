@@ -17,6 +17,7 @@ import {
   User,
   Cloud,
   AlertTriangle,
+  Layers,
 } from 'lucide-react';
 import prisma from '@/lib/db';
 import { getSession } from '@/lib/auth';
@@ -24,6 +25,7 @@ import { PORTFOLIO_SETTING_KEY } from '@/lib/constants';
 import { isCloudStorageConfigured, getActiveBackend } from '@/lib/storage';
 import { getUtcWindowStart, buildUtcDailySeries } from '@/lib/telemetry';
 import { formatCompactNumber, formatFileSize, formatRelativeTime, getAppIconUrl } from '@/lib/utils';
+import { countByGroup } from '@/lib/packs';
 import styles from './dashboard.module.css';
 
 export const dynamic = 'force-dynamic';
@@ -154,12 +156,17 @@ const QUICK_ACTIONS = [
   { href: '/admin/assets/bulk-import', label: 'Import assets', desc: 'ZIP, itch.io, bulk files', icon: Upload },
   { href: '/admin/store/share/new', label: 'Share a file', desc: 'Private download link', icon: Share2 },
   { href: '/admin/portfolio', label: 'Edit portfolio', desc: 'Homepage & featured', icon: Globe },
+  { href: '/admin/packs', label: 'Asset packs', desc: 'Production progress', icon: Layers },
   { href: '/admin/assets', label: 'Manage assets', desc: 'Browse the asset store', icon: Package },
 ];
 
 export default async function AdminDashboard() {
   const session = await getSession();
-  const d = await loadDashboard(session?.user?.id);
+  const [d, packsWorking, packSheets] = await Promise.all([
+    loadDashboard(session?.user?.id),
+    prisma.pack.count({ where: { stage: 'PRODUCTION', removedAt: null } }),
+    countByGroup(),
+  ]);
   const firstName = (session?.user?.name || 'there').split(' ')[0];
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -225,6 +232,13 @@ export default async function AdminDashboard() {
       sub: storageParts.join(' · '),
       icon: HardDrive,
       href: '/admin/store/settings',
+    },
+    {
+      label: 'Sheets to review',
+      value: packSheets.review,
+      sub: `${packsWorking} ${packsWorking === 1 ? 'pack' : 'packs'} in production`,
+      icon: Layers,
+      href: '/admin/packs/review',
     },
   ];
 

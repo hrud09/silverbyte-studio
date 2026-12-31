@@ -60,8 +60,8 @@ export async function PUT(request) {
     }
 
     if (typeof newPassword === 'string' && newPassword.length > 0) {
-      if (newPassword.length < 4) {
-        return apiError('New password must be at least 4 characters long.', 400);
+      if (newPassword.length < 12) {
+        return apiError('New password must be at least 12 characters long.', 400);
       }
       if (newPassword.length > 128) {
         return apiError('New password must be 128 characters or fewer.', 400);

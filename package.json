@@ -10,6 +10,7 @@
     "db:migrate": "npx prisma migrate dev",
     "db:seed": "node prisma/seed.js",
     "db:reset": "npx prisma migrate reset --force",
+    "admin:password": "node scripts/admin-password.mjs",
     "admin:link": "node scripts/admin-link.mjs",
     "analytics:reconcile": "node scripts/reconcile-analytics.mjs",
     "db:studio": "npx prisma studio",

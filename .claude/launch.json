@@ -15,9 +15,9 @@
       "runtimeExecutable": "python3",
       "runtimeArgs": [
         "scripts/serve.py",
-        "8765"
+        "8767"
       ],
-      "port": 8765
+      "port": 8767
     },
     {
       "name": "site-alt",

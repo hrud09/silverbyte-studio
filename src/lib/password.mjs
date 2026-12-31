@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
 export const DEFAULT_ADMIN_ID = 'admin';
+/** The old built-in password. Only used to warn accounts that still have it. Never assign it. */
 export const DEFAULT_ADMIN_PASSWORD = '1234';
 export const DEFAULT_ADMIN_EMAIL = 'admin@silverbytestudios.com';
 
@@ -47,10 +48,16 @@ export function validateAdminId(value) {
   return { valid: true, value: normalized };
 }
 
+/** First-time password from the environment. There is deliberately no built-in fallback. */
+function initialPasswordHash() {
+  const password = process.env.ADMIN_INITIAL_PASSWORD || '';
+  return password.length >= 12 ? hashPassword(password) : null;
+}
+
 /**
- * Ensures the studio has an initialized admin account with first-time credentials
- * (default ID "admin", default password "1234") without ever overwriting credentials
- * that have already been initialized or updated from the dashboard.
+ * Ensures an admin account exists without overwriting credentials already set.
+ * With no ADMIN_INITIAL_PASSWORD (12+ characters) the account has no password, so password
+ * sign-in stays closed until one is set with `npm run admin:password`.
  */
 export async function ensureDefaultAdminCredentials(prisma) {
   const existingAdmin = await prisma.user.findFirst({
@@ -64,30 +71,18 @@ export async function ensureDefaultAdminCredentials(prisma) {
         username: DEFAULT_ADMIN_ID,
         email: DEFAULT_ADMIN_EMAIL,
         name: 'Admin',
-        passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
+        passwordHash: initialPasswordHash(),
         role: 'ADMIN',
       },
     });
   }
 
-  if (!existingAdmin.username) {
-    return prisma.user.update({
-      where: { id: existingAdmin.id },
-      data: {
-        username: DEFAULT_ADMIN_ID,
-        passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
-      },
-    });
-  }
-
+  const data = {};
+  if (!existingAdmin.username) data.username = DEFAULT_ADMIN_ID;
   if (!existingAdmin.passwordHash) {
-    return prisma.user.update({
-      where: { id: existingAdmin.id },
-      data: {
-        passwordHash: hashPassword(DEFAULT_ADMIN_PASSWORD),
-      },
-    });
+    const passwordHash = initialPasswordHash();
+    if (passwordHash) data.passwordHash = passwordHash;
   }
-
-  return existingAdmin;
+  if (!Object.keys(data).length) return existingAdmin;
+  return prisma.user.update({ where: { id: existingAdmin.id }, data });
 }

@@ -192,3 +192,75 @@ model GameAsset {
   @@index([status, category, createdAt])
   @@index([status, pricing, createdAt])
 }
+
+/// Asset pack production, copied from the pack folders on the owner's Mac by Studio/sync.py.
+/// These rows are a read-only mirror: every sync replaces a pack's sheets and events.
+model Pack {
+  id        String    @id // folder name, e.g. "Field_Ledger_Farming_GUI_Complete"
+  title     String
+  stage     String    @default("OTHER") // PRODUCTION, LIVE, OTHER
+  version   String    @default("")
+  price     String    @default("")
+  itchUrl   String    @default("")
+  status    String    @default("")
+  nextStep  String    @default("")
+  total     Int       @default(0) // sprites in the manifest
+  verified  Int       @default(0)
+  syncedAt  DateTime  @default(now())
+  removedAt DateTime? // the folder is no longer on the Mac
+
+  sheets PackSheet[]
+  events PackEvent[]
+}
+
+model PackSheet {
+  id        String @id @default(uuid())
+  packId    String
+  pack      Pack   @relation(fields: [packId], references: [id], onDelete: Cascade)
+  sheetId   String // S01, S05A. Repeats between packs
+  position  Int    @default(0)
+  name      String @default("")
+  group     String // review, finish, artist, make, done
+  detail    String @default("")
+  count     Int    @default(0)
+  verified  Int    @default(0)
+  grid      String @default("")
+  objects   String @default("")
+  files     Json   @default("[]") // file names
+  revisions Json   @default("[]") // [{ rev, have, fingerprint, preview }], preview is a storage key or ""
+  history   Json   @default("[]") // [{ revision, date, tool, size }]
+
+  @@unique([packId, sheetId])
+  @@index([group])
+}
+
+model PackEvent {
+  id       String @id @default(uuid())
+  packId   String
+  pack     Pack   @relation(fields: [packId], references: [id], onDelete: Cascade)
+  position Int
+  source   String // studio, log
+  title    String
+  text     String @default("")
+
+  @@index([packId, source, position])
+}
+
+/// Previews confirmed to be in the private bucket. Kept apart from PackSheet, which each sync replaces.
+model PackPreview {
+  key       String   @id
+  packId    String
+  createdAt DateTime @default(now())
+
+  @@index([packId])
+}
+
+/// The Mac allowed to send pack updates. Only a digest of its key is stored.
+model StudioDevice {
+  id         String    @id @default(uuid())
+  digest     String    @unique
+  createdAt  DateTime  @default(now())
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+  onHold     Json      @default("[]") // [{ name, sprites, before }] from PACKS.md
+}
