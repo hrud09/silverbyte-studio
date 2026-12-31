@@ -198,7 +198,7 @@ model GameAsset {
 model Pack {
   id          String    @id // folder name, e.g. "Field_Ledger_Farming_GUI_Complete"
   title       String
-  stage       String    @default("OTHER") // PRODUCTION, LIVE, OTHER
+  stage       String    @default("OTHER") // PRODUCTION, LIVE, OTHER. NEW until the Mac has made the folder
   version     String    @default("")
   price       String    @default("")
   itchUrl     String    @default("")
@@ -209,6 +209,10 @@ model Pack {
   syncedAt    DateTime  @default(now())
   removedAt   DateTime? // the folder is no longer on the Mac
   gameAssetId String? // Assets Store entry made from this pack
+  steps       Json      @default("[]") // [{ key, label, state, detail }], worked out from the files on the Mac
+  docs        Json      @default("[]") // [{ key, title, text, mark, edit }], mark is the version an edit is based on
+  gallery     Json      @default("[]") // store images: [{ name, folder, view }], view is a storage key
+  library     Json      @default("[]") // images that can be attached to a prompt: [{ name, view }]
 
   sheets   PackSheet[]
   events   PackEvent[]
@@ -237,6 +241,8 @@ model PackSheet {
   files     Json   @default("[]") // file names
   revisions Json   @default("[]") // [{ rev, have, fingerprint, preview }], preview is a storage key or ""
   history   Json   @default("[]") // [{ revision, date, tool, size }]
+  versions  Json   @default("[]") // every revision: [{ rev, prompt, refs: [{ name, view, full }], raw, date, tool, size }]
+  plan      Json   @default("{}") // the row in Sheet_Plan.csv, for the editor. Empty when there is none
 
   @@unique([packId, sheetId])
   @@index([group])
@@ -278,8 +284,8 @@ model PackCommand {
   id         String    @id @default(uuid())
   packId     String
   pack       Pack      @relation(fields: [packId], references: [id], onDelete: Restrict)
-  sheetId    String
-  type       String // approve, request_changes, prepare, import
+  sheetId    String // empty for decisions about the whole pack
+  type       String // the list in src/lib/packCommands.js
   rev        Int       @default(0)
   data       Json      @default("{}")
   taskId     String?

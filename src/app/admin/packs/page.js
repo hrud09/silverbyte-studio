@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import prisma from '@/lib/db';
-import { countByGroup, getDevice } from '@/lib/packs';
+import { HEAVY, countByGroup, getDevice } from '@/lib/packs';
 import { formatNumber } from '@/lib/utils';
 import MacStatus from '@/components/admin/packs/MacStatus';
 import styles from '@/components/admin/packs/packs.module.css';
@@ -10,6 +10,7 @@ export const metadata = { title: 'Asset Packs' };
 
 function PackRow({ pack }) {
   const working = pack.stage === 'PRODUCTION';
+  const now = pack.steps.find((s) => ['now', 'problem'].includes(s.state));
   const pct = pack.total ? (pack.verified / pack.total) * 100 : 0;
   return (
     <Link href={`/admin/packs/${pack.id}`} className={styles.pack}>
@@ -24,14 +25,14 @@ function PackRow({ pack }) {
           <i style={{ width: `${pct}%` }} />
         </span>
       )}
-      {pack.nextStep && <span className={styles.packNext}>Next: {pack.nextStep}</span>}
+      {(pack.nextStep || now) && <span className={styles.packNext}>{now && <strong>{now.label}. </strong>}Next: {pack.nextStep || now.detail}</span>}
     </Link>
   );
 }
 
 export default async function PacksPage() {
   const [packs, counts, device] = await Promise.all([
-    prisma.pack.findMany({ where: { removedAt: null }, orderBy: { title: 'asc' } }),
+    prisma.pack.findMany({ where: { removedAt: null }, omit: { ...HEAVY, steps: false }, orderBy: { title: 'asc' } }),
     countByGroup(),
     getDevice(),
   ]);
@@ -52,7 +53,10 @@ export default async function PacksPage() {
           <h1 className={styles.title}>Asset Packs</h1>
           <p className={styles.muted}>Production progress from your Mac</p>
         </div>
-        <MacStatus device={device} />
+        <div className={styles.group}>
+          <MacStatus device={device} />
+          {packs.length > 0 && <Link href="/admin/packs/new" className="btn btn-primary">New pack</Link>}
+        </div>
       </header>
 
       {packs.length === 0 ? (
@@ -71,6 +75,7 @@ export default async function PacksPage() {
             <div className={styles.stat}>To generate<strong>{counts.make}</strong></div>
             <div className={styles.stat}>Live packs<strong>{by('LIVE').length}</strong></div>
           </div>
+          {section('Being created', by('NEW'))}
           {section('In production', by('PRODUCTION'))}
           {section('Live', by('LIVE'))}
           {section('Other', by('OTHER'))}

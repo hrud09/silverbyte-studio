@@ -55,7 +55,7 @@ export default function SheetBrowser({ sheets, groups, initialGroup = '', artist
           {shown.length} {shown.length === 1 ? 'sheet' : 'sheets'}
         </h2>
         {shown.map((s) => {
-          const row = <SheetRow key={s.sheetId} sheet={s} sub={`${s.count} ${s.count === 1 ? 'sprite' : 'sprites'}`} />;
+          const row = <SheetRow key={s.sheetId} sheet={s} sub={s.sub} />;
           if (!picking) return row;
           return (
             <div key={s.sheetId} className={styles.pick}>

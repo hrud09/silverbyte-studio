@@ -17,7 +17,7 @@ export default async function ReviewPage() {
   const [sheets, device, notices, queued] = await Promise.all([
     prisma.packSheet.findMany({
       where: { group: { in: SECTIONS.map(([g]) => g) }, pack: { removedAt: null } },
-      include: { pack: { select: { title: true } } },
+      select: { id: true, packId: true, sheetId: true, name: true, group: true, detail: true, pack: { select: { title: true } } },
       orderBy: [{ packId: 'asc' }, { position: 'asc' }],
     }),
     getDevice(),

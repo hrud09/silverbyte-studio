@@ -5,6 +5,7 @@ import { commandsChanged } from '@/lib/commandCache';
 import { cancelCommand, queueCommand } from '@/lib/packCommands';
 import { StudioError, runAction } from '@/lib/studioError';
 import * as tasks from '@/lib/tasks';
+import * as plans from '@/lib/packPlans';
 import * as artists from '@/lib/artists';
 import { createStoreDraft } from '@/lib/storeDraft';
 import { revalidateAssetsStore } from '@/lib/revalidate';
@@ -41,8 +42,9 @@ const actions = {
   },
   async prepare(body) {
     const { sheet, task } = await getSheet(body);
-    if (task || !sheet.grid || (sheet.macGroup || sheet.group) === 'done') throw new StudioError('This sheet does not need a brief');
-    await queueCommand(prisma, { type: 'prepare', packId: sheet.packId, sheetId: sheet.sheetId, rev: sheet.rev });
+    if (task || !sheet.grid || (sheet.macGroup || sheet.group) === 'done') throw new StudioError('This sheet does not need a prompt');
+    const fix = String(body.fix || '').trim().slice(0, 2000);
+    await queueCommand(prisma, { type: 'prepare', packId: sheet.packId, sheetId: sheet.sheetId, rev: sheet.rev, data: { fix } });
     commandsChanged();
   },
   async import(body) {
@@ -58,6 +60,17 @@ const actions = {
     commandsChanged();
   },
   cancelDecision: (body) => cancelCommand(String(body.id)),
+  async dismissDecision(body) {
+    await prisma.packCommand.updateMany({ where: { id: String(body.id), state: 'FAILED' }, data: { state: 'CANCELLED' } });
+  },
+
+  newPack: plans.createPack,
+  dropNewPack: plans.dropNewPack,
+  saveDoc: plans.saveDoc,
+  approveBrief: plans.approveBrief,
+  saveSheet: plans.saveSheet,
+  removeSheet: plans.removeSheet,
+  approveStyle: plans.approveStyle,
 
   assign: tasks.assignSheets,
   edit: async (body) => tasks.editTask(await tasks.getTask(body.taskId), body),

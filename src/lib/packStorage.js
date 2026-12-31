@@ -36,10 +36,13 @@ function getClient() {
   return client;
 }
 
+const TYPES = { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp' };
+const typeOf = (key) => TYPES[key.split('.').pop()] || 'application/octet-stream';
+
 export function previewUploadUrl(key) {
   return getSignedUrl(
     getClient(),
-    new PutObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key, ContentType: 'image/png' }),
+    new PutObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key, ContentType: typeOf(key) }),
     { expiresIn: UPLOAD_SECONDS }
   );
 }
@@ -47,7 +50,7 @@ export function previewUploadUrl(key) {
 export function previewViewUrl(key) {
   return getSignedUrl(
     getClient(),
-    new GetObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key, ResponseContentType: 'image/png' }),
+    new GetObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key, ResponseContentType: typeOf(key) }),
     { expiresIn: VIEW_SECONDS }
   );
 }

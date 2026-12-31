@@ -3,12 +3,11 @@
 import { useState } from 'react';
 import { TASK_STATUS, dueText, isLate, money, showDay } from '@/lib/taskRules';
 import AssignForm from './AssignForm';
+import MakeSheet from './MakeSheet';
 import Refresh from './Refresh';
+import { DECISION, macNote, tag } from './decisions';
 import { useAction } from './useAction';
 import styles from './packs.module.css';
-
-const tag = (rev) => `r${String(rev).padStart(2, '0')}`;
-const DECISION = { approve: 'Approve', request_changes: 'Request changes', prepare: 'Prepare the brief', import: 'Import and cut' };
 
 function Note({ label, button, onSend, busy, placeholder, danger }) {
   const [open, setOpen] = useState(false);
@@ -49,7 +48,7 @@ function TaskTerms({ task, run, busy }) {
 }
 
 /** The next thing the owner can do with a sheet. */
-export default function SheetActions({ sheet, task, command, lastFailure, artists, today, macOnline }) {
+export default function SheetActions({ sheet, task, command, lastFailure, artists, today, macOnline, canUpload }) {
   const [run, busy] = useAction();
   const at = { packId: sheet.packId, sheetId: sheet.sheetId };
 
@@ -59,7 +58,7 @@ export default function SheetActions({ sheet, task, command, lastFailure, artist
         <Refresh />
         <h2>{DECISION[command.type]}: {command.state === 'RUNNING' ? 'your Mac is working on it' : 'waiting for your Mac'}</h2>
         <p className={styles.note}>
-          {command.state === 'RUNNING' ? 'This page updates when it finishes.' : macOnline ? 'It usually starts within a minute.' : 'Your Mac is offline. This runs when Studio is open on it again.'}
+          {macNote(command.state, macOnline)}
         </p>
         {command.state === 'PENDING' && (
           <div><button type="button" className="btn btn-secondary" disabled={busy} onClick={() => run('cancelDecision', { id: command.id }, 'Cancelled')}>Cancel</button></div>
@@ -71,8 +70,9 @@ export default function SheetActions({ sheet, task, command, lastFailure, artist
   const latest = sheet.revisions[0];
   const reviewable = sheet.macGroup === 'review' && (!task || task.status === 'CUT');
   // Staged art the owner may approve. A freelancer task must use the newest cut.
-  const ready = reviewable ? sheet.revisions.filter((r) => r.fingerprint && r.have === sheet.count && (!task || r.rev === sheet.rev)) : [];
-  const canChange = task ? ['SUBMITTED', 'CUT'].includes(task.status) : ['review', 'finish'].includes(sheet.macGroup) && Boolean(latest);
+  const ready = reviewable && !sheet.style ? sheet.revisions.filter((r) => r.fingerprint && r.have === sheet.count && (!task || r.rev === sheet.rev)) : [];
+  const canChange = task ? ['SUBMITTED', 'CUT'].includes(task.status) : ['review', 'finish'].includes(sheet.macGroup) && Boolean(latest || sheet.rev);
+  const styleArt = sheet.style && sheet.macGroup === 'review' ? sheet.styleArt : null;
   const failure = lastFailure && (
     <div className={styles.alert} role="alert">
       <strong>{DECISION[lastFailure.type]} did not work</strong>
@@ -113,6 +113,17 @@ export default function SheetActions({ sheet, task, command, lastFailure, artist
       {(ready.length > 0 || canChange) && (
         <section className={`${styles.panel} ${styles.pad}`}>
           <h2>Your decision</h2>
+          {styleArt && (
+            <>
+              <p className={styles.note}>Approving locks the prompt style and attaches this image to every planned sheet that has no reference yet.</p>
+              <button
+                type="button" className="btn btn-primary" disabled={busy}
+                onClick={() => window.confirm(`Approve ${tag(styleArt.rev)} as the style for this pack?`) && run('approveStyle', { packId: sheet.packId, rev: styleArt.rev, raw: styleArt.raw }, 'Approval sent to your Mac')}
+              >
+                Approve style {tag(styleArt.rev)}
+              </button>
+            </>
+          )}
           {ready.length > 0 && <p className={styles.note}>Check every state first. Approving exports the sprites on your Mac{task ? ` and accepts ${task.artistName}'s work` : ''}.</p>}
           {ready.map((r) => (
             <button
@@ -125,7 +136,7 @@ export default function SheetActions({ sheet, task, command, lastFailure, artist
               Approve {tag(r.rev)}
             </button>
           ))}
-          {!ready.length && !task && <p className={styles.note}>Claude or Codex must finish the files before you can approve this sheet.</p>}
+          {!ready.length && !styleArt && !task && <p className={styles.note}>Claude or Codex must finish the files before you can approve this sheet.</p>}
           {canChange && (
             <Note
               label="Request changes" button="Send" busy={busy}
@@ -135,16 +146,16 @@ export default function SheetActions({ sheet, task, command, lastFailure, artist
           )}
         </section>
       )}
+      {!task && sheet.macGroup !== 'done' && sheet.grid && (
+        <MakeSheet key={sheet.prompt} packId={sheet.packId} sheetId={sheet.sheetId} rev={sheet.rev} prompt={sheet.prompt} refs={sheet.refs} style={sheet.style} canUpload={canUpload} />
+      )}
       {!task && sheet.macGroup !== 'done' && (
         <section className={`${styles.panel} ${styles.pad}`}>
           <h2>Assign to a freelancer</h2>
           {sheet.prompt ? (
             <AssignForm packId={sheet.packId} sheetIds={[sheet.sheetId]} artists={artists} today={today} prompt={sheet.prompt} />
           ) : sheet.grid ? (
-            <>
-              <p className={styles.note}>This sheet has no brief for its next version yet. Your Mac can prepare one from the pack plan.</p>
-              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => run('prepare', at, 'Sent to your Mac')}>Prepare the brief</button>
-            </>
+            <p className={styles.note}>Prepare the prompt first.</p>
           ) : (
             <p className={styles.note}>This sheet is made from other art, so there is nothing to assign.</p>
           )}

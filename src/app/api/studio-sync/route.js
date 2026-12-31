@@ -1,6 +1,6 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
-import { requireDevice, packId, InvalidSync } from '@/lib/packs';
+import { requireDevice, packId, InvalidSync, SYNC_FORMAT } from '@/lib/packs';
 import { sendReminders } from '@/lib/tasks';
 import { isPackStorageConfigured } from '@/lib/packStorage';
 
@@ -21,10 +21,10 @@ export async function POST(request) {
     }));
     await prisma.$transaction([
       prisma.studioDevice.update({ where: { id: device.id }, data: { lastSeenAt: new Date(), onHold } }),
-      prisma.pack.updateMany({ where: { id: { notIn: ids }, removedAt: null }, data: { removedAt: new Date() } }),
+      prisma.pack.updateMany({ where: { id: { notIn: ids }, removedAt: null, stage: { not: 'NEW' } }, data: { removedAt: new Date() } }),
     ]);
     await sendReminders();
-    return apiResponse({ previews: isPackStorageConfigured() });
+    return apiResponse({ previews: isPackStorageConfigured(), format: SYNC_FORMAT });
   } catch (error) {
     if (error instanceof InvalidSync || error instanceof SyntaxError) return apiError(error.message, 400);
     console.error('Studio check-in failed:', error);

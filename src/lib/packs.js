@@ -81,6 +81,26 @@ function itchLink(value) {
 export const previewKey = (pack, sheet, rev, sha) =>
   `packs/${pack}/${sheet}/r${String(rev).padStart(2, '0')}-${sha}.png`;
 
+/** What this website keeps about a pack. Raise it when a field is added, so the Mac sends every pack again. */
+export const SYNC_FORMAT = 2;
+
+const isSha = (value) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
+const viewKey = (pack, sha) => (isSha(sha) ? `packs/${pack}/views/${sha}.webp` : '');
+const fullKey = (pack, r) => (isSha(r?.sha) && ['png', 'jpg', 'webp'].includes(r.ext) ? `packs/${pack}/refs/${r.sha}.${r.ext}` : '');
+const STEP_STATES = ['done', 'now', 'todo', 'unknown', 'problem'];
+
+function readPlan(p) {
+  if (!p || typeof p !== 'object') return {};
+  const short = Object.fromEntries(['category', 'columns', 'rows', 'cell', 'background', 'family', 'width', 'height'].map((k) => [k, text(p[k], 200)]));
+  return {
+    ...short,
+    notes: text(p.notes, 4000),
+    mark: text(p.mark, 64),
+    refs: list(p.refs, 20).map((r) => text(r, 400)).filter(Boolean),
+    items: list(p.items, 100).map((i) => ({ name: text(i?.name, 80), text: text(i?.text, 1000) })),
+  };
+}
+
 export function readSnapshot(body) {
   const id = packId(body?.id);
   const pack = {
@@ -93,6 +113,12 @@ export function readSnapshot(body) {
     nextStep: text(body.nextStep, 1000),
     total: whole(body.total),
     verified: whole(body.verified),
+    steps: list(body.steps, 20).map((s) => ({
+      key: text(s?.key, 20), label: text(s?.label, 40), detail: text(s?.detail, 300), state: STEP_STATES.includes(s?.state) ? s.state : 'todo',
+    })),
+    docs: list(body.docs, 40).map((d) => ({ key: text(d?.key, 40), title: text(d?.title, 120), text: text(d?.text, 60000), mark: text(d?.mark, 64), edit: d?.edit === true })),
+    gallery: list(body.gallery, 60).map((g) => ({ name: text(g?.name, 200), folder: text(g?.folder, 80), view: viewKey(id, g?.view) })),
+    library: list(body.library, 1000).map((l) => ({ name: text(l?.name, 200), view: viewKey(id, l?.view) })),
   };
   const seen = new Set();
   const sheets = list(body.sheets, 2000).map((s, position) => {
@@ -134,6 +160,16 @@ export function readSnapshot(body) {
         tool: text(h?.tool, 60),
         size: text(h?.size, 40),
       })),
+      versions: list(s.versions, 100).map((v) => ({
+        rev: whole(v?.rev),
+        prompt: text(v?.prompt, 60000),
+        refs: list(v?.refs, 20).map((r) => ({ name: text(r?.name, 200), view: viewKey(id, r?.view), full: fullKey(id, r) })),
+        raw: viewKey(id, v?.raw),
+        date: text(v?.date, 40),
+        tool: text(v?.tool, 60),
+        size: text(v?.size, 40),
+      })),
+      plan: readPlan(s.plan),
     };
   });
   const events = ['studio', 'log'].flatMap((source) =>
@@ -164,16 +200,34 @@ export async function saveSnapshot({ id, pack, sheets, events }) {
 
 /** Preview keys this pack refers to that are not in storage yet. */
 export async function missingPreviews(id) {
-  const [sheets, stored] = await Promise.all([
-    prisma.packSheet.findMany({ where: { packId: id }, select: { revisions: true, refs: true }, orderBy: { position: 'asc' } }),
+  const [pack, sheets, stored] = await Promise.all([
+    prisma.pack.findUnique({ where: { id }, select: { gallery: true, library: true } }),
+    prisma.packSheet.findMany({ where: { packId: id }, select: { revisions: true, refs: true, versions: true }, orderBy: { position: 'asc' } }),
     prisma.packPreview.findMany({ where: { packId: id }, select: { key: true } }),
   ]);
   const have = new Set(stored.map((p) => p.key));
-  const wanted = sheets.flatMap((s) => [...s.revisions.map((r) => r.preview), ...s.refs]);
+  // Art waiting for a decision comes first. Older history follows.
+  const wanted = [
+    ...sheets.flatMap((s) => [...s.revisions.map((r) => r.preview), ...s.refs]),
+    ...sheets.flatMap((s) => s.versions.flatMap((v) => [v.raw, ...v.refs.flatMap((r) => [r.view, r.full])])),
+    ...[...(pack?.gallery || []), ...(pack?.library || [])].map((f) => f.view),
+  ];
   return [...new Set(wanted)].filter((key) => key && !have.has(key));
 }
 
 /* ---------- Reading for the admin pages ---------- */
+/** Fields too large to load for lists. */
+export const HEAVY = { steps: true, docs: true, gallery: true, library: true };
+
+export const artUrl = (key) => (key ? `/api/admin/packs/preview?key=${encodeURIComponent(key)}` : '');
+
+/** Turn storage keys into links, leaving out files that have not reached storage yet. */
+export async function artLinks(keys) {
+  const found = await prisma.packPreview.findMany({ where: { key: { in: [...new Set(keys)].filter(Boolean) } }, select: { key: true } });
+  const have = new Set(found.map((f) => f.key));
+  return (key) => (have.has(key) ? artUrl(key) : '');
+}
+
 export async function countByGroup(where = {}) {
   const found = await prisma.packSheet.groupBy({
     by: ['group'],

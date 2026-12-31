@@ -1,13 +1,11 @@
 import Link from 'next/link';
 import { formatRelativeTime } from '@/lib/utils';
+import { macIsOnline } from '@/lib/macOnline';
 import styles from './packs.module.css';
-
-// Studio checks in at least every 30 minutes while it is running.
-const ONLINE_MS = 40 * 60 * 1000;
 
 export default function MacStatus({ device }) {
   const seen = device?.lastSeenAt;
-  const online = seen && new Date() - new Date(seen) < ONLINE_MS;
+  const online = macIsOnline(device);
   const label = !device
     ? 'Connect your Mac'
     : !seen

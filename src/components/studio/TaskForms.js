@@ -3,12 +3,12 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/components/admin/ToastContext';
+import { sendParts } from '@/components/admin/packs/sendParts';
 import { useAction } from '@/components/admin/packs/useAction';
 import ui from '@/components/admin/packs/packs.module.css';
 import styles from './portal.module.css';
 
 const API = '/api/studio/actions';
-const PART = 3_000_000; // keep in step with src/app/api/studio/upload/route.js
 
 export function CopyBrief({ text }) {
   const { toast } = useToast();
@@ -69,16 +69,8 @@ export function UploadArt({ taskId }) {
   }
   async function submit(e) {
     e.preventDefault();
-    const parts = Math.ceil(file.size / PART);
-    const upload = crypto.randomUUID();
     try {
-      if (file.size > 20_000_000) throw new Error('Use a PNG under 20 MB');
-      for (let part = 0; part < parts; part += 1) {
-        setProgress(Math.round((part / parts) * 100));
-        const res = await fetch(`/api/studio/upload?task=${taskId}&upload=${upload}&part=${part}&parts=${parts}`, { method: 'POST', body: file.slice(part * PART, (part + 1) * PART) });
-        const json = await res.json().catch(() => null);
-        if (!json?.success) throw new Error(json?.error || 'The upload failed. Try again');
-      }
+      await sendParts(`/api/studio/upload?task=${taskId}`, file, setProgress);
       toast.success('Submitted for review');
       router.refresh();
     } catch (error) {

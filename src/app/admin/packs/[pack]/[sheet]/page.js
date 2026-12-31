@@ -5,7 +5,10 @@ import prisma from '@/lib/db';
 import { OPEN, TASK_STATUS, money, today } from '@/lib/taskRules';
 import SheetActions from '@/components/admin/packs/SheetActions';
 import TaskRoom from '@/components/admin/packs/TaskRoom';
-import { GROUPS, assignableArtists, getDevice, niceName } from '@/lib/packs';
+import { GROUPS, artLinks, assignableArtists, getDevice, niceName } from '@/lib/packs';
+import { isPackStorageConfigured } from '@/lib/packStorage';
+import { macIsOnline } from '@/lib/macOnline';
+import VersionHistory from '@/components/admin/packs/VersionHistory';
 import MacStatus from '@/components/admin/packs/MacStatus';
 import SheetViewer from '@/components/admin/packs/SheetViewer';
 import styles from '@/components/admin/packs/packs.module.css';
@@ -47,16 +50,23 @@ export default async function SheetPage({ params }) {
   const earlier = tasks.filter((t) => t !== task);
   const [decision] = decisions;
   const command = decision && ['PENDING', 'RUNNING'].includes(decision.state) ? decision : null;
-  const macOnline = Boolean(device?.lastSeenAt) && new Date() - device.lastSeenAt < 40 * 60 * 1000;
+  const macOnline = macIsOnline(device);
 
-  const keys = sheet.revisions.map((r) => r.preview).filter(Boolean);
-  const stored = new Set(
-    (await prisma.packPreview.findMany({ where: { key: { in: keys } }, select: { key: true } })).map((p) => p.key)
-  );
+  const link = await artLinks([
+    ...sheet.revisions.map((r) => r.preview), ...sheet.refs, ...sheet.versions.flatMap((v) => [v.raw, ...v.refs.flatMap((r) => [r.view, r.full])]),
+  ]);
+  const versions = sheet.versions.map((v) => ({
+    ...v, hasArt: Boolean(v.raw), raw: link(v.raw), refs: v.refs.map((r) => ({ name: r.name, view: link(r.view), full: link(r.full) })),
+  }));
+  // The style test has no sprites in the manifest. It is judged from the original art.
+  const style = sheet.sheetId === 'S00' && !sheet.files.length;
+  const styleArt = style ? sheet.versions.find((v) => v.raw && v.rev === sheet.rev) : null;
+  const refInfo = new Map(sheet.versions.flatMap((v) => v.refs.map((r) => [r.full, r])));
+  const editable = sheet.plan.mark && sheet.macGroup !== 'done' && !task;
   const revisions = sheet.revisions.map((r) => ({
     rev: r.rev,
     have: r.have,
-    url: stored.has(r.preview) ? `/api/admin/packs/preview?key=${encodeURIComponent(r.preview)}` : '',
+    url: link(r.preview),
   }));
 
   return (
@@ -66,16 +76,19 @@ export default async function SheetPage({ params }) {
           <Link href={`/admin/packs/${pack}`} className={styles.back}><ChevronLeft size={15} /> {sheet.pack.title}</Link>
           <h1 className={styles.title}>{sheet.sheetId} · {niceName(sheet.name)}</h1>
           <p className={styles.muted}>
-            {sheet.count} {sheet.count === 1 ? 'sprite' : 'sprites'}{sheet.grid ? `, ${sheet.grid} grid` : ''}
+            {sheet.count} {sheet.files.length ? 'sprite' : 'object'}{sheet.count === 1 ? '' : 's'}{sheet.grid ? `, ${sheet.grid} grid` : ''}
           </p>
         </div>
-        <MacStatus device={device} />
+        <div className={styles.group}>
+          <MacStatus device={device} />
+          {editable && <Link href={`/admin/packs/${pack}/${sheet.sheetId}/plan`} className="btn btn-secondary btn-sm">Edit plan</Link>}
+        </div>
       </header>
 
       <div className={styles.work}>
         {revisions.length ? (
           <SheetViewer sheetId={sheet.sheetId} count={sheet.count} revisions={revisions} />
-        ) : !task?.submissions.length && (
+        ) : !task?.submissions.length && !versions.some((v) => v.hasArt) && (
           <section className={`${styles.panel} ${styles.pad}`}>
             <h2>No preview</h2>
             <p className={styles.note}>
@@ -90,7 +103,9 @@ export default async function SheetPage({ params }) {
           </section>
           <SheetActions
             sheet={{
-              packId: pack, sheetId: sheet.sheetId, count: sheet.count, rev: sheet.rev, grid: sheet.grid, prompt: sheet.prompt,
+              packId: pack, sheetId: sheet.sheetId, count: sheet.count, rev: sheet.rev, grid: sheet.grid, prompt: sheet.prompt, style,
+              styleArt: styleArt && { rev: styleArt.rev, raw: styleArt.raw },
+              refs: sheet.refs.map((key, i) => ({ name: refInfo.get(key)?.name || `Reference ${i + 1}`, view: link(refInfo.get(key)?.view) || link(key), full: link(key) })),
               macGroup: sheet.macGroup || sheet.group, revisions: sheet.revisions,
             }}
             task={task && { id: task.id, status: task.status, fee: task.fee, due: task.due, askedDue: task.askedDue, askedWhy: task.askedWhy, artistName: task.artist.name }}
@@ -99,23 +114,20 @@ export default async function SheetPage({ params }) {
             artists={artists}
             today={today()}
             macOnline={macOnline}
+            canUpload={isPackStorageConfigured()}
           />
-          {decision?.type === 'import' && decision.state === 'DONE' && <Fold title="Cut report">{decision.result}</Fold>}
+          {decision?.type === 'import' && decision.state === 'DONE' && <Fold title="Last import">{decision.result}</Fold>}
           {earlier.length > 0 && (
             <Fold title={`Earlier tasks (${earlier.length})`}>
               {earlier.map((t) => `${t.artist.name}: ${TASK_STATUS[t.status].studio}, ${money(t.fee)}${t.feedback ? `\n${t.feedback}` : ''}`).join('\n\n')}
             </Fold>
           )}
           {sheet.objects && <Fold title="Object list">{sheet.objects}</Fold>}
-          <Fold title={`File names (${sheet.files.length})`}>{sheet.files.join('\n')}</Fold>
-          {sheet.history.length > 0 && (
-            <Fold title={`Imported sheets (${sheet.history.length})`}>
-              {sheet.history.map((h) => [h.revision, h.date, h.tool, h.size].filter(Boolean).join(' · ')).join('\n')}
-            </Fold>
-          )}
+          {sheet.files.length > 0 && <Fold title={`File names (${sheet.files.length})`}>{sheet.files.join('\n')}</Fold>}
         </aside>
+        <div className={styles.stack}>
+        {versions.length > 0 && <VersionHistory sheetId={sheet.sheetId} versions={versions} />}
         {task && (
-          <div className={styles.stack}>
           <TaskRoom
             key={task.id}
             taskId={task.id}
@@ -126,8 +138,8 @@ export default async function SheetPage({ params }) {
             api="/api/admin/packs/actions"
             fileUrl="/api/admin/packs/submission?id="
           />
-          </div>
         )}
+        </div>
       </div>
     </div>
   );
