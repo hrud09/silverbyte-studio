@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { GROUPS, getDevice, niceName } from '@/lib/packs';
 import MacStatus from '@/components/admin/packs/MacStatus';
+import Notices from '@/components/admin/packs/Notices';
 import SheetRow from '@/components/admin/packs/SheetRow';
 import styles from '@/components/admin/packs/packs.module.css';
 
@@ -13,23 +14,29 @@ const SECTIONS = [
 ];
 
 export default async function ReviewPage() {
-  const [sheets, device] = await Promise.all([
+  const [sheets, device, notices, queued] = await Promise.all([
     prisma.packSheet.findMany({
       where: { group: { in: SECTIONS.map(([g]) => g) }, pack: { removedAt: null } },
       include: { pack: { select: { title: true } } },
       orderBy: [{ packId: 'asc' }, { position: 'asc' }],
     }),
     getDevice(),
+    prisma.studioNotice.findMany({ where: { artistId: null, readAt: null }, orderBy: { createdAt: 'desc' }, take: 30 }),
+    prisma.packCommand.count({ where: { state: 'PENDING' } }),
   ]);
   return (
     <div className={styles.page}>
       <header className={styles.head}>
         <div>
           <h1 className={styles.title}>Review queue</h1>
-          <p className={styles.muted}>Look here, then approve in Silver Byte Studio on your Mac</p>
+          <p className={styles.muted}>Open a sheet to approve it or ask for changes</p>
         </div>
         <MacStatus device={device} />
       </header>
+      {queued > 0 && <p className={styles.note}>{queued} {queued === 1 ? 'decision is' : 'decisions are'} waiting for your Mac.</p>}
+      {notices.length > 0 && (
+        <Notices api="/api/admin/packs/actions" notices={notices.map((n) => ({ id: n.id, text: n.text, link: n.link, at: n.createdAt.toISOString() }))} />
+      )}
       {SECTIONS.map(([group, empty]) => {
         const list = sheets.filter((s) => s.group === group);
         return (

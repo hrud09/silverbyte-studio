@@ -7,7 +7,9 @@ DB_URL="${DATABASE_URL:-${DATABASE_URL_UNPOOLED:-${POSTGRES_URL_NON_POOLING:-${P
 npx prisma generate
 
 if [ -n "$DB_URL" ]; then
-  npx prisma db push --accept-data-loss
+  # No --accept-data-loss: a schema change that would delete data must stop the deploy, not run.
+  # The live site keeps serving the previous version when that happens.
+  npx prisma db push
   npx prisma db seed
 elif [ "${VERCEL_ENV:-}" = "production" ]; then
   echo "ERROR: DATABASE_URL is not set for this Production deployment." >&2

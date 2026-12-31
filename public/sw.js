@@ -37,11 +37,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never intercept API calls, APK/file downloads, or admin routes
+  // Never intercept API calls, APK/file downloads, admin or freelancer pages
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/d/') ||
-    url.pathname.startsWith('/admin')
+    url.pathname.startsWith('/admin') ||
+    url.pathname === '/studio' ||
+    url.pathname.startsWith('/studio/')
   ) {
     return;
   }

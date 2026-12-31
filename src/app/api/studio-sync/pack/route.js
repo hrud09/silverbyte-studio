@@ -1,4 +1,5 @@
 import { apiResponse, apiError } from '@/lib/utils';
+import { settleLocalApprovals } from '@/lib/tasks';
 import { requireDevice, readSnapshot, saveSnapshot, InvalidSync } from '@/lib/packs';
 
 export const dynamic = 'force-dynamic';
@@ -7,7 +8,9 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   try {
     if (!(await requireDevice(request))) return apiError('This Mac is not connected', 401);
-    await saveSnapshot(readSnapshot(await request.json()));
+    const snapshot = readSnapshot(await request.json());
+    await saveSnapshot(snapshot);
+    await settleLocalApprovals(snapshot);
     return apiResponse({});
   } catch (error) {
     if (error instanceof InvalidSync || error instanceof SyntaxError) return apiError(error.message, 400);

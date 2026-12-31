@@ -1,6 +1,7 @@
 import prisma from '@/lib/db';
 import { apiResponse, apiError } from '@/lib/utils';
 import { requireDevice, packId, InvalidSync } from '@/lib/packs';
+import { sendReminders } from '@/lib/tasks';
 import { isPackStorageConfigured } from '@/lib/packStorage';
 
 export const dynamic = 'force-dynamic';
@@ -22,6 +23,7 @@ export async function POST(request) {
       prisma.studioDevice.update({ where: { id: device.id }, data: { lastSeenAt: new Date(), onHold } }),
       prisma.pack.updateMany({ where: { id: { notIn: ids }, removedAt: null }, data: { removedAt: new Date() } }),
     ]);
+    await sendReminders();
     return apiResponse({ previews: isPackStorageConfigured() });
   } catch (error) {
     if (error instanceof InvalidSync || error instanceof SyntaxError) return apiError(error.message, 400);

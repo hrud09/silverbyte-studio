@@ -4,7 +4,7 @@
  * Separate from r2Storage.js on purpose: everything in that bucket has a permanent public URL.
  * This bucket must have no public access. Files are only reachable through links that expire.
  */
-import { S3Client, HeadObjectCommand, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, HeadObjectCommand, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const env = (name) => (process.env[name] || '').trim();
@@ -52,6 +52,22 @@ export function previewViewUrl(key) {
   );
 }
 
+/** Freelancer uploads arrive through this server, so the bucket needs no browser access rules. */
+export async function putPrivate(key, body, contentType = 'application/octet-stream') {
+  await getClient().send(
+    new PutObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key, Body: body, ContentLength: body.length, ContentType: contentType })
+  );
+}
+
+export async function readPrivate(key) {
+  const found = await getClient().send(new GetObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key }));
+  return Buffer.from(await found.Body.transformToByteArray());
+}
+
+export async function deletePrivate(key) {
+  await getClient().send(new DeleteObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key }));
+}
+
 export async function previewExists(key) {
   try {
     const found = await getClient().send(new HeadObjectCommand({ Bucket: env('R2_PRIVATE_BUCKET'), Key: key }));
@@ -60,4 +76,12 @@ export async function previewExists(key) {
     if (error?.$metadata?.httpStatusCode === 404) return false;
     throw error;
   }
+}
+
+/** Send someone who is allowed to see a file to a link that expires in minutes. */
+export async function privateRedirect(key) {
+  return new Response(null, {
+    status: 302,
+    headers: { Location: await previewViewUrl(key), 'Cache-Control': 'private, no-store', 'Referrer-Policy': 'no-referrer' },
+  });
 }

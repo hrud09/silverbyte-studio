@@ -40,6 +40,8 @@ const SEGMENT_LABELS = {
   packs: 'Asset Packs',
   review: 'Review queue',
   connect: 'Mac connection',
+  artists: 'Freelancers',
+  payments: 'Payments',
 };
 
 export default function AdminHeader({

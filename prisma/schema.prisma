@@ -29,43 +29,43 @@ model Category {
 }
 
 model App {
-  id               String   @id @default(uuid())
-  slug             String   @unique
-  name             String
-  packageId        String   @unique // e.g., com.silverbyte.fileman
-  shortDescription String
-  fullDescription  String   @default("")
-  developerType    String   @default("SILVER_BYTE") // SILVER_BYTE ("From Silver Byte Studios"), OTHER ("From Other Developers")
-  developerName    String   @default("Silver Byte Studios")
-  developerWebsite String?  // Developer's portfolio, website, or profile
-  developerEmail   String?  // Developer's contact/support email
-  developerDetails String?  // Bio, credits, or notes about other developer
-  appType          String   @default("NORMAL") // NORMAL ("Normal Apps"), MOD ("Mod Apps")
-  modDetails       String?  // Highlighted features/modifications of modded apps
-  categoryId       String?
-  category         Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  tags             String   @default("") // comma-separated
-  status           String   @default("DRAFT") // PUBLISHED, DRAFT, ARCHIVED
-  featured         Boolean  @default(false)
-  featuredOrder    Int      @default(0)
-  showInPortfolio  Boolean  @default(true) // Auto-list on the portfolio site while PUBLISHED
-  website          String?
-  privacyPolicyUrl String?
+  id                     String    @id @default(uuid())
+  slug                   String    @unique
+  name                   String
+  packageId              String    @unique // e.g., com.silverbyte.fileman
+  shortDescription       String
+  fullDescription        String    @default("")
+  developerType          String    @default("SILVER_BYTE") // SILVER_BYTE ("From Silver Byte Studios"), OTHER ("From Other Developers")
+  developerName          String    @default("Silver Byte Studios")
+  developerWebsite       String? // Developer's portfolio, website, or profile
+  developerEmail         String? // Developer's contact/support email
+  developerDetails       String? // Bio, credits, or notes about other developer
+  appType                String    @default("NORMAL") // NORMAL ("Normal Apps"), MOD ("Mod Apps")
+  modDetails             String? // Highlighted features/modifications of modded apps
+  categoryId             String?
+  category               Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  tags                   String    @default("") // comma-separated
+  status                 String    @default("DRAFT") // PUBLISHED, DRAFT, ARCHIVED
+  featured               Boolean   @default(false)
+  featuredOrder          Int       @default(0)
+  showInPortfolio        Boolean   @default(true) // Auto-list on the portfolio site while PUBLISHED
+  website                String?
+  privacyPolicyUrl       String?
   /// Uploaded privacy policy, served publicly at /legal/privacy/<slug> and listed in the Legal Center.
   privacyPolicyContent   String?
   privacyPolicyFormat    String    @default("markdown") // markdown, html, text
   privacyPolicyUpdatedAt DateTime?
-  supportUrl       String?
-  playStoreUrl     String?  // Direct Play Store app test link (Android closed/open testing)
-  playStoreWebUrl  String?  // Play Store web opt-in test link (Join on Web)
-  webAppUrl        String?  // Live Web version / Web App test link
-  isTesting        Boolean  @default(false)
-  testingTrack     String   @default("") // e.g., CLOSED_TESTING, OPEN_TESTING, INTERNAL_TESTING, BETA
-  testingInstructions String @default("") // Guide and instructions for testers
-  downloads        Int      @default(0)
-  pageViews        Int      @default(0)
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
+  supportUrl             String?
+  playStoreUrl           String? // Direct Play Store app test link (Android closed/open testing)
+  playStoreWebUrl        String? // Play Store web opt-in test link (Join on Web)
+  webAppUrl              String? // Live Web version / Web App test link
+  isTesting              Boolean   @default(false)
+  testingTrack           String    @default("") // e.g., CLOSED_TESTING, OPEN_TESTING, INTERNAL_TESTING, BETA
+  testingInstructions    String    @default("") // Guide and instructions for testers
+  downloads              Int       @default(0)
+  pageViews              Int       @default(0)
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
 
   versions AppVersion[]
   assets   AppAsset[]
@@ -79,20 +79,20 @@ model App {
 }
 
 model AppVersion {
-  id          String   @id @default(uuid())
-  appId       String
-  app         App      @relation(fields: [appId], references: [id], onDelete: Cascade)
-  versionName String   // e.g., "2.1.0"
-  versionCode Int      // e.g., 21
-  changelog   String   @default("")
-  fileName    String?  // original file name
-  filePath    String?  // storage path
-  fileSize    Int      @default(0) // bytes
-  minOsVersion String  @default("Android 8.0")
-  platform    String   @default("Android") // Android, iOS, Web, Windows
-  status      String   @default("PUBLISHED") // PUBLISHED, DRAFT, DISABLED
-  downloads   Int      @default(0)
-  createdAt   DateTime @default(now())
+  id           String   @id @default(uuid())
+  appId        String
+  app          App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  versionName  String // e.g., "2.1.0"
+  versionCode  Int // e.g., 21
+  changelog    String   @default("")
+  fileName     String? // original file name
+  filePath     String? // storage path
+  fileSize     Int      @default(0) // bytes
+  minOsVersion String   @default("Android 8.0")
+  platform     String   @default("Android") // Android, iOS, Web, Windows
+  status       String   @default("PUBLISHED") // PUBLISHED, DRAFT, DISABLED
+  downloads    Int      @default(0)
+  createdAt    DateTime @default(now())
 
   events AnalyticsEvent[]
 
@@ -112,14 +112,14 @@ model AppAsset {
 }
 
 model AnalyticsEvent {
-  id           String     @id @default(uuid())
-  type         String     // DOWNLOAD, PAGE_VIEW, SEARCH
+  id           String      @id @default(uuid())
+  type         String // DOWNLOAD, PAGE_VIEW, SEARCH
   appId        String?
-  app          App?       @relation(fields: [appId], references: [id], onDelete: Cascade)
+  app          App?        @relation(fields: [appId], references: [id], onDelete: Cascade)
   appVersionId String?
   appVersion   AppVersion? @relation(fields: [appVersionId], references: [id], onDelete: SetNull)
-  metadata     String     @default("{}") // JSON string
-  createdAt    DateTime   @default(now())
+  metadata     String      @default("{}") // JSON string
+  createdAt    DateTime    @default(now())
 
   @@index([appId, type, createdAt])
   @@index([createdAt])
@@ -180,10 +180,10 @@ model GameAsset {
   galleryJson  String   @default("[]") // JSON array of { url, thumbUrl?, alt?, caption? }
   itchMetaJson String   @default("{}") // JSON metadata from itch.io (author, rating, files, sale, etc.)
   deliveryType String   @default("R2_UPLOAD") // R2_UPLOAD, EXTERNAL_URL
-  filePath     String?  // R2 object key or URL when uploaded
+  filePath     String? // R2 object key or URL when uploaded
   fileName     String?
   fileSize     Int      @default(0) // bytes
-  externalUrl  String?  // itch.io or custom external/R2 URL
+  externalUrl  String? // itch.io or custom external/R2 URL
   status       String   @default("PUBLISHED") // PUBLISHED, DRAFT
   downloads    Int      @default(0)
   createdAt    DateTime @default(now())
@@ -196,21 +196,24 @@ model GameAsset {
 /// Asset pack production, copied from the pack folders on the owner's Mac by Studio/sync.py.
 /// These rows are a read-only mirror: every sync replaces a pack's sheets and events.
 model Pack {
-  id        String    @id // folder name, e.g. "Field_Ledger_Farming_GUI_Complete"
-  title     String
-  stage     String    @default("OTHER") // PRODUCTION, LIVE, OTHER
-  version   String    @default("")
-  price     String    @default("")
-  itchUrl   String    @default("")
-  status    String    @default("")
-  nextStep  String    @default("")
-  total     Int       @default(0) // sprites in the manifest
-  verified  Int       @default(0)
-  syncedAt  DateTime  @default(now())
-  removedAt DateTime? // the folder is no longer on the Mac
+  id          String    @id // folder name, e.g. "Field_Ledger_Farming_GUI_Complete"
+  title       String
+  stage       String    @default("OTHER") // PRODUCTION, LIVE, OTHER
+  version     String    @default("")
+  price       String    @default("")
+  itchUrl     String    @default("")
+  status      String    @default("")
+  nextStep    String    @default("")
+  total       Int       @default(0) // sprites in the manifest
+  verified    Int       @default(0)
+  syncedAt    DateTime  @default(now())
+  removedAt   DateTime? // the folder is no longer on the Mac
+  gameAssetId String? // Assets Store entry made from this pack
 
-  sheets PackSheet[]
-  events PackEvent[]
+  sheets   PackSheet[]
+  events   PackEvent[]
+  commands PackCommand[]
+  tasks    PackTask[]
 }
 
 model PackSheet {
@@ -220,8 +223,13 @@ model PackSheet {
   sheetId   String // S01, S05A. Repeats between packs
   position  Int    @default(0)
   name      String @default("")
-  group     String // review, finish, artist, make, done
+  group     String // review, finish, artist, make, done. Includes online tasks
   detail    String @default("")
+  macGroup  String @default("") // what the Mac reported, before online tasks are applied
+  macDetail String @default("")
+  rev       Int    @default(0) // newest revision on the Mac
+  prompt    String @default("") // brief for the next revision, if ready
+  refs      Json   @default("[]") // storage keys of its reference images, in order
   count     Int    @default(0)
   verified  Int    @default(0)
   grid      String @default("")
@@ -263,4 +271,191 @@ model StudioDevice {
   lastSeenAt DateTime?
   revokedAt  DateTime?
   onHold     Json      @default("[]") // [{ name, sprites, before }] from PACKS.md
+}
+
+/// A decision made in the admin panel for the Mac to carry out. Types are a fixed list in src/lib/packCommands.js.
+model PackCommand {
+  id         String    @id @default(uuid())
+  packId     String
+  pack       Pack      @relation(fields: [packId], references: [id], onDelete: Restrict)
+  sheetId    String
+  type       String // approve, request_changes, prepare, import
+  rev        Int       @default(0)
+  data       Json      @default("{}")
+  taskId     String?
+  state      String    @default("PENDING") // PENDING, RUNNING, DONE, FAILED, CANCELLED
+  openKey    String?   @unique // pack/sheet while unfinished, so a sheet has one decision at a time
+  result     String    @default("")
+  createdAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([state])
+  @@index([packId, sheetId, createdAt])
+}
+
+/// A freelancer. Never a User: admin routes and pages must not accept freelancer sign-ins.
+model Artist {
+  id               String    @id @default(uuid())
+  email            String    @unique
+  name             String
+  passwordHash     String
+  status           String    @default("PENDING") // PENDING, ACTIVE, SUSPENDED, REMOVED
+  phone            String    @default("") // not verified
+  country          String    @default("")
+  timeZone         String    @default("")
+  languages        String    @default("")
+  skills           String    @default("")
+  links            String    @default("")
+  availability     String    @default("AVAILABLE") // AVAILABLE, BUSY, AWAY
+  awayUntil        String    @default("") // YYYY-MM-DD
+  weeklySheets     Int       @default(0)
+  payoutMethod     String    @default("")
+  payoutName       String    @default("") // account name only, never a number
+  emailUpdates     Boolean   @default(true)
+  notes            String    @default("") // owner only
+  defaultFee       Int       @default(0)
+  agreementVersion Int       @default(0)
+  agreedAt         DateTime?
+  failedLogins     Int       @default(0)
+  lockedUntil      DateTime?
+  createdAt        DateTime  @default(now())
+
+  sessions ArtistSession[]
+  tasks    PackTask[]
+  payments ArtistPayment[]
+  notices  StudioNotice[]
+}
+
+/// Single-use invite and password links. Only a digest is stored.
+model ArtistToken {
+  digest    String   @id
+  kind      String // INVITE, RESET
+  email     String
+  name      String   @default("")
+  artistId  String?
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+model ArtistSession {
+  digest     String   @id
+  artistId   String
+  artist     Artist   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  device     String   @default("")
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  expiresAt  DateTime
+
+  @@index([artistId])
+}
+
+model PackTask {
+  id          String         @id @default(uuid())
+  packId      String
+  pack        Pack           @relation(fields: [packId], references: [id], onDelete: Restrict)
+  sheetId     String
+  openKey     String?        @unique // pack/sheet while open, so a sheet is never assigned twice
+  artistId    String
+  artist      Artist         @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  status      String         @default("OFFERED") // OFFERED, WORKING, SUBMITTED, IMPORTING, CUT, CHANGES, ACCEPTED, DECLINED, CANCELLED
+  title       String
+  count       Int            @default(0)
+  fee         Int // whole BDT
+  due         String         @default("") // YYYY-MM-DD, Bangladesh time
+  prompt      String
+  refs        Json           @default("[]")
+  feedback    String         @default("")
+  askedDue    String         @default("") // extension waiting for an answer
+  askedWhy    String         @default("")
+  reminded    String         @default("") // the reminder already sent for this deadline
+  firstSentAt DateTime?
+  rounds      Int            @default(0) // times changes were requested
+  finishedAt  DateTime?
+  paymentId   String?
+  payment     ArtistPayment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  createdAt   DateTime       @default(now())
+
+  submissions PackSubmission[]
+  messages    TaskMessage[]
+
+  @@index([artistId, status])
+  @@index([packId, sheetId])
+}
+
+model PackSubmission {
+  id        String   @id @default(uuid())
+  taskId    String
+  task      PackTask @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  number    Int
+  key       String
+  sha       String   @unique
+  width     Int
+  height    Int
+  size      Int
+  check     String   @default("")
+  createdAt DateTime @default(now())
+
+  @@unique([taskId, number])
+}
+
+model TaskMessage {
+  id           String   @id @default(uuid())
+  taskId       String
+  task         PackTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  sender       String // studio, artist
+  text         String
+  submissionId String? // with x and y, a point on that upload
+  x            Float?
+  y            Float?
+  createdAt    DateTime @default(now())
+
+  @@index([taskId, createdAt])
+}
+
+/// A payment the owner made outside this site. Nothing here moves money.
+model ArtistPayment {
+  id        String   @id @default(uuid())
+  artistId  String
+  artist    Artist   @relation(fields: [artistId], references: [id], onDelete: Restrict)
+  amount    Int
+  method    String   @default("")
+  reference String   @default("")
+  paidOn    String // YYYY-MM-DD
+  problem   String   @default("") // reported by the freelancer
+  createdAt DateTime @default(now())
+
+  tasks PackTask[]
+
+  @@index([artistId, paidOn])
+}
+
+/// artistId is empty for messages to the owner.
+model StudioNotice {
+  id        String    @id @default(uuid())
+  artistId  String?
+  artist    Artist?   @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  text      String
+  link      String    @default("")
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([artistId, readAt, createdAt])
+}
+
+/// Sign-ins, access changes and money records.
+model StudioAudit {
+  id        String   @id @default(uuid())
+  artistId  String?
+  text      String
+  createdAt DateTime @default(now())
+
+  @@index([artistId, createdAt])
+}
+
+model StudioConfig {
+  id               String @id @default("main")
+  agreement        String @default("")
+  agreementVersion Int    @default(0)
 }

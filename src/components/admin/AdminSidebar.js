@@ -8,6 +8,8 @@ import {
   LayoutDashboard,
   Store,
   Package,
+  Users,
+  Wallet,
   User,
   Globe,
   ChevronLeft,
@@ -64,8 +66,10 @@ export default function AdminSidebar({
     {
       title: 'Asset Packs',
       items: [
-        { label: 'All packs', href: '/admin/packs', icon: Layers, except: '/admin/packs/review' },
+        { label: 'All packs', href: '/admin/packs', icon: Layers, except: ['/admin/packs/review', '/admin/packs/artists', '/admin/packs/payments'] },
         { label: toReview ? `Review queue (${toReview})` : 'Review queue', href: '/admin/packs/review', icon: ClipboardCheck },
+        { label: 'Freelancers', href: '/admin/packs/artists', icon: Users },
+        { label: 'Payments', href: '/admin/packs/payments', icon: Wallet },
       ],
     },
     {
@@ -95,7 +99,7 @@ export default function AdminSidebar({
   ];
 
   const isActive = (item) => {
-    if (item.except && pathname.startsWith(item.except)) return false;
+    if (item.except?.some((path) => pathname.startsWith(path))) return false;
     if (item.exact) {
       return pathname === item.href;
     }

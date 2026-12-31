@@ -2,7 +2,10 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import prisma from '@/lib/db';
-import { GROUPS, getDevice, niceName } from '@/lib/packs';
+import { findStoreEntry } from '@/lib/storeDraft';
+import { today } from '@/lib/taskRules';
+import StoreDraft from '@/components/admin/packs/StoreDraft';
+import { GROUPS, assignableArtists, getDevice, niceName } from '@/lib/packs';
 import { formatNumber } from '@/lib/utils';
 import MacStatus from '@/components/admin/packs/MacStatus';
 import SheetBrowser from '@/components/admin/packs/SheetBrowser';
@@ -33,6 +36,14 @@ export default async function PackPage({ params, searchParams }) {
     getDevice(),
   ]);
   if (!pack) notFound();
+  const [store, artists, ready, busy] = await Promise.all([
+    findStoreEntry(pack),
+    activity ? [] : assignableArtists(),
+    activity ? [] : prisma.packSheet.findMany({ where: { packId: id, prompt: { not: '' }, macGroup: { not: 'done' } }, select: { sheetId: true } }),
+    activity ? [] : prisma.packTask.findMany({ where: { packId: id, openKey: { not: null } }, select: { sheetId: true } }),
+  ]);
+  const taken = new Set(busy.map((t) => t.sheetId));
+  const assignable = new Set(ready.map((s) => s.sheetId).filter((s) => !taken.has(s)));
   const events = (source) => (pack.events || []).filter((e) => e.source === source);
   const tabs = [['', 'Sheets'], ['activity', 'Activity']];
 
@@ -56,6 +67,7 @@ export default async function PackPage({ params, searchParams }) {
           {pack.price && <div><dt>Price</dt><dd>{pack.price}</dd></div>}
           {pack.itchUrl && <div><dt>Page</dt><dd><a href={pack.itchUrl} target="_blank" rel="noopener noreferrer">Open on itch.io</a></dd></div>}
         </dl>
+        {(store || pack.itchUrl) && <StoreDraft packId={pack.id} entry={store} linked={Boolean(store) && store.id === pack.gameAssetId} />}
         {pack.status && <p className={styles.note}>{pack.status}</p>}
         {pack.nextStep && <p className={styles.note}><strong>Next step:</strong> {pack.nextStep}</p>}
       </section>
@@ -105,7 +117,9 @@ export default async function PackPage({ params, searchParams }) {
       ) : (
         <SheetBrowser
           groups={Object.fromEntries(Object.entries(GROUPS).map(([k, { label }]) => [k, { label }]))}
-          sheets={pack.sheets.map((s) => ({ ...s, title: niceName(s.name) }))}
+          sheets={pack.sheets.map((s) => ({ ...s, title: niceName(s.name), assignable: assignable.has(s.sheetId) }))}
+          artists={artists}
+          today={today()}
         />
       )}
     </div>

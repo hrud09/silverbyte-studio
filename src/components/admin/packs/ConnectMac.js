@@ -9,7 +9,7 @@ export default function ConnectMac({ connected, siteUrl }) {
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const router = useRouter();
-  const toast = useToast();
+  const { toast } = useToast();
 
   async function send(method, done) {
     setBusy(true);
@@ -62,7 +62,7 @@ export default function ConnectMac({ connected, siteUrl }) {
         </ol>
       ) : (
         <p className={styles.note}>
-          Your Mac sends pack progress and previews here. The website cannot open or change files on your Mac.
+          Your Mac sends pack progress, briefs and previews here, and asks for your decisions. This site can only request four things: prepare a brief, import a freelancer upload, approve a sheet, or note changes.
         </p>
       )}
       <div className={styles.group}>

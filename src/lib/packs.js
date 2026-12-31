@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto';
 import prisma from '@/lib/db';
+import { overlay } from '@/lib/taskRules';
+import { commandsChanged } from '@/lib/commandCache';
 
 /** Who acts next on a sheet. Same groups and wording as the Studio app on the Mac. */
 export const GROUPS = {
@@ -19,18 +21,34 @@ export async function connectDevice() {
     prisma.studioDevice.updateMany({ where: { revokedAt: null }, data: { revokedAt: new Date() } }),
     prisma.studioDevice.create({ data: { digest: digestOf(token) } }),
   ]);
+  commandsChanged();
   return token;
 }
 
-export function disconnectDevice() {
-  return prisma.studioDevice.updateMany({ where: { revokedAt: null }, data: { revokedAt: new Date() } });
+export async function disconnectDevice() {
+  await prisma.studioDevice.updateMany({ where: { revokedAt: null }, data: { revokedAt: new Date() } });
+  commandsChanged();
+}
+
+/** Approved freelancers for the assign form, with how much they already have. */
+export async function assignableArtists() {
+  const found = await prisma.artist.findMany({
+    where: { status: 'ACTIVE' },
+    orderBy: { name: 'asc' },
+    select: { id: true, name: true, availability: true, defaultFee: true, _count: { select: { tasks: { where: { openKey: { not: null } } } } } },
+  });
+  return found.map(({ _count, ...a }) => ({ ...a, open: _count.tasks }));
+}
+
+export function deviceDigest(request) {
+  const token = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
+  return /^[A-Za-z0-9_-]{43}$/.test(token) ? digestOf(token) : '';
 }
 
 /** The connected Mac making this request, or null. Admin sessions are not accepted here. */
 export async function requireDevice(request) {
-  const token = (request.headers.get('authorization') || '').replace(/^Bearer /, '');
-  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
-  const device = await prisma.studioDevice.findUnique({ where: { digest: digestOf(token) } });
+  const digest = deviceDigest(request);
+  const device = digest && (await prisma.studioDevice.findUnique({ where: { digest } }));
   return device && !device.revokedAt ? device : null;
 }
 
@@ -88,6 +106,13 @@ export function readSnapshot(body) {
       name: text(s.name, 200),
       group: s.group,
       detail: text(s.detail, 200),
+      macGroup: s.group,
+      macDetail: text(s.detail, 200),
+      rev: whole(s.rev),
+      prompt: text(s.prompt, 60000),
+      refs: list(s.refs, 20)
+        .filter((sha) => typeof sha === 'string' && /^[0-9a-f]{64}$/.test(sha))
+        .map((sha) => `packs/${id}/refs/${sha}.png`),
       count: whole(s.count),
       verified: whole(s.verified),
       grid: text(s.grid, 40),
@@ -125,6 +150,9 @@ export function readSnapshot(body) {
 
 export async function saveSnapshot({ id, pack, sheets, events }) {
   const fresh = { ...pack, syncedAt: new Date(), removedAt: null };
+  const open = await prisma.packTask.findMany({ where: { packId: id, openKey: { not: null } }, include: { artist: { select: { name: true } } } });
+  const tasks = new Map(open.map((t) => [t.sheetId, t]));
+  sheets = sheets.map((s) => ({ ...s, ...overlay(s, tasks.get(s.sheetId)) }));
   await prisma.$transaction([
     prisma.pack.upsert({ where: { id }, create: { id, ...fresh }, update: fresh }),
     prisma.packSheet.deleteMany({ where: { packId: id } }),
@@ -137,11 +165,12 @@ export async function saveSnapshot({ id, pack, sheets, events }) {
 /** Preview keys this pack refers to that are not in storage yet. */
 export async function missingPreviews(id) {
   const [sheets, stored] = await Promise.all([
-    prisma.packSheet.findMany({ where: { packId: id }, select: { revisions: true }, orderBy: { position: 'asc' } }),
+    prisma.packSheet.findMany({ where: { packId: id }, select: { revisions: true, refs: true }, orderBy: { position: 'asc' } }),
     prisma.packPreview.findMany({ where: { packId: id }, select: { key: true } }),
   ]);
   const have = new Set(stored.map((p) => p.key));
-  return sheets.flatMap((s) => s.revisions.map((r) => r.preview)).filter((key) => key && !have.has(key));
+  const wanted = sheets.flatMap((s) => [...s.revisions.map((r) => r.preview), ...s.refs]);
+  return [...new Set(wanted)].filter((key) => key && !have.has(key));
 }
 
 /* ---------- Reading for the admin pages ---------- */

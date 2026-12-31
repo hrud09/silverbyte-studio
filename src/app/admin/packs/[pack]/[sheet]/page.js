@@ -2,20 +2,15 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import prisma from '@/lib/db';
-import { GROUPS, getDevice, niceName } from '@/lib/packs';
+import { OPEN, TASK_STATUS, money, today } from '@/lib/taskRules';
+import SheetActions from '@/components/admin/packs/SheetActions';
+import TaskRoom from '@/components/admin/packs/TaskRoom';
+import { GROUPS, assignableArtists, getDevice, niceName } from '@/lib/packs';
 import MacStatus from '@/components/admin/packs/MacStatus';
 import SheetViewer from '@/components/admin/packs/SheetViewer';
 import styles from '@/components/admin/packs/packs.module.css';
 
 export const dynamic = 'force-dynamic';
-
-const NEXT = {
-  review: 'Check every state. Then approve it, or ask for changes, in Silver Byte Studio on your Mac.',
-  finish: 'Claude or Codex must finish the files before you can approve this sheet.',
-  artist: 'Waiting for the artist to upload.',
-  make: 'No art has been made for this sheet yet.',
-  done: 'Nothing to do. This sheet is finished.',
-};
 
 function Fold({ title, children }) {
   return (
@@ -33,14 +28,26 @@ export async function generateMetadata({ params }) {
 
 export default async function SheetPage({ params }) {
   const { pack, sheet: sheetId } = await params;
-  const [sheet, device] = await Promise.all([
+  const [sheet, device, artists, tasks, decisions] = await Promise.all([
     prisma.packSheet.findFirst({
       where: { packId: pack, sheetId, pack: { removedAt: null } },
       include: { pack: { select: { title: true } } },
     }),
     getDevice(),
+    assignableArtists(),
+    prisma.packTask.findMany({
+      where: { packId: pack, sheetId },
+      orderBy: { createdAt: 'desc' },
+      include: { artist: { select: { id: true, name: true } }, submissions: { orderBy: { number: 'desc' } }, messages: { orderBy: { createdAt: 'asc' } } },
+    }),
+    prisma.packCommand.findMany({ where: { packId: pack, sheetId, state: { not: 'CANCELLED' } }, orderBy: { createdAt: 'desc' }, take: 1 }),
   ]);
   if (!sheet) notFound();
+  const task = tasks.find((t) => OPEN.includes(t.status));
+  const earlier = tasks.filter((t) => t !== task);
+  const [decision] = decisions;
+  const command = decision && ['PENDING', 'RUNNING'].includes(decision.state) ? decision : null;
+  const macOnline = Boolean(device?.lastSeenAt) && new Date() - device.lastSeenAt < 40 * 60 * 1000;
 
   const keys = sheet.revisions.map((r) => r.preview).filter(Boolean);
   const stored = new Set(
@@ -68,11 +75,11 @@ export default async function SheetPage({ params }) {
       <div className={styles.work}>
         {revisions.length ? (
           <SheetViewer sheetId={sheet.sheetId} count={sheet.count} revisions={revisions} />
-        ) : (
+        ) : !task?.submissions.length && (
           <section className={`${styles.panel} ${styles.pad}`}>
             <h2>No preview</h2>
             <p className={styles.note}>
-              {sheet.group === 'make' ? 'The artwork appears here after it is generated and cut.' : 'This sheet was made without a staged preview. Its files are on your Mac.'}
+              {!sheet.rev ? 'The artwork appears here after it is generated and cut.' : 'This sheet was made without a staged preview. Its files are on your Mac.'}
             </p>
           </section>
         )}
@@ -80,8 +87,25 @@ export default async function SheetPage({ params }) {
           <section className={`${styles.panel} ${styles.pad}`}>
             <div><span className={`${styles.tag} ${styles[sheet.group] || ''}`}>{GROUPS[sheet.group]?.label}</span></div>
             <h2>{sheet.detail}</h2>
-            <p className={styles.note}>{NEXT[sheet.group]}</p>
           </section>
+          <SheetActions
+            sheet={{
+              packId: pack, sheetId: sheet.sheetId, count: sheet.count, rev: sheet.rev, grid: sheet.grid, prompt: sheet.prompt,
+              macGroup: sheet.macGroup || sheet.group, revisions: sheet.revisions,
+            }}
+            task={task && { id: task.id, status: task.status, fee: task.fee, due: task.due, askedDue: task.askedDue, askedWhy: task.askedWhy, artistName: task.artist.name }}
+            command={command && { id: command.id, type: command.type, state: command.state }}
+            lastFailure={decision?.state === 'FAILED' ? { type: decision.type, result: decision.result } : null}
+            artists={artists}
+            today={today()}
+            macOnline={macOnline}
+          />
+          {decision?.type === 'import' && decision.state === 'DONE' && <Fold title="Cut report">{decision.result}</Fold>}
+          {earlier.length > 0 && (
+            <Fold title={`Earlier tasks (${earlier.length})`}>
+              {earlier.map((t) => `${t.artist.name}: ${TASK_STATUS[t.status].studio}, ${money(t.fee)}${t.feedback ? `\n${t.feedback}` : ''}`).join('\n\n')}
+            </Fold>
+          )}
           {sheet.objects && <Fold title="Object list">{sheet.objects}</Fold>}
           <Fold title={`File names (${sheet.files.length})`}>{sheet.files.join('\n')}</Fold>
           {sheet.history.length > 0 && (
@@ -90,6 +114,20 @@ export default async function SheetPage({ params }) {
             </Fold>
           )}
         </aside>
+        {task && (
+          <div className={styles.stack}>
+          <TaskRoom
+            key={task.id}
+            taskId={task.id}
+            uploads={task.submissions.map(({ id, number, check }) => ({ id, number, check }))}
+            messages={task.messages.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() }))}
+            me="studio"
+            others={task.artist.name}
+            api="/api/admin/packs/actions"
+            fileUrl="/api/admin/packs/submission?id="
+          />
+          </div>
+        )}
       </div>
     </div>
   );
