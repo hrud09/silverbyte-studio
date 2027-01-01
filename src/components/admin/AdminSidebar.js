@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut, useSession } from 'next-auth/react';
@@ -8,8 +8,6 @@ import {
   LayoutDashboard,
   Store,
   Package,
-  Users,
-  Wallet,
   User,
   Globe,
   ChevronLeft,
@@ -26,8 +24,6 @@ import {
   Sun,
   Moon,
   Monitor,
-  Layers,
-  ClipboardCheck,
 } from 'lucide-react';
 import { useAdminTheme } from './useAdminTheme';
 import styles from './AdminSidebar.module.css';
@@ -43,33 +39,12 @@ export default function AdminSidebar({
   const { data: session } = useSession();
 
   const [theme, setTheme] = useAdminTheme();
-  const [toReview, setToReview] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/admin/packs/summary')
-      .then((res) => res.json())
-      .then((json) => active && json.success && setToReview(json.data.review))
-      .catch(() => {}); // the count is a hint, so the menu works without it
-    return () => {
-      active = false;
-    };
-  }, []);
   const navGroups = [
     {
       title: 'Overview',
       items: [
         { label: 'Dashboard', href: '/admin', icon: LayoutDashboard, exact: true },
         { label: 'Studio Portfolio', href: '/admin/portfolio', icon: Globe },
-      ],
-    },
-    {
-      title: 'Asset Packs',
-      items: [
-        { label: 'All packs', href: '/admin/packs', icon: Layers, except: ['/admin/packs/review', '/admin/packs/artists', '/admin/packs/payments'] },
-        { label: toReview ? `Review queue (${toReview})` : 'Review queue', href: '/admin/packs/review', icon: ClipboardCheck },
-        { label: 'Freelancers', href: '/admin/packs/artists', icon: Users },
-        { label: 'Payments', href: '/admin/packs/payments', icon: Wallet },
       ],
     },
     {
@@ -99,7 +74,6 @@ export default function AdminSidebar({
   ];
 
   const isActive = (item) => {
-    if (item.except?.some((path) => pathname.startsWith(path))) return false;
     if (item.exact) {
       return pathname === item.href;
     }

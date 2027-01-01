@@ -37,11 +37,6 @@ const SEGMENT_LABELS = {
   store: 'Silver Red Store',
   portfolio: 'Studio Portfolio',
   share: 'Quick Share',
-  packs: 'Asset Packs',
-  review: 'Review queue',
-  connect: 'Mac connection',
-  artists: 'Freelancers',
-  payments: 'Payments',
 };
 
 export default function AdminHeader({
@@ -116,7 +111,7 @@ export default function AdminHeader({
     segments.forEach((seg, index) => {
       pathAcc += `/${seg}`;
       const isLast = index === segments.length - 1;
-      const formatted = SEGMENT_LABELS[seg] || seg.charAt(0).toUpperCase() + seg.slice(1).replace(/[-_]/g, ' ');
+      const formatted = SEGMENT_LABELS[seg] || seg.charAt(0).toUpperCase() + seg.slice(1).replace(/-/g, ' ');
       items.push({
         label: formatted,
         href: isLast ? undefined : pathAcc,

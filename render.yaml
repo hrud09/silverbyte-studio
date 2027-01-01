@@ -27,9 +27,6 @@ services:
         sync: false
       - key: GITHUB_RELEASE_PREFIX
         sync: false
-      # Asset pack previews. Must be a second R2 bucket with public access off, never R2_BUCKET.
-      - key: R2_PRIVATE_BUCKET
-        sync: false
       # Optional first admin password, 12+ characters. Or set one with `npm run admin:password`.
       - key: ADMIN_INITIAL_PASSWORD
         sync: false

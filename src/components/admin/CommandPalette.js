@@ -8,8 +8,6 @@ import {
   Globe,
   Store,
   Package,
-  Users,
-  Wallet,
   User,
   Plus,
   Upload,
@@ -24,8 +22,6 @@ import {
   Monitor,
   ExternalLink,
   CornerDownLeft,
-  Layers,
-  ClipboardCheck,
 } from 'lucide-react';
 import { useAdminTheme } from './useAdminTheme';
 import styles from './CommandPalette.module.css';
@@ -43,11 +39,6 @@ const BASE_COMMANDS = [
   { group: 'Create', label: 'Bulk import assets', href: '/admin/assets/bulk-import', icon: Upload, keywords: 'import upload zip itch csv' },
   { group: 'Navigate', label: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { group: 'Navigate', label: 'Studio Portfolio', href: '/admin/portfolio', icon: Globe, keywords: 'homepage website' },
-  { group: 'Navigate', label: 'Asset Packs', href: '/admin/packs', icon: Layers, keywords: 'production sprites progress gui' },
-  { group: 'Navigate', label: 'Review queue', href: '/admin/packs/review', icon: ClipboardCheck, keywords: 'packs sheets approve' },
-  { group: 'Navigate', label: 'Freelancers', href: '/admin/packs/artists', icon: Users, keywords: 'artists invite assign team' },
-  { group: 'Navigate', label: 'Freelancer payments', href: '/admin/packs/payments', icon: Wallet, keywords: 'owed paid bdt fee' },
-  { group: 'Navigate', label: 'Mac connection', href: '/admin/packs/connect', icon: Monitor, keywords: 'sync key studio' },
   { group: 'Navigate', label: 'Store overview', href: '/admin/store', icon: Store },
   { group: 'Navigate', label: 'Apps', href: '/admin/store/apps', icon: Smartphone },
   { group: 'Navigate', label: 'Releases', href: '/admin/store/releases', icon: Rocket },
