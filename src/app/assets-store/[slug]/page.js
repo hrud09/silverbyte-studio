@@ -5,7 +5,12 @@ import { getPortfolioChrome } from '@/lib/portfolioChrome';
 import { getGameAssetBySlug, getRelatedGameAssets } from '@/lib/storeData';
 import { PortfolioHeader, PortfolioFooter } from '@/components/store/PortfolioChrome';
 import { serializeGameAsset } from '@/lib/gameAssets';
-import { AssetGallery, AssetCtaButton, ShareAssetButton } from './AssetDetailClient';
+import {
+  AssetGallery,
+  AssetCtaButton,
+  ShareAssetButton,
+  MobileStickyBar,
+} from './AssetDetailClient';
 import styles from './page.module.css';
 
 export const revalidate = 60;
@@ -82,13 +87,18 @@ export default async function AssetPackDetailPage({ params }) {
   const isPaid = asset.pricing === 'PAID';
   const isItch = /itch\.io/i.test(asset.externalUrl || '');
 
-  // Combine cover + gallery screenshots for the interactive showcase
+  // Combine gallery screenshots (fallback to thumbnail if no gallery images)
   const showcaseImages = [];
   const seenUrls = new Set();
   const addImg = (url, thumbUrl, alt, caption) => {
     if (!url || seenUrls.has(url)) return;
     seenUrls.add(url);
-    showcaseImages.push({ url, thumbUrl: thumbUrl || url, alt: alt || asset.title, caption: caption || '' });
+    showcaseImages.push({
+      url,
+      thumbUrl: thumbUrl || url,
+      alt: alt || asset.title,
+      caption: caption || '',
+    });
   };
   for (const g of asset.gallery || []) {
     addImg(g.url, g.thumbUrl, g.alt, g.caption);
@@ -103,6 +113,8 @@ export default async function AssetPackDetailPage({ params }) {
     .filter(Boolean);
 
   const files = Array.isArray(meta.files) ? meta.files : [];
+  const hasFiles = files.length > 0 || Boolean(asset.fileName);
+
   const [related, chrome] = await Promise.all([
     getRelatedGameAssets(asset.id),
     getPortfolioChrome(),
@@ -118,6 +130,14 @@ export default async function AssetPackDetailPage({ params }) {
     ? `Get Asset (${asset.priceLabel || 'Paid'})`
     : `Download Free${asset.fileSize ? ` (${formatBytes(asset.fileSize)})` : ''}`;
 
+  const compactCtaLabel = isItch
+    ? isPaid
+      ? 'Get on itch.io'
+      : 'Free on itch.io'
+    : isPaid
+    ? 'Get Asset'
+    : 'Download Free';
+
   const specRows = [
     { label: 'Category', value: asset.category },
     { label: 'Version', value: `v${asset.version || '1.0'}` },
@@ -132,6 +152,21 @@ export default async function AssetPackDetailPage({ params }) {
       ? { label: 'Published', value: meta.releaseDate }
       : null,
     asset.fileSize ? { label: 'File Size', value: formatBytes(asset.fileSize) } : null,
+  ].filter(Boolean);
+
+  const quickSpecs = [
+    `v${asset.version || '1.0'}`,
+    asset.fileSize ? formatBytes(asset.fileSize) : null,
+    asset.license || null,
+    meta.platforms || null,
+  ].filter(Boolean);
+
+  const quickNavLinks = [
+    showcaseImages.length > 0 ? { href: '#previews', label: 'Previews' } : null,
+    meta.videoEmbedUrl ? { href: '#video', label: 'Video' } : null,
+    { href: '#about', label: 'About' },
+    hasFiles ? { href: '#files', label: `Files (${files.length || 1})` } : null,
+    { href: '#details', label: 'Details' },
   ].filter(Boolean);
 
   return (
@@ -157,23 +192,23 @@ export default async function AssetPackDetailPage({ params }) {
               {asset.category}
             </Link>
             <span aria-hidden="true">/</span>
-            <span>{asset.title}</span>
+            <span className={styles.breadcrumbCurrent}>{asset.title}</span>
           </nav>
 
           {/* Optional Hero Banner from itch.io */}
           {asset.bannerUrl && (
             <div className={styles.topBanner}>
-              <img src={asset.bannerUrl} alt={`${asset.title} banner`} decoding="async" fetchPriority="high" />
+              <img
+                src={asset.bannerUrl}
+                alt={`${asset.title} banner`}
+                decoding="async"
+                fetchPriority="high"
+              />
             </div>
           )}
 
-          {/* Hero Card */}
+          {/* Streamlined Hero Header */}
           <section className={styles.heroCard}>
-            {asset.thumbnailUrl && (
-              <div className={styles.heroCover}>
-                <img src={asset.thumbnailUrl} alt={asset.title} decoding="async" fetchPriority="high" />
-              </div>
-            )}
             <div className={styles.heroInfo}>
               <div className={styles.heroBadges}>
                 <span className={`${styles.badge} ${styles.badgeCat}`}>{asset.category}</span>
@@ -212,24 +247,33 @@ export default async function AssetPackDetailPage({ params }) {
 
               {asset.summary && <p className={styles.heroSummary}>{asset.summary}</p>}
 
-              <div className={styles.heroActions}>
-                <AssetCtaButton
-                  assetId={asset.id}
-                  href={ctaHref}
-                  label={ctaLabel}
-                  isPaid={isPaid}
-                />
-                <ShareAssetButton title={asset.title} />
-              </div>
+              {quickSpecs.length > 0 && (
+                <div className={styles.quickSpecs} aria-label="Quick specifications">
+                  {quickSpecs.map((spec) => (
+                    <span key={spec} className={styles.quickSpecPill}>
+                      {spec}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
-          {/* Main 2-column content */}
-          <div className={styles.contentGrid}>
-            <div className={styles.mainCol}>
-              {/* Interactive Graphics & Screenshots Gallery */}
+          {/* Quick-Jump Section Nav (especially helpful on tablet & mobile) */}
+          <nav className={styles.quickNav} aria-label="Page sections">
+            {quickNavLinks.map((item) => (
+              <a key={item.href} href={item.href} className={styles.quickNavLink}>
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          {/* Main Responsive Grid using Grid Areas */}
+          <div className={styles.layoutGrid}>
+            {/* Area: Media (Gallery + Video) */}
+            <div className={styles.mediaArea}>
               {showcaseImages.length > 0 && (
-                <section className={styles.panel}>
+                <section id="previews" className={styles.panel}>
                   <div className={styles.panelHeader}>
                     <h2>Graphics &amp; Previews</h2>
                     <span className={styles.countPill}>
@@ -240,9 +284,8 @@ export default async function AssetPackDetailPage({ params }) {
                 </section>
               )}
 
-              {/* Embedded Video Trailer (if available) */}
               {meta.videoEmbedUrl && (
-                <section className={styles.panel}>
+                <section id="video" className={styles.panel}>
                   <div className={styles.panelHeader}>
                     <h2>Video Preview</h2>
                   </div>
@@ -256,9 +299,68 @@ export default async function AssetPackDetailPage({ params }) {
                   </div>
                 </section>
               )}
+            </div>
 
-              {/* Rich Description */}
-              <section className={styles.panel}>
+            {/* Area: Action & Pricing Card (Sticky on desktop, right below media on tablet/mobile) */}
+            <aside id="primary-action-card" className={styles.actionArea}>
+              <div className={styles.sideCard}>
+                {asset.thumbnailUrl && (
+                  <div className={styles.sideCover}>
+                    <img
+                      src={asset.thumbnailUrl}
+                      alt={asset.title}
+                      decoding="async"
+                      fetchPriority="high"
+                    />
+                  </div>
+                )}
+
+                <div className={styles.priceBox}>
+                  <div className={styles.priceRow}>
+                    <span className={styles.priceMain}>
+                      {asset.priceLabel || (isPaid ? 'Paid' : 'Free')}
+                    </span>
+                    {meta.originalPrice && meta.salePercent > 0 && (
+                      <span className={styles.priceStrike}>{meta.originalPrice}</span>
+                    )}
+                    {meta.salePercent > 0 && (
+                      <span className={`${styles.badge} ${styles.badgeSale}`}>
+                        -{meta.salePercent}%
+                      </span>
+                    )}
+                  </div>
+                  {!isPaid && meta.suggestedPrice && (
+                    <span className={styles.priceSub}>
+                      Name your own price on itch.io (suggested {meta.suggestedPrice})
+                    </span>
+                  )}
+                </div>
+
+                <div className={styles.actionStack}>
+                  <AssetCtaButton
+                    assetId={asset.id}
+                    href={ctaHref}
+                    label={ctaLabel}
+                    isPaid={isPaid}
+                    fullWidth
+                  />
+                  <ShareAssetButton title={asset.title} fullWidth />
+                </div>
+
+                {isItch && asset.externalUrl && (
+                  <p className={styles.itchAttrib}>
+                    Hosted &amp; fulfilled via{' '}
+                    <a href={asset.externalUrl} target="_blank" rel="noopener noreferrer">
+                      itch.io ↗
+                    </a>
+                  </p>
+                )}
+              </div>
+            </aside>
+
+            {/* Area: Description & Files */}
+            <div className={styles.bodyArea}>
+              <section id="about" className={styles.panel}>
                 <div className={styles.panelHeader}>
                   <h2>About This Asset Pack</h2>
                 </div>
@@ -276,13 +378,14 @@ export default async function AssetPackDetailPage({ params }) {
                 )}
               </section>
 
-              {/* Included Files */}
-              {(files.length > 0 || asset.fileName) && (
-                <section className={styles.panel}>
+              {hasFiles && (
+                <section id="files" className={styles.panel}>
                   <div className={styles.panelHeader}>
                     <h2>Included Files</h2>
                     <span className={styles.countPill}>
-                      {files.length > 0 ? `${files.length} files` : '1 file'}
+                      {files.length > 0
+                        ? `${files.length} ${files.length === 1 ? 'file' : 'files'}`
+                        : '1 file'}
                     </span>
                   </div>
                   <ul className={styles.fileList}>
@@ -306,43 +409,8 @@ export default async function AssetPackDetailPage({ params }) {
               )}
             </div>
 
-            {/* Sticky Sidebar */}
-            <aside className={styles.sideCol}>
-              <div className={styles.sideCard}>
-                <div className={styles.priceBox}>
-                  <div className={styles.priceRow}>
-                    <span className={styles.priceMain}>
-                      {asset.priceLabel || (isPaid ? 'Paid' : 'Free')}
-                    </span>
-                    {meta.originalPrice && meta.salePercent > 0 && (
-                      <span className={styles.priceStrike}>{meta.originalPrice}</span>
-                    )}
-                  </div>
-                  {!isPaid && meta.suggestedPrice && (
-                    <span className={styles.priceSub}>
-                      Name your own price on itch.io (suggested {meta.suggestedPrice})
-                    </span>
-                  )}
-                </div>
-
-                <AssetCtaButton
-                  assetId={asset.id}
-                  href={ctaHref}
-                  label={ctaLabel}
-                  isPaid={isPaid}
-                  fullWidth
-                />
-
-                {isItch && asset.externalUrl && (
-                  <p className={styles.itchAttrib}>
-                    Hosted &amp; fulfilled via{' '}
-                    <a href={asset.externalUrl} target="_blank" rel="noopener noreferrer">
-                      itch.io ↗
-                    </a>
-                  </p>
-                )}
-              </div>
-
+            {/* Area: Pack Details & Tags (Sidebar on desktop, 2-col sub-grid on tablet, stacked on mobile) */}
+            <aside id="details" className={styles.metaArea}>
               <div className={styles.sideCard}>
                 <h3 className={styles.sideHeading}>Pack Details</h3>
                 <dl className={styles.specList}>
@@ -414,6 +482,16 @@ export default async function AssetPackDetailPage({ params }) {
             </section>
           )}
         </main>
+
+        <MobileStickyBar
+          targetId="primary-action-card"
+          assetId={asset.id}
+          href={ctaHref}
+          label={compactCtaLabel}
+          priceLabel={asset.priceLabel || (isPaid ? 'Paid' : 'Free')}
+          isPaid={isPaid}
+          title={asset.title}
+        />
 
         <PortfolioFooter html={chrome.footer} />
       </div>
