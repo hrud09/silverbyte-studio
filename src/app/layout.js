@@ -46,6 +46,11 @@ export const metadata = {
     title: "Silver Red Store",
     statusBarStyle: "black-translucent",
   },
+  verification: {
+    other: {
+      "p:domain_verify": "65d3ee41452a335e0d8d32dec593f6dd",
+    },
+  },
 };
 
 export const viewport = {
