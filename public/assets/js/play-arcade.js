@@ -1,92 +1,7 @@
 (function () {
     'use strict';
 
-    const GAMES = [
-        {
-            slug: 'swords-and-spells',
-            title: 'Swords & Spells',
-            tagline: 'Forge weapons, cast elemental spells, and raid dungeons in a tactical fantasy prototype.',
-            genre: 'Strategy',
-            controls: 'Mouse / Touch',
-            hint: 'Click to forge gear & battle through dungeon waves',
-            status: 'Playable',
-            desktopRecommended: false,
-            thumbnail: '/assets/images/games/swords-and-spells.png',
-            url: '/games/swords-and-spells/index.html',
-        },
-        {
-            slug: 'crease',
-            title: 'CREASE',
-            tagline: 'Fold and crease an origami grid to align matching patterns with tactile precision.',
-            genre: 'Puzzle',
-            controls: 'Mouse / Touch',
-            hint: 'Click or drag across the origami grid to fold',
-            status: 'Playable',
-            desktopRecommended: false,
-            thumbnail: '/assets/images/games/crease.png',
-            url: '/games/crease/index.html',
-        },
-        {
-            slug: 'keyflow',
-            title: 'KeyFlow',
-            tagline: 'Dark industrial typing pipe puzzle — route power under pressure with fast, accurate keystrokes.',
-            genre: 'Typing',
-            controls: 'Keyboard + Mouse',
-            hint: 'Type the displayed keys to route flow through pipes',
-            status: 'Playable',
-            desktopRecommended: true,
-            thumbnail: '/assets/images/games/keyflow.png',
-            url: '/games/keyflow/index.html',
-        },
-        {
-            slug: 'over-stacked',
-            title: 'Over Stacked',
-            tagline: '1989 arcade overclock — stack, balance, and survive escalating retro speed tiers.',
-            genre: 'Arcade',
-            controls: 'Keyboard / Touch',
-            hint: 'Time your drops to stack cleanly and build combos',
-            status: 'Playable',
-            desktopRecommended: false,
-            thumbnail: '/assets/images/games/over-stacked.png',
-            url: '/games/over-stacked/index.html',
-        },
-        {
-            slug: 'revenge-of-the-pawn',
-            title: 'Revenge of The Pawn',
-            tagline: 'Turn the chessboard upside down as a lone pawn fighting back against the royal ranks.',
-            genre: 'Strategy',
-            controls: 'Mouse / Keyboard',
-            hint: 'Move strategically and outmaneuver enemy pieces',
-            status: 'Playable',
-            desktopRecommended: false,
-            thumbnail: '/assets/images/games/revenge-of-the-pawn.png',
-            url: '/games/revenge-of-the-pawn/index.html',
-        },
-        {
-            slug: 'sequence-urn',
-            title: 'Sequence Urn',
-            tagline: 'Isometric desert puzzle — unlock ancient urns by solving spatial sequence logic.',
-            genre: 'Puzzle',
-            controls: 'Mouse / Touch',
-            hint: 'Click tiles and urns in the right order to clear the board',
-            status: 'Playable',
-            desktopRecommended: false,
-            thumbnail: '/assets/images/games/sequence-urn.png',
-            url: '/games/sequence-urn/index.html',
-        },
-        {
-            slug: 'tide-and-towel',
-            title: 'Tide & Towel',
-            tagline: 'Cozy beach puzzle — arrange towels and keep sunbathers happy before the tide rolls in.',
-            genre: 'Puzzle',
-            controls: 'Mouse / Touch',
-            hint: 'Place and organize beachgoers to satisfy every need',
-            status: 'Playable',
-            desktopRecommended: false,
-            thumbnail: '/assets/images/games/tide-and-towel.png',
-            url: '/games/tide-and-towel/index.html',
-        },
-    ];
+    const GAMES = [];
 
     const GENRES = ['All', 'Puzzle', 'Strategy', 'Arcade', 'Typing'];
 
@@ -163,6 +78,14 @@
 
     function renderFilters() {
         const filtersEl = document.getElementById('arcade-filters');
+        const tabsWrap = filtersEl ? filtersEl.closest('.arcade-tabs-wrap') : null;
+        if (!GAMES.length) {
+            if (tabsWrap) tabsWrap.hidden = true;
+            if (filtersEl) filtersEl.innerHTML = '';
+            return;
+        }
+        if (tabsWrap) tabsWrap.hidden = false;
+
         filtersEl.innerHTML = GENRES.map((genre) => {
             const isActive = genre === activeGenre;
             return `<button type="button" role="tab" aria-selected="${isActive}" class="arcade-chip${isActive ? ' is-active' : ''}" data-genre="${escapeHtml(genre)}">${escapeHtml(genre)}</button>`;
@@ -184,6 +107,25 @@
 
     function renderGrid() {
         const gridEl = document.getElementById('arcade-grid');
+
+        if (!GAMES.length) {
+            gridEl.innerHTML = `
+                <div class="arcade-empty" role="status">
+                    <div class="arcade-empty-inner">
+                        <div class="arcade-empty-icon" aria-hidden="true">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"/></svg>
+                        </div>
+                        <h2 class="arcade-empty-title">No Browser Games Available</h2>
+                        <p class="arcade-empty-desc">Our web arcade is currently empty. Explore our mobile games or visit the Silver Red App Store in the meantime.</p>
+                        <div class="arcade-empty-actions">
+                            <a href="/#games" class="arcade-empty-btn arcade-empty-btn--primary">See Mobile Games</a>
+                            <a href="/appstore" target="_blank" rel="noopener noreferrer" class="arcade-empty-btn arcade-empty-btn--secondary">Open App Store</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return;
+        }
 
         const filtered = activeGenre === 'All'
             ? GAMES
@@ -352,6 +294,10 @@
     const initialSlug = new URLSearchParams(window.location.search).get('game');
     if (initialSlug) {
         const matched = GAMES.find((g) => g.slug === initialSlug);
-        if (matched) openTheater(matched, false);
+        if (matched) {
+            openTheater(matched, false);
+        } else {
+            updateUrlParam(null);
+        }
     }
 })();
